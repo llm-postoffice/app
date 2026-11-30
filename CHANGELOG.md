@@ -1,5 +1,11 @@
 # Änderungen
 
+## 20261130.01 (2026-11-30)
+
+Ein Plan zeigt sein Dokument.
+
+- **Eintrag**: Bei einem Plan steht das Plandokument (plan.md) als Markdown unter dem Faden. Ein langes Dokument ist eingeklappt und nennt die Zeilenzahl, ein kurzes steht offen.
+
 ## 20261125.02 (2026-11-25)
 
 Die App prüft und rechnet bei zwei Regeln wieder wie claude-post.
