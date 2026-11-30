@@ -51,6 +51,19 @@ export function textBlock(text, extern = false) {
     el('blockquote', { class: 'zitat' }, inhalt));
 }
 
+/** Zeilen ab dieser Zahl gelten als lang: das Plandokument steht dann eingeklappt, die Zeilenzahl in der Zeile zum Aufklappen. */
+export const PLAN_LANG = 30;
+
+/** Das Plandokument (plan.md) eines Plans als Markdown ohne HTML, nach dem Faden; lang eingeklappt mit Zeilenzahl, kurz offen. */
+export function planAbschnitt(e, extern = false) {
+  const text = String(e.plan ?? '');
+  if (!text.trim()) return [];
+  const zeilen = text.replace(/\n+$/, '').split('\n').length;
+  const inhalt = textBlock(text, extern);
+  if (zeilen <= PLAN_LANG) return [el('h2', {}, 'Plandokument'), inhalt];
+  return [el('h2', {}, 'Plandokument'), el('details', { class: 'plandokument' }, el('summary', {}, `${zeilen} Zeilen anzeigen`), inhalt)];
+}
+
 function moeglichkeitenListe(e) {
   const liste = moeglichkeiten(e);
   if (!liste.length) return [];
@@ -168,6 +181,7 @@ export function eintragAnsicht(welt, z, k, o) {
     teile.push(...moeglichkeitenListe(e));
   }
   teile.push(...fadenListe(welt, e));
+  teile.push(...planAbschnitt(e, extern));
   teile.push(...anhaengeAbschnitt(welt, e, k));
   const quelle = e.head.get('Source');
   if (quelle) teile.push(el('h2', {}, 'Quelle'), el('p', { class: 'quelle' }, el('code', {}, sichtbar(quelle, true))));
