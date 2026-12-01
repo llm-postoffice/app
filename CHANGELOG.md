@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Eintrag**: Sehr lange Zeilen mit Sternchen oder Klammern lassen die App nicht mehr hängen.
+
 ## 20261130.01 (2026-11-30)
 
 Ein Plan zeigt sein Dokument.
