@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Anhänge**: Die Art eines Anhangs richtet sich nur nach bekannten Endungen; SVG-Dateien speichert die App als Datei ohne Bildtyp.
+
 ## 20261130.01 (2026-11-30)
 
 Ein Plan zeigt sein Dokument.

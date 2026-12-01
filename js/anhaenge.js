@@ -44,17 +44,20 @@ const endung = (name) => (name.includes('.') ? name.slice(name.lastIndexOf('.') 
 /** bild (Rasterformat nach Endung; SVG nie), text (nach Endung) oder datei. */
 export function artVon(name) {
   const e = endung(name);
-  if (e in BILD) return 'bild';
+  if (Object.hasOwn(BILD, e)) return 'bild';
   return TEXT.has(e) ? 'text' : 'datei';
 }
 
 /** Der Medientyp für Anzeige und Speichern. */
 export function typVon(name) {
   const e = endung(name);
-  if (e in BILD) return BILD[e];
+  if (Object.hasOwn(BILD, e)) return BILD[e];
   if (TEXT.has(e)) return e === 'html' ? 'text/plain' : e === 'csv' ? 'text/csv' : e === 'json' ? 'application/json' : 'text/plain';
-  return SONST[e] ?? 'application/octet-stream';
+  return Object.hasOwn(SONST, e) ? SONST[e] : 'application/octet-stream';
 }
+
+/** Der Medientyp beim Speichern: wie typVon, aber Typen, die Skript tragen können (SVG), werden zu einer Datei ohne Typ. */
+export const speicherTyp = (typ) => (typ === 'image/svg+xml' ? 'application/octet-stream' : typ);
 
 /** Das Wort für die Art in der Zeile: Bild, Text, PDF, Archiv oder Datei. */
 export function artWort(name) {

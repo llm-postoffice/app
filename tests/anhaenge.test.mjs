@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   ANHANG_MAX, ANHANG_WARNUNG, anhangPfad, anhangTexte, anhaengeVon, artVon, artWort, basisGroesse, basisZuBytes, bytesZuBasis,
-  dataAdresse, groessenWort, nameGueltig, nimmAuf, saeubereName, textVon, typVon,
+  dataAdresse, groessenWort, nameGueltig, nimmAuf, saeubereName, speicherTyp, textVon, typVon,
 } from '../js/anhaenge.js';
 import { AbgleichFehler, holeAnhang, leseStand } from '../js/abgleich.js';
 import { Anhangholer } from '../js/anhangholer.js';
@@ -45,6 +45,13 @@ test('Art, Typ und Wort: Raster als Bild, SVG nie, Text nach Endung, PDF und Arc
   assert.equal(typVon('a.pdf'), 'application/pdf');
   assert.equal(typVon('ohne'), 'application/octet-stream');
   assert.deepEqual(['a.png', 'a.txt', 'a.pdf', 'a.zip', 'a.xyz'].map(artWort), ['Bild', 'Text', 'PDF', 'Archiv', 'Datei']);
+  for (const n of ['x.constructor', 'x.toString', 'x.__proto__', 'x.hasOwnProperty']) {
+    assert.equal(artVon(n), 'datei', n);
+    assert.equal(typVon(n), 'application/octet-stream', n);
+    assert.equal(artWort(n), 'Datei', n);
+  }
+  assert.equal(speicherTyp(typVon('bild.svg')), 'application/octet-stream');
+  assert.equal(speicherTyp('image/png'), 'image/png');
 });
 
 test('Größe wie im Werkzeug (size_text) mit Dezimalkomma', () => {

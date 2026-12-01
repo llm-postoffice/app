@@ -3,7 +3,7 @@
 // Den Inhalt lädt `k.anhaenge` (anhangholer.js) erst beim Aufklappen und hält ihn danach auf dem Gerät. Gebaut nur mit el()
 // und ico(); Namen und Text stehen als Text im Baum, nie als HTML. Herunterladen: ein Link auf einen Blob.
 import { el, ico } from './dom.js';
-import { anhaengeVon, artWort, basisZuBytes, dataAdresse, groessenWort, textVon, ANHANG_MAX } from './anhaenge.js';
+import { anhaengeVon, artWort, basisZuBytes, dataAdresse, groessenWort, speicherTyp, textVon, ANHANG_MAX } from './anhaenge.js';
 import { zeitpunkt } from './ansichtstexte.js';
 import { band, knopf, linkKnopf } from './karten.js';
 
@@ -17,7 +17,7 @@ const offene = new Set();
 /** Speichert die Datei als Download. Ergebnis 'ok' oder 'fehler'. */
 export async function speichereAnhang(k, a, daten) {
   try {
-    const adresse = URL.createObjectURL(new Blob([basisZuBytes(daten)], { type: a.typ }));
+    const adresse = URL.createObjectURL(new Blob([basisZuBytes(daten)], { type: speicherTyp(a.typ) }));
     const link = el('a', { href: adresse, download: a.name });
     document.body.append(link);
     link.click();
