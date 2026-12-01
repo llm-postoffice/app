@@ -112,6 +112,6 @@ test('lange Zeilen aus Marken brauchen keine quadratische Zeit (fremde Einträge
 
 test('die Merker für Marken und Klammern ändern den Baum nicht', () => {
   assert.deepEqual(markdownBaum('*a *b* c*'), [{ t: 'p', k: [{ t: 'i', k: ['a *b'] }, ' c*'] }]);
-  assert.deepEqual(markdownBaum('[a]b](https://x.de)'), [{ t: 'p', k: ['[a]b](', { t: 'a', href: 'https://x.de/', k: ['https://x.de'] }, ')'] }]);
+  assert.deepEqual(markdownBaum('[a]b](https://localhost)'), [{ t: 'p', k: ['[a]b](', { t: 'a', href: 'https://localhost/', k: ['https://localhost'] }, ')'] }]);
   assert.deepEqual(markdownBaum('**a ** b**'), [{ t: 'p', k: [{ t: 'b', k: ['a ** b'] }] }]);
 });
