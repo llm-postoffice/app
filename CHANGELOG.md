@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Wartet** und **Freigaben**: Zwei Sätze sagen jetzt, was gilt, ohne Planungswörter.
 - **Ansichten**: Lässt sich eine Ansicht nicht zeigen, sagt die App es und bietet **Neu laden**.
 - **Mehr**: **Abmelden** löscht Token und Einträge von diesem Gerät, mit Rückgängig.
 

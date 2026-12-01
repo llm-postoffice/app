@@ -165,7 +165,7 @@ export function eintragAnsicht(welt, z, k, o) {
   if (annahme) teile.push(el('p', {}, `Ohne deine Antwort arbeitet die Sitzung mit Annahme ${annahme} weiter.`));
   if (ortVon(welt, e.id) === 'eingang') teile.push(el('p', {}, 'Der Eintrag hat kein Ziel. Er bleibt im Eingang, bis du ihn einsortierst.'));
   if (kind === 'approval' && st.status === 'open') {
-    teile.push(band({ ton: 'info', symbol: 'lock-f', titel: 'Freigeben gibt es noch nicht', satz: 'Freigeben und Ablehnen gehen erst in Phase 4, mit deinem Passkey. Bis dahin gibst du am Rechner frei.' }));
+    teile.push(band({ ton: 'info', symbol: 'lock-f', titel: 'Freigeben gibt es noch nicht', satz: 'Freigeben und Ablehnen gehen in der App noch nicht. Gib am Rechner frei.' }));
   }
   teile.push(textBlock(e.head.body, extern));
   let extra = [];

@@ -492,7 +492,7 @@ try {
   }
 
   // 6c. E13: zu jeder Handlung eines Eintrags gibt es einen Knopf in der Aktionsleiste, zu jedem Knopf eine Handlung;
-  //     Freigaben tragen keinen Knopf, sondern den Satz, dass Freigeben erst in Phase 4 geht.
+  //     Freigaben tragen keinen Knopf, sondern den Satz, dass Freigeben in der App noch nicht geht.
   p = await seite(t('#wartet'));
   const e13 = await p.werte(`(async () => {
     const { oeffneDatenbank } = await import('/js/speicher.js');
@@ -507,7 +507,7 @@ try {
       if (knoepfe.join() !== soll.join()) fehler.push(id + ': Knöpfe ' + (knoepfe.join() || 'keine') + ', Handlungen ' + (soll.join() || 'keine'));
       if (soll.length) mitKnopf++;
       if (e.head.get('Kind') === 'approval') {
-        const satz = /Freigeben und Ablehnen gehen erst in Phase 4/.test(document.getElementById('inhalt').innerText);
+        const satz = /Freigeben und Ablehnen gehen in der App noch nicht/.test(document.getElementById('inhalt').innerText);
         if (document.querySelectorAll('#inhalt button, #aktion button').length || !satz) fehler.push(id + ': Freigabe mit Knopf oder ohne Satz');
       }
     }

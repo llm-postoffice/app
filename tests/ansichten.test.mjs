@@ -110,10 +110,10 @@ test('Ohne Schreibschicht sind Erledigt und Senden gesperrt und ein Satz sagt wa
   assert.doesNotMatch(t(mit.r.aktion), /nicht eingerichtet/);
 });
 
-test('Freigabe: nur Bearbeiten als Knopf, dazu der Satz, dass Freigeben erst in Phase 4 geht (E5)', async () => {
+test('Freigabe: nur Bearbeiten als Knopf, dazu der Satz, dass Freigeben in der App noch nicht geht (E5)', async () => {
   const { r, knoepfe } = await aktion('q7w2de');
   assert.deepEqual(knoepfe.map((b) => b.dataset.handlung), ['bearbeiten']);
-  assert.match(t(r.inhalt), /Freigeben und Ablehnen gehen erst in Phase 4/);
+  assert.match(t(r.inhalt), /Freigeben und Ablehnen gehen in der App noch nicht/);
   assert.equal(finde(r.inhalt, 'button').length, 0);
 });
 

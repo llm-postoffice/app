@@ -12,11 +12,6 @@ export async function ladeAnmeldung(db) {
   return { repo: a?.repo ?? null, token: Boolean(a?.token), ablauf: a?.ablauf ?? null, geraet: (await einstellung(db, 'geraet')) ?? null };
 }
 
-/** Der Name des Geräts, wie er in gesendeten Einträgen steht; vor der Anmeldung die Vorgabe. */
-export async function geraetName(db) {
-  return (await einstellung(db, 'geraet')) ?? GERAET_VORGABE;
-}
-
 const schritte = () => el('details', { open: true }, el('summary', {}, 'So erstellst du das Token'), el('ol', { class: 'ablauf-schritte' },
   el('li', {}, 'Öffne in GitHub ', el('strong', {}, 'Settings'), ', dann ', el('strong', {}, 'Developer settings'), ', ', el('strong', {}, 'Personal access tokens'), ' und ', el('strong', {}, 'Fine-grained tokens'), '. Wähle ', el('strong', {}, 'Generate new token'), '.'),
   el('li', {}, 'Wähle unter ', el('strong', {}, 'Repository access'), ' den Eintrag ', el('strong', {}, 'Only select repositories'), ' und dann dein Repo mit den Einträgen.'),
