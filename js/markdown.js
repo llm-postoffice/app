@@ -19,11 +19,25 @@ export function sichererLink(roh) {
 
 const SPEZIAL = /[\\`*_[<!h]/;
 const URL_ANFANG = /^https:\/\/[^\s<>()[\]]+/;
+// Mit Flag y ab lastIndex statt text.slice(i): so kostet ein Versuch keine Kopie des Rests der Zeile.
+const LINK = /\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/y;
+const BILD = /!\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/y;
 
 /** Liest Fließtext: Code, fett, kursiv, Links und Escapes; alles andere ist Text. Gibt eine Liste von Knoten zurück. */
 export function inline(text) {
   const aus = [];
   let puffer = '';
+  // Merker, damit eine lange Zeile aus Marken in linearer Zeit gelesen wird (eine Suche, die scheiterte, scheitert für jeden
+  // späteren Anfang an denselben Stellen wieder): besuchte Stellen gescheiterter Suchen je Marke; erste ] ab der letzten
+  // Suche (-1: noch nicht gesucht, Infinity: keine mehr); ], an der das Muster für Link und Bild scheiterte.
+  const gescheitert = new Map();
+  let klammer = -1;
+  let klammerFehl = -2;
+  let bildFehl = -2;
+  const naechsteKlammer = (ab) => {
+    if (klammer !== Infinity && klammer < ab) { const j = text.indexOf(']', ab); klammer = j < 0 ? Infinity : j; }
+    return klammer;
+  };
   const leeren = () => { if (puffer) { aus.push(puffer); puffer = ''; } };
   let i = 0;
   while (i < text.length) {
@@ -37,12 +51,19 @@ export function inline(text) {
       puffer += '`'.repeat(n); i += n; continue;
     }
     if (c === '!' && text[i + 1] === '[') {
-      const m = /^!\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/.exec(text.slice(i));
+      const j = naechsteKlammer(i + 1);
+      if (j === Infinity || j === bildFehl) { puffer += c; i++; continue; }
+      BILD.lastIndex = i;
+      const m = BILD.exec(text);
       if (m) { puffer += m[1]; i += m[0].length; continue; }   // kein Bild laden: der Alternativtext bleibt
+      bildFehl = j;
       puffer += c; i++; continue;
     }
     if (c === '[') {
-      const m = /^\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/.exec(text.slice(i));
+      const j = naechsteKlammer(i);
+      if (j === Infinity || j === klammerFehl) { puffer += c; i++; continue; }
+      LINK.lastIndex = i;
+      const m = LINK.exec(text);
       if (m) {
         leeren();
         const href = sichererLink(m[2]);
@@ -51,6 +72,7 @@ export function inline(text) {
         else aus.push(...kinder, ...(m[2] && m[1] !== m[2] ? [` (${m[2]})`] : []));   // unsicheres Ziel: nur Text
         i += m[0].length; continue;
       }
+      klammerFehl = j;
       puffer += c; i++; continue;
     }
     if (c === '<') {
@@ -74,15 +96,19 @@ export function inline(text) {
       const davor = i > 0 ? text[i - 1] : ' ';
       const imWort = c === '_' && /[\p{L}\p{N}]/u.test(davor);
       if (!imWort && text[i + marke.length] && !/\s/.test(text[i + marke.length])) {
+        const alt = gescheitert.get(marke) ?? new Set();
+        const besucht = [];
         let ende = i + marke.length;
         for (;;) {
           ende = text.indexOf(marke, ende);
-          if (ende < 0) break;
+          if (ende < 0 || alt.has(ende)) { ende = -1; break; }
+          besucht.push(ende);
           const danach = text[ende + marke.length] ?? ' ';
           const schluss = !/\s/.test(text[ende - 1]) && !(c === '_' && /[\p{L}\p{N}]/u.test(danach));
           if (schluss && ende > i + marke.length && !(doppelt === false && text[ende + 1] === c)) break;
           ende += marke.length;
         }
+        if (ende < 0) { for (const p of besucht) alt.add(p); gescheitert.set(marke, alt); }
         if (ende > 0) {
           leeren();
           aus.push({ t: doppelt ? 'b' : 'i', k: inline(text.slice(i + marke.length, ende)) });

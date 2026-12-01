@@ -100,3 +100,18 @@ test('sichererLink prüft Schema, Rechnername und Zugangsdaten', () => {
 test('inline gibt Knoten und Text zurück, nie Markup', () => {
   assert.deepEqual(inline('a <b>'), ['a <b>']);
 });
+
+test('lange Zeilen aus Marken brauchen keine quadratische Zeit (fremde Einträge frieren die App nicht ein)', () => {
+  for (const x of ['*a '.repeat(40000), '_a '.repeat(40000), '**a '.repeat(30000), '['.repeat(80000), '[a]'.repeat(30000), '![a]'.repeat(30000)]) {
+    const t0 = performance.now();
+    markdownBaum(x);
+    const ms = performance.now() - t0;
+    assert.ok(ms < 1500, `${x.slice(0, 4)}…: ${Math.round(ms)} ms`);
+  }
+});
+
+test('die Merker für Marken und Klammern ändern den Baum nicht', () => {
+  assert.deepEqual(markdownBaum('*a *b* c*'), [{ t: 'p', k: [{ t: 'i', k: ['a *b'] }, ' c*'] }]);
+  assert.deepEqual(markdownBaum('[a]b](https://x.de)'), [{ t: 'p', k: ['[a]b](', { t: 'a', href: 'https://x.de/', k: ['https://x.de'] }, ')'] }]);
+  assert.deepEqual(markdownBaum('**a ** b**'), [{ t: 'p', k: [{ t: 'b', k: ['a ** b'] }] }]);
+});
