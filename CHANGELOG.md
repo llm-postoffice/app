@@ -4,6 +4,7 @@
 
 - **Anhänge**: Die Art eines Anhangs richtet sich nur nach bekannten Endungen; SVG-Dateien speichert die App als Datei ohne Bildtyp.
 - **Eintrag**: Sehr lange Zeilen mit Sternchen oder Klammern lassen die App nicht mehr hängen.
+- **Bearbeiten** und **Erfassen**: Ein zweiter Tipp auf Speichern sendet die Priorität nicht doppelt; ein gewähltes „An dich“ bleibt beim Wechsel der Art.
 
 ## 20261130.01 (2026-11-30)
 

@@ -67,16 +67,20 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
     return { rang: w.rang !== Math.min(st.priority, 3) || w.dringend !== Boolean(st.urgent), adresse: w.an !== null && w.an !== aktuell };
   };
 
+  // Was schon raus ist, geht bei einem zweiten Tipp nach einem gescheiterten Teil nicht noch einmal raus
+  const gesendet = { rang: false, adresse: false };
   const speichern = knopf('Speichern', { klasse: 'gefuellt', gesperrt: true, an: async () => {
     const a = aenderung();
     speichern.disabled = true;
-    if (a.rang) {
+    if (a.rang && !gesendet.rang) {
       const r = await rangPlatz.los(false);
       if (!r.ok) { speichern.disabled = false; return; }
+      gesendet.rang = true;
     }
-    if (a.adresse) {
+    if (a.adresse && !gesendet.adresse) {
       const r = await adressPlatz.los(false);
       if (!r.ok) { speichern.disabled = false; return; }
+      gesendet.adresse = true;
     }
     schliessen();
   } });
