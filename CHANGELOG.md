@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Ansichten**: Lässt sich eine Ansicht nicht zeigen, sagt die App es und bietet **Neu laden**.
 - **Mehr**: **Abmelden** löscht Token und Einträge von diesem Gerät, mit Rückgängig.
 
 ## 20261130.01 (2026-11-30)

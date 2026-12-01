@@ -1,6 +1,7 @@
 // Einstieg der App: öffnet die Datenbank, baut den Abgleich mit dem echten fetch und startet die App (app.js).
 import { Abgleichsteuerung } from './steuerung.js';
 import { starteApp } from './app.js';
+import { fehlerInhalt } from './anzeigen.js';
 import { oeffneOderRueckfall, speicherSichern } from './speicher.js';
 import { Netzpruefer, verbindePruefer } from './netzprobe.js';
 
@@ -19,4 +20,8 @@ const steuerung = new Abgleichsteuerung({
 });
 pruefer.beiAenderung((da) => (da ? steuerung.netzDa() : steuerung.netzWeg()));
 verbindePruefer(pruefer);
-await starteApp({ db, steuerung, fetch: (...a) => fetch(...a) });
+try {
+  await starteApp({ db, steuerung, fetch: (...a) => fetch(...a) });
+} catch (e) {
+  document.getElementById('inhalt')?.replaceChildren(...fehlerInhalt(e));
+}

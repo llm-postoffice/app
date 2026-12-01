@@ -13,7 +13,7 @@ before(async () => {
   aufraeumen = installiereFakeDom();
   M = {
     welt: await import('../js/welt.js'), ansichten: await import('../js/ansichten.js'), eintrag: await import('../js/eintrag.js'),
-    ablauf: await import('../js/ablauf.js'), erfassen: await import('../js/erfassen.js'), mehr: await import('../js/mehr.js'),
+    ablauf: await import('../js/ablauf.js'), erfassen: await import('../js/erfassen.js'), mehr: await import('../js/mehr.js'), anzeigen: await import('../js/anzeigen.js'),
     speicher: await import('../js/speicher.js'), steuerung: await import('../js/steuerung.js'), uebersicht: await import('../js/uebersicht.js'),
   };
 });
@@ -245,6 +245,16 @@ test('Mehr: Ziele, Anmeldung, Mitteilungen und Dieses Gerät; Fehler des Abgleic
   const fehler = await M.mehr.mehrAnsicht(welt(), z({ phase: 'fehler', fehler: new AbgleichFehler('token', 'x', { status: 401 }) }), k);
   assert.match(t(fehler), /Token abgelaufen oder widerrufen/);
   assert.match(t(fehler), /Einzelheiten/);
+});
+
+test('Fehlerplatz: Satz, Neu laden und die Meldung unter Einzelheiten, kein HTML aus der Meldung', async () => {
+  const aufrufe = [];
+  const knoten = M.anzeigen.fehlerInhalt(new Error('<b>kaputt</b>'), () => aufrufe.push('neu'));
+  assert.match(t(knoten), /Diese Ansicht lässt sich nicht zeigen/);
+  assert.match(t(knoten), /<b>kaputt<\/b>/, 'die Meldung bleibt Text');
+  assert.equal(finde(knoten, 'b').length, 0);
+  await finde(knoten, 'button').find((b) => t(b) === 'Neu laden').klick();
+  assert.deepEqual(aufrufe, ['neu']);
 });
 
 test('Mehr: Abmelden löscht Token und Daten, Rückgängig stellt sie wieder her', async () => {
