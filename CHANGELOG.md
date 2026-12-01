@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Bearbeiten** und **Erfassen**: Ein zweiter Tipp auf Speichern sendet die Priorität nicht doppelt; ein gewähltes „An dich“ bleibt beim Wechsel der Art.
+
 ## 20261130.01 (2026-11-30)
 
 Ein Plan zeigt sein Dokument.

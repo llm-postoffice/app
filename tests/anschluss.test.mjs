@@ -285,6 +285,35 @@ test('Erfassen: bei einer Idee ist An dich vorbelegt, bei einer anderen Art wied
   assert.equal(an.value, 'alpha', 'ein gewähltes Projekt bleibt');
 });
 
+test('Erfassen: ein selbst gewähltes An dich bleibt beim Wechsel der Art; ein vorbelegtes geht wieder', async () => {
+  const k = await kontext(attrappe());
+  const e = await M.erfassen.erfassenAnsicht(welt(), z(), k);
+  const an = finde(e.inhalt, 'select[name="an"]')[0];
+  const chips = finde(e.inhalt, 'div.chips')[0];
+  const wechsle = (art) => { for (const f of chips.horcher.change) f({ target: { value: art } }); };
+  wechsle('task');
+  an.value = 'user'; for (const f of an.horcher.change) f();
+  wechsle('bug');
+  assert.equal(an.value, 'user', 'die eigene Wahl bleibt');
+  assert.equal((await M.entwuerfe.liesEntwurf(k.db, 'erfassen')).an, 'user');
+  // Eine selbst gewählte Wahl gilt auch nach einer Idee: der Wechsel zurück löscht sie nicht
+  wechsle('idea');
+  assert.equal(an.value, 'user');
+  wechsle('task');
+  assert.equal(an.value, 'user', 'nach der eigenen Wahl bleibt es bei Aufgabe wie bei Idee');
+  // Selbst vorbelegt (Idee) und dann Art gewechselt: weg
+  const k2 = await kontext(attrappe());
+  const e2 = await M.erfassen.erfassenAnsicht(welt(), z(), k2);
+  const an2 = finde(e2.inhalt, 'select[name="an"]')[0];
+  const chips2 = finde(e2.inhalt, 'div.chips')[0];
+  const wechsle2 = (art) => { for (const f of chips2.horcher.change) f({ target: { value: art } }); };
+  wechsle2('idea');
+  assert.equal(an2.value, 'user');
+  wechsle2('task');
+  assert.equal(an2.value, '');
+  assert.equal((await M.entwuerfe.liesEntwurf(k2.db, 'erfassen'))?.an ?? '', '');
+});
+
 test('Ergebnis einer Abnahme: Antwort senden reicht Text und Entwurf ein und geht zu Wartet', async () => {
   const s = attrappe();
   const k = await kontext(s);
@@ -459,6 +488,24 @@ test('Bearbeiten: eine andere Adresse und der Satz gehen an neuAdressieren; eine
   assert.deepEqual(s.aufrufe.map((a) => [a[0], a[2].an, a[2].satz]), [['neuAdressieren', ['host:rechner-a'], 'Gehört auf diesen Rechner.']]);
   assert.equal(schliessen.n, 0, 'abgelehnt: das Blatt bleibt');
   assert.match(t(r.koerper), /Nicht gespeichert/);
+});
+
+test('Bearbeiten: scheitert die Adresse, sendet ein zweiter Tipp auf Speichern die Priorität nicht noch einmal', async () => {
+  let adressiert = 0;
+  const s = attrappe((name) => (name === 'neuAdressieren' ? (adressiert++ === 0 ? { ok: false, fehler: 'Das Werkzeug nähme die Eingabe nicht an.' } : { ok: true, id: 's2' }) : { ok: true, id: 's1' }));
+  const k = await kontext(s);
+  schliessen.n = 0;
+  const r = await M.bearbeiten.bearbeitenBlatt(welt(), k, { id: 'm7q2ke' }, schliessen);
+  waehleInput(r.koerper, 'rang', '1');
+  waehleInput(r.koerper, 'an', 'host:rechner-a');
+  const speichern = knopfMit(r.knoepfe, 'Speichern');
+  await speichern.klick();
+  assert.equal(schliessen.n, 0, 'die Adresse scheiterte: das Blatt bleibt');
+  assert.equal(speichern.disabled, false, 'der Knopf ist für einen neuen Versuch frei');
+  await speichern.klick();
+  assert.equal(s.aufrufe.filter((a) => a[0] === 'rangAendern').length, 1, 'die Priorität geht nur einmal raus');
+  assert.equal(s.aufrufe.filter((a) => a[0] === 'neuAdressieren').length, 2);
+  assert.equal(schliessen.n, 1);
 });
 
 test('Bearbeiten: Nachtrag, Erledigen mit Ergebnis und Verwerfen mit Grund; Verwerfen und Nachtrag brauchen Text', async () => {

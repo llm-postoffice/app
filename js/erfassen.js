@@ -51,7 +51,7 @@ export async function erfassenAnsicht(welt, _z, k) {
       { titel: 'An dich', optionen: [{ wert: 'user', text: 'An dich (Ideensammlung)' }] },
       ...(welt.projektNamen.length ? [{ titel: `Projekte (${welt.projektNamen.length})`, optionen: welt.projektNamen.map((p) => ({ wert: p, text: p })) }] : [])],
   });
-  an.addEventListener('change', () => { w.an = an.value; sichern(); });
+  an.addEventListener('change', () => { w.an = an.value; w.anAuto = false; sichern(); });
   const textFeld = (fehler) => {
     const t = el('textarea', { name: 'text', rows: 3, autocapitalize: 'sentences', 'aria-invalid': fehler ? 'true' : false });
     t.value = w.text;
@@ -66,7 +66,10 @@ export async function erfassenAnsicht(welt, _z, k) {
   arten.addEventListener('change', (e) => {
     w.art = e.target.value;
     // Eine Idee ohne Adresse läge im Eingang statt in der Ideensammlung (N3): bei Idee ist An dich vorbelegt
-    if (w.art === 'idea' && !w.an) { w.an = 'user'; an.value = 'user'; } else if (w.art !== 'idea' && w.an === 'user') { w.an = ''; an.value = ''; }
+    // Nur was die App selbst vorbelegt hat (anAuto), nimmt sie beim Wechsel weg; eine eigene Wahl bleibt
+    if (w.art === 'idea' && !w.an) { w.an = 'user'; w.anAuto = true; an.value = 'user'; }
+    else if (w.art !== 'idea' && w.an === 'user' && w.anAuto) { w.an = ''; an.value = ''; w.anAuto = false; }
+    else if (w.art !== 'idea') w.anAuto = false;
     const neu = textFeld(null); text.replaceWith(neu); text = neu;   // die Beschriftung sagt, ob der Text Pflicht ist
     sichern();
   });
