@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Mehr**: **Abmelden** löscht Token und Einträge von diesem Gerät, mit Rückgängig.
+
 ## 20261130.01 (2026-11-30)
 
 Ein Plan zeigt sein Dokument.

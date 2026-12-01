@@ -4,7 +4,7 @@
 // stehen hier; Daten gehen nur über el() in den Baum (USI-1).
 import { el } from './dom.js';
 import { TAKTE } from './steuerung.js';
-import { einstellung, setzeEinstellung } from './speicher.js';
+import { einstellung, leereAlles, setzeEinstellung, stelleWiederHer } from './speicher.js';
 import { UHR_WARNUNG_MS, abweichungText } from './erzeugen.js';
 import { NEUE_FASSUNG, NEU_STARTET, WEBPUSH, WEITER_BEIM_OEFFNEN, abgleichZeile, fehlerAnzeige, fortschrittAnzeige, installationAnzeige, speicherAnzeige } from './texte.js';
 import { VERSION } from './version.js';
@@ -77,11 +77,34 @@ function webpushAbschnitt(w, k) {
     ...WEBPUSH.neben.map((a) => el('p', { class: 'neben' }, mitFett(a))));
 }
 
+/** Abmelden: wartet einen laufenden Abgleich ab, löscht alle Daten dieses Geräts und bietet zehn Sekunden Rückgängig. */
+export async function abmelden(k) {
+  globalThis.document?.activeElement?.blur?.();
+  k.steuerung.stop();
+  await k.steuerung.laufend?.catch(() => {});
+  const inhalt = await leereAlles(k.db);
+  await k.steuerung.lauf('abmelden');   // ohne Anmeldung: Phase ohne-anmeldung, kein Zeitgeber
+  k.ersetze('#anmelden');
+  k.hinweis?.({
+    text: 'Abgemeldet. Token und Einträge sind von diesem Gerät gelöscht.',
+    zurueck: 'Zurückgenommen. Du bist wieder angemeldet.',
+    nicht: 'Seitdem hast du dich neu angemeldet. Die neue Anmeldung bleibt.',
+    rueckgaengig: async () => {
+      if (await einstellung(k.db, 'anmeldung')) return false;
+      await stelleWiederHer(k.db, inhalt);
+      k.steuerung.jetztAbgleichen();
+      k.ersetze('#wartet');
+      return true;
+    },
+  });
+}
+
 /** Die Ansicht Mehr. */
 export async function mehrAnsicht(welt, z, k) {
   const c = zaehler(welt);
   const a = await ladeAnmeldung(k.db);
-  const speicher = speicherAnzeige(await einstellung(k.db, 'speicher'), k.db.art, (await k.db.alle('schlange')).filter((s) => s.zustand !== 'gesendet'));
+  const offeneSendungen = (await k.db.alle('schlange')).filter((s) => s.zustand !== 'gesendet');
+  const speicher = speicherAnzeige(await einstellung(k.db, 'speicher'), k.db.art, offeneSendungen);
   const takt = await k.steuerung.takt();
   const taktWahl = el('select', { name: 'takt', id: 'takt' }, TAKTE.map((s) => el('option', { value: String(s), selected: s === takt }, TAKT_TEXT[s])));
   taktWahl.addEventListener('change', async () => {
@@ -92,7 +115,12 @@ export async function mehrAnsicht(welt, z, k) {
   const anmeldung = a.token
     ? [el('p', {}, `Angemeldet mit einem Token für ${a.repo}. ${ablauf ? ablauf.text : 'Ohne Ablaufdatum: die App warnt nicht vor dem Ablauf.'}`),
       ablauf?.warnung ? band({ ton: 'warn', symbol: 'key-f', titel: ablauf.abgelaufen ? 'Token abgelaufen' : 'Token läuft bald ab', satz: 'Erstelle ein neues Token und trage es ein, ehe GitHub das alte ablehnt.' }) : null,
-      linkKnopf('Token ersetzen …', '#anmelden', { klasse: 'tonal' })]
+      linkKnopf('Token ersetzen …', '#anmelden', { klasse: 'tonal' }),
+      el('p', { class: 'neben' }, 'Abmelden löscht das Token und alle Einträge auf diesem Gerät. Auf GitHub gilt das Token weiter, bis du es dort löschst.'),
+      ...(offeneSendungen.length
+        ? [el('p', { class: 'neben' }, 'Abmelden geht erst, wenn die Warteschlange leer ist. Sende oder verwirf vorher, was dort liegt.'),
+          knopf('Abmelden', { klasse: 'text', id: 'abmelden', gesperrt: true })]
+        : [knopf('Abmelden', { klasse: 'text', id: 'abmelden', an: () => abmelden(k) })])]
     : [el('p', {}, 'Dieses Gerät ist nicht angemeldet.'), linkKnopf('Anmelden', '#anmelden', { klasse: 'gefuellt' })];
   // Die Uhr des Geräts ordnet neue Dateien; weicht sie von der Zeit von GitHub ab, nimmt die App die Zeit von GitHub (E, Uhrabweichung)
   const uhr = await einstellung(k.db, 'uhr');

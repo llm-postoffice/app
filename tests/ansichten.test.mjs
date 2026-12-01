@@ -247,6 +247,37 @@ test('Mehr: Ziele, Anmeldung, Mitteilungen und Dieses Gerät; Fehler des Abgleic
   assert.match(t(fehler), /Einzelheiten/);
 });
 
+test('Mehr: Abmelden löscht Token und Daten, Rückgängig stellt sie wieder her', async () => {
+  const k = await kontext();
+  const hinweise = [];
+  const ziele = [];
+  k.hinweis = (h) => hinweise.push(h);
+  k.ersetze = (a) => ziele.push(a);
+  const geheim = 'GEH' + 'EIMNIS';
+  await M.speicher.setzeEinstellung(k.db, 'anmeldung', { repo: 'org/daten', token: geheim });
+  await k.db.schreibe('dateien', { sha: 'abc', inhalt: 'x' });
+  const knoten = await M.mehr.mehrAnsicht(welt(), z(), k);
+  assert.doesNotMatch(t(knoten), new RegExp(geheim));
+  const knopf = finde(knoten, 'button').find((b) => t(b) === 'Abmelden');
+  assert.equal(knopf.disabled, false);
+  await knopf.klick();
+  assert.equal(await M.speicher.einstellung(k.db, 'anmeldung'), null);
+  assert.equal(await k.db.zaehle('dateien'), 0);
+  assert.ok(ziele.includes('#anmelden'));
+  assert.match(hinweise[0].text, /^Abgemeldet\./);
+  assert.doesNotMatch(JSON.stringify(hinweise[0].text + hinweise[0].zurueck + hinweise[0].nicht), new RegExp(geheim));
+  assert.equal(await hinweise[0].rueckgaengig(), true);
+  assert.equal((await M.speicher.einstellung(k.db, 'anmeldung')).token, geheim);
+  assert.equal(await k.db.zaehle('dateien'), 1);
+  await k.steuerung.laufend?.catch(() => {});   // der Abgleich nach Rückgängig soll keinen Zeitgeber hinterlassen
+  k.steuerung.stop();
+  // Mit einer ungesendeten Sendung ist Abmelden gesperrt
+  await k.db.schreibe('schlange', { id: 's1', zustand: 'liegt' });
+  const gesperrt = await M.mehr.mehrAnsicht(welt(), z(), k);
+  assert.equal(finde(gesperrt, 'button').find((b) => t(b) === 'Abmelden').disabled, true);
+  assert.match(t(gesperrt), /Abmelden geht erst, wenn die Warteschlange leer ist/);
+});
+
 test('Mehr: eine wartende neue Fassung steht als Band bei Fassung mit Neu starten (UOF-5)', async () => {
   const k = await kontext();
   const aufrufe = [];

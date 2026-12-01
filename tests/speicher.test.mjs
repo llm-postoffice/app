@@ -2,7 +2,7 @@
 // Einstellungen und die Bitte um dauerhaften Speicher.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SPEICHER, einstellung, oeffneDatenbank, oeffneOderRueckfall, setzeEinstellung, speicherDatenbank, speicherSichern } from '../js/speicher.js';
+import { SPEICHER, einstellung, leereAlles, oeffneDatenbank, oeffneOderRueckfall, setzeEinstellung, speicherDatenbank, speicherSichern, stelleWiederHer } from '../js/speicher.js';
 import { vertrag } from './hilfen/speichervertrag.mjs';
 
 test('der Speicher im Arbeitsspeicher erfüllt den Vertrag der Schnittstelle', async () => {
@@ -12,6 +12,17 @@ test('der Speicher im Arbeitsspeicher erfüllt den Vertrag der Schnittstelle', a
 test('das Schema nennt alle Speicher, die Teil C, E und die Anhänge brauchen', () => {
   assert.deepEqual(Object.keys(SPEICHER).sort(), ['anhaenge', 'baum', 'dateien', 'einstellungen', 'entwuerfe', 'schlange']);
   assert.deepEqual(SPEICHER.schlange.indizes, ['zustand']);
+});
+
+test('leereAlles löscht jeden Speicher, stelleWiederHer bringt den Inhalt zurück', async () => {
+  const db = speicherDatenbank();
+  const beispiel = { dateien: { sha: 'a1' }, baum: { name: 'stand' }, schlange: { id: 's1', zustand: 'gesendet' }, entwuerfe: { schluessel: 'erfassen', titel: 'x' }, einstellungen: { name: 'anmeldung', wert: { repo: 'o/r' } }, anhaenge: { sha: 'b2' } };
+  for (const [name, wert] of Object.entries(beispiel)) await db.schreibe(name, wert);
+  const inhalt = await leereAlles(db);
+  for (const name of Object.keys(SPEICHER)) assert.equal(await db.zaehle(name), 0, name);
+  assert.equal(await einstellung(db, 'anmeldung'), null);
+  await stelleWiederHer(db, inhalt);
+  for (const [name, wert] of Object.entries(beispiel)) assert.deepEqual(await db.alle(name), [wert], name);
 });
 
 test('Einstellungen: Vorgabe, schreiben, lesen', async () => {

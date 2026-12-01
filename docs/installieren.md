@@ -23,4 +23,5 @@ Die Namen in den Menüs sind die englischen. Bei deutscher Oberfläche heißen s
 | --- | --- |
 | Der Menüeintrag fehlt | Lade die Seite neu; die App muss einmal vollständig geladen sein |
 | Hinweise kommen verspätet oder gar nicht | Prüfe Schritt 4 und 5, dann den Abschnitt **Mitteilungen** in **Mehr** |
+| Du gibst das Handy weiter oder verlierst es | Tippe in **Mehr**, **Anmeldung** auf **Abmelden**. Lösche das Token danach auf GitHub unter **Settings**, **Developer settings**, **Fine-grained tokens** |
 | Du hattest die frühere Android-App | Sende, was dort noch wartet, deinstalliere sie und melde dich in der Web-App neu an |
