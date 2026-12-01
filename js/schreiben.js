@@ -20,6 +20,7 @@
 //   art      antwort | urteil | erledigt | einsortieren | anlegen
 //   zustand  liegt | sendet | gesendet | konflikt | token | verboten | fehler    (Wörter: ansichtstexte.js schlangeZeile)
 //   entwurf  { schluessel, wert }: was die Eingabe war; Rückgängig und Verwerfen legen sie zurück (UEI-6)
+//   alsNachtrag true, sobald Trotzdem senden die Dateien zum Nachtrag umgebaut hat; sie bleiben dann fest
 //   anhaenge die Anhänge der Eingabe (Base64); sie bleiben mit der Sendung auf dem Gerät, bis sie raus ist, und gehören zum
 //            Entwurf anhaenge/SCHLÜSSEL, den Rückgängig zurücklegt
 // Die Dateien einer Sendung stehen beim Einreihen fest (Stempel, ULIDs, ID): ein zweiter Versuch schreibt dieselben
@@ -433,6 +434,7 @@ export class Schreiber {
       if (f.art === 'verboten') { await this.setze(s, { zustand: 'verboten' }); return 'halt'; }
       if (f.art === 'nicht-gefunden') { await this.setze(s, { zustand: 'fehler', grund: 'GitHub findet das Repo nicht. Prüfe in Mehr, ob Repo und Token zusammenpassen.' }); return 'halt'; }
       if ((f.status ?? 0) >= 500 || f.art === 'intern') return liegen({ nichtVor: this.jetzt() + WIEDER_MS, grund: `GitHub antwortet mit Status ${f.status ?? '?'}.` });
+      if (f.art === 'ungueltig') { await this.setze(s, { zustand: 'fehler', grund: `Die Sendung geht nicht raus, weil die App sie für ungültig hält (${f.message}). Verwirf sie und gib sie neu ein.` }); return 'halt'; }
       await this.setze(s, { zustand: 'fehler', grund: `GitHub lehnt die Sendung ab (${f.message ?? f.art}).` });
       return 'halt';
     };
@@ -453,13 +455,14 @@ export class Schreiber {
       if (!schonDa && !s.trotzdem) {
         const k = konfliktVon(welt, s);
         if (k) { await this.setze(s, { zustand: 'konflikt', ...k }); return 'weiter'; }
-      } else if (!schonDa && (s.art === 'antwort' || s.art === 'urteil') && finde(welt.eintraege, s.eintrag)) {
+      } else if (!schonDa && !s.alsNachtrag && (s.art === 'antwort' || s.art === 'urteil') && finde(welt.eintraege, s.eintrag)) {
         // Als Nachtrag senden: allein der Text, ohne Answer, Verdict und Status
         const { e, st, ctx } = await this.vorbereiten(s.eintrag);
         const neu = s.art === 'antwort'
           ? antwortDateien(ctx, e, { wahl: s.wahl, text: s.text, nachtrag: true, anhaenge: s.anhaenge ?? [] })
           : urteilDateien(ctx, e, st, s.antwort, { nachtrag: true });
         dateien = neu.dateien; nachricht = neu.nachricht;
+        s = await this.setze(s, { dateien, nachricht, alsNachtrag: true });
       }
     }
     if (!schonDa) {

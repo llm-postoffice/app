@@ -6,6 +6,8 @@
 // GitHub verlangt mindestens eine Sekunde zwischen zwei schreibenden Anfragen; eine Sendung hat darum mindestens vier
 // Sekunden (drei Blobs und der Rest kommen dazu). Fetch, Uhr und Warten sind Parameter, damit node --test sie prüft.
 import { API, AbgleichFehler, antwortFehler } from './abgleich.js';
+import { EREIGNIS_RE, ID_RE } from './format.js';
+import { ANHANG_MAX, basisGroesse, nameGueltig } from './anhaenge.js';
 
 export const SCHREIBABSTAND_MS = 1000;
 /** So oft baut die App auf einem bewegten Zweig neu auf, bevor sie aufgibt. */
@@ -27,6 +29,29 @@ export function schreibTakt({ uhr = () => performance.now(), warte = (ms) => new
   };
 }
 
+/** So groß darf eine Datei einer Sendung höchstens sein (wie das Postwerkzeug: größere liest es nicht). */
+export const DATEI_MAX = 1024 * 1024;
+const ULID_RE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+
+/** Darf die App diesen Pfad schreiben? Nur die Dateien eines Eintragsordners: 0-entry.md, ULID-status.md, ULID-addendum.md, Anhänge. */
+export function pfadErlaubt(pfad) {
+  const t = String(pfad ?? '').split('/');
+  if (t[0] !== 'entries' || t.length < 4 || !ID_RE.test(t[2]) || t[1] !== t[2].slice(0, 2)) return false;
+  if (t.length === 4) return t[3] === '0-entry.md' || EREIGNIS_RE.test(t[3]);
+  if (t[3] !== 'attachments') return false;
+  if (t.length === 5) return nameGueltig(t[4]);
+  return t.length === 6 && ULID_RE.test(t[4]) && nameGueltig(t[5]);
+}
+
+/** Prüft alle Dateien einer Sendung; wirft AbgleichFehler 'ungueltig' mit dem ersten Grund. */
+export function pruefeDateien(dateien) {
+  for (const d of dateien) {
+    if (!pfadErlaubt(d.pfad)) throw new AbgleichFehler('ungueltig', `Pfad nicht erlaubt: ${String(d.pfad).slice(0, 120)}`);
+    const groesse = d.base64 !== undefined ? basisGroesse(d.base64) : new TextEncoder().encode(String(d.inhalt ?? '')).length;
+    if (groesse > (d.base64 !== undefined ? ANHANG_MAX : DATEI_MAX)) throw new AbgleichFehler('ungueltig', `Datei zu groß: ${String(d.pfad).slice(0, 120)}`);
+  }
+}
+
 /**
  * Schreibt `dateien` ([{ pfad, inhalt }] Text oder [{ pfad, base64 }] Bytes, etwa Anhänge) als einen Commit auf den Zweig. Parameter:
  *   fetch    wie window.fetch
@@ -36,13 +61,14 @@ export function schreibTakt({ uhr = () => performance.now(), warte = (ms) => new
  *   takt     schreibTakt()
  *   bei(zustand)  meldet { phase: 'kopf' | 'blobs' | 'baum' | 'commit' | 'zweig', versuch }
  * Ergebnis: { commit, versuche, serverzeit } (serverzeit: Date-Kopf der letzten Antwort in ms oder null).
- * Fehler: AbgleichFehler mit art token, limit, verboten, nicht-gefunden, netz, antwort, einstellung.
+ * Fehler: AbgleichFehler mit art token, limit, verboten, nicht-gefunden, netz, antwort, einstellung, ungueltig.
  */
 export async function sendeCommit({ fetch, quelle, dateien, nachricht, takt = schreibTakt(), jetzt = () => Date.now(), bei = () => {}, signal }) {
   const m = REPO_RE.exec(quelle?.repo ?? '');
   const zweig = quelle?.zweig ?? 'main';
   if (!m || !ZWEIG_RE.test(zweig) || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Zweig oder Token fehlt');
   if (!dateien?.length) throw new AbgleichFehler('einstellung', 'Nichts zu senden');
+  pruefeDateien(dateien);
   let serverzeit = null;
 
   async function rufe(methode, pfad, body, erlaubt = []) {

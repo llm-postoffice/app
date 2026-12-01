@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { aufbau } from './hilfen/schreiber.mjs';
 import { antwort } from './hilfen/mockquelle.mjs';
 import { JETZT } from './hilfen/beispieldaten.mjs';
-import { sendeCommit, schreibTakt, NEUBAU_MAX } from '../js/senden.js';
+import { sendeCommit, schreibTakt, NEUBAU_MAX, pfadErlaubt, DATEI_MAX } from '../js/senden.js';
 import { ulidZeit } from '../js/format.js';
 
 const eigene = (q) => q.commits.filter((c) => !c.fremd);
@@ -29,6 +29,7 @@ test('Antwort auf eine Frage: ein Commit mit Nachtrag und Status, ohne force, Na
   assert.equal(c[0].message, 'post: answer r2d4vn');
   const neu = neuePfade(a.q, vorher);
   assert.equal(neu.length, 2);
+  assert.ok(neu.every((p) => p.startsWith('entries/')));
   assert.match(neu.find((p) => p.endsWith('-addendum.md')), /^entries\/r2\/r2d4vn\/[0-9A-Z]{26}-addendum\.md$/);
   const add = a.q.dateien.get(neu.find((p) => p.endsWith('-addendum.md')));
   assert.equal(add, '- By: user, handy-a, 2026-11-14T13:07Z\n- Answer: A: Standardbibliothek (Empfehlung)\n\nWeil es einfacher ist.\n'.replace('13:07', '13:07'));
@@ -93,6 +94,25 @@ test('Konflikt: die Frage ist inzwischen beantwortet, die Sendung bleibt liegen 
   assert.equal(neu.length, 1, 'allein ein Nachtrag, kein Status');
   assert.match(a.q.dateien.get(neu[0]), /^- By: user, handy-a, [^\n]+\n\nAntwort B: Zusatzpaket aus extra\n\nIch bin für B\.\n$/);
   assert.equal(a.q.dateien.get(neu[0]).includes('Answer:'), false);
+});
+
+test('Als Nachtrag senden: kommt der Commit an, die Antwort aber nicht, geht beim nächsten Versuch kein zweiter Nachtrag raus', async () => {
+  let verlieren = false;
+  const a = await aufbau({ quelle: { beiCommit: () => { if (verlieren) { verlieren = false; throw new TypeError('Failed to fetch'); } } } });
+  await a.schreiber.antworten('r2d4vn', { wahl: 'B', text: 'Ich bin für B.' });
+  a.q.dateien.set('entries/r2/r2d4vn/01M7CQZS800000000000000009-status.md', '- By: user, handy-b, 2026-11-14T13:10Z\n- Status: done\n- Result: Antwort: A: Standardbibliothek (Empfehlung)\n');
+  await a.sende();
+  const [s] = await schlange(a);
+  assert.equal(s.zustand, 'konflikt');
+  const vorher = pfade(a.q);
+  verlieren = true;
+  assert.equal(await a.schreiber.senden(s.id), true);
+  await a.sende(1);                       // Commit kommt an, die Antwort geht verloren
+  await a.schreiber.weckeNetz();          // zweiter Versuch
+  await a.sende(20_000);
+  const neu = neuePfade(a.q, vorher).filter((p) => p.endsWith('-addendum.md'));
+  assert.equal(neu.length, 1, `genau ein Nachtrag, nicht ${neu.length}`);
+  assert.equal(eigene(a.q).length, 1, 'genau ein eigener Commit');
 });
 
 test('Konflikt beim Einsortieren: schon einsortiert, Trotzdem senden schreibt den Nachtrag; der letzte To gilt', async () => {
@@ -431,4 +451,29 @@ test('Eingriff Verwerfen einer Sendung bleibt von Eintrag verwerfen getrennt', a
   const r = await a.schreiber.rangAendern('m7q2ke', { rang: 1 });
   assert.equal(await a.schreiber.verwerfen(r.id), true, 'nimmt die Sendung aus der Schlange');
   assert.deepEqual(await schlange(a), []);
+});
+
+test('pfadErlaubt: nur die Dateiarten des Postsystems unter entries/', () => {
+  for (const p of ['entries/r2/r2d4vn/0-entry.md', 'entries/r2/r2d4vn/01M7CQZS800000000000000009-status.md', 'entries/r2/r2d4vn/01M7CQZS800000000000000009-addendum.md',
+    'entries/r2/r2d4vn/attachments/bild.png', 'entries/r2/r2d4vn/attachments/01M7CQZS800000000000000009/notiz.txt']) assert.equal(pfadErlaubt(p), true, p);
+  for (const p of ['.github/workflows/x.yml', 'bin/claude-post', 'plugin/a.md', 'projects.md', 'entries/r2/r2d4vn/../../bin/x', 'entries/ab/r2d4vn/0-entry.md',
+    'entries/r2/r2d4vn/x.md', 'entries/r2/r2d4vn/attachments/.versteckt', 'entries/r2/r2d4vn/attachments/a/b/c']) assert.equal(pfadErlaubt(p), false, p);
+});
+
+test('sendeCommit lehnt einen Pfad außerhalb der Eintragsordner ab, bevor eine Anfrage rausgeht', async () => {
+  const a = await aufbau();
+  const vorher = a.q.protokoll.length;
+  await assert.rejects(
+    sendeCommit({ fetch: a.q.fetch, quelle: { repo: 'o/r', token: 't' }, dateien: [{ pfad: '.github/workflows/x.yml', inhalt: 'x' }], nachricht: 'x' }),
+    (e) => e.art === 'ungueltig');
+  assert.equal(a.q.protokoll.length, vorher, 'keine Anfrage');
+});
+
+test('sendeCommit lehnt eine Textdatei über 1 MiB ab', async () => {
+  const a = await aufbau();
+  const vorher = a.q.protokoll.length;
+  await assert.rejects(
+    sendeCommit({ fetch: a.q.fetch, quelle: { repo: 'o/r', token: 't' }, dateien: [{ pfad: 'entries/r2/r2d4vn/0-entry.md', inhalt: 'x'.repeat(DATEI_MAX + 1) }], nachricht: 'x' }),
+    (e) => e.art === 'ungueltig');
+  assert.equal(a.q.protokoll.length, vorher, 'keine Anfrage');
 });

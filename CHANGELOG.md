@@ -5,6 +5,8 @@
 - **Anhänge**: Die Art eines Anhangs richtet sich nur nach bekannten Endungen; SVG-Dateien speichert die App als Datei ohne Bildtyp.
 - **Eintrag**: Sehr lange Zeilen mit Sternchen oder Klammern lassen die App nicht mehr hängen.
 - **Bearbeiten** und **Erfassen**: Ein zweiter Tipp auf Speichern sendet die Priorität nicht doppelt; ein gewähltes „An dich“ bleibt beim Wechsel der Art.
+- **Senden**: Vor jedem Commit prüft die App Pfade und Größen; außerhalb der Eintragsordner schreibt sie nichts.
+- **Warteschlange**: „Als Nachtrag senden“ schreibt nach einem abgebrochenen Versuch keinen zweiten Nachtrag mehr.
 
 ## 20261130.01 (2026-11-30)
 
