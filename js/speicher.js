@@ -149,3 +149,19 @@ export async function speicherSichern(db, speicher = globalThis.navigator?.stora
   await setzeEinstellung(db, 'speicher', { dauerhaft, geprueft: jetzt() });
   return dauerhaft;
 }
+
+// ---- Abmelden
+
+/** Löscht alle Speicher in einer Transaktion und gibt ihren Inhalt zurück ({ name: [werte] }), damit Rückgängig ihn zurückschreibt. */
+export async function leereAlles(db) {
+  const inhalt = {};
+  for (const name of Object.keys(SPEICHER)) inhalt[name] = await db.alle(name);
+  const ops = Object.entries(inhalt).flatMap(([name, werte]) => werte.map((w) => ({ speicher: name, entferne: w[SPEICHER[name].schluessel] })));
+  await db.aendere(ops);
+  return inhalt;
+}
+
+/** Schreibt den Inhalt aus leereAlles zurück, in einer Transaktion. */
+export async function stelleWiederHer(db, inhalt) {
+  await db.aendere(Object.entries(inhalt).flatMap(([name, werte]) => werte.map((w) => ({ speicher: name, setze: w }))));
+}

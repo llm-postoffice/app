@@ -58,7 +58,7 @@ Vorschau mit erfundenen Daten: `node tools/vorschau.mjs` startet die App mit erf
 
 ## Gegen den echten Datenbestand
 
-Drei Tests überspringen sich ohne diese Variablen:
+Vier Tests überspringen sich ohne diese Variablen:
 
 | Variable | Inhalt |
 | --- | --- |

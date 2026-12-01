@@ -13,7 +13,6 @@ import { fehlerBand, ohneStand, standZeile } from './ansichten.js';
 
 // Der Filter lebt, solange die App offen ist: ein Eintrag öffnen und zurückgehen ändert ihn nicht.
 let filter = leererFilter();
-export const aktuellerFilter = () => filter;
 export const setzeFilter = (f) => { filter = f; };
 
 const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;

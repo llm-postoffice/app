@@ -13,7 +13,7 @@ before(async () => {
   aufraeumen = installiereFakeDom();
   M = {
     welt: await import('../js/welt.js'), ansichten: await import('../js/ansichten.js'), eintrag: await import('../js/eintrag.js'),
-    ablauf: await import('../js/ablauf.js'), erfassen: await import('../js/erfassen.js'), mehr: await import('../js/mehr.js'),
+    ablauf: await import('../js/ablauf.js'), erfassen: await import('../js/erfassen.js'), mehr: await import('../js/mehr.js'), anzeigen: await import('../js/anzeigen.js'),
     speicher: await import('../js/speicher.js'), steuerung: await import('../js/steuerung.js'), uebersicht: await import('../js/uebersicht.js'),
   };
 });
@@ -110,10 +110,10 @@ test('Ohne Schreibschicht sind Erledigt und Senden gesperrt und ein Satz sagt wa
   assert.doesNotMatch(t(mit.r.aktion), /nicht eingerichtet/);
 });
 
-test('Freigabe: nur Bearbeiten als Knopf, dazu der Satz, dass Freigeben erst in Phase 4 geht (E5)', async () => {
+test('Freigabe: nur Bearbeiten als Knopf, dazu der Satz, dass Freigeben in der App noch nicht geht (E5)', async () => {
   const { r, knoepfe } = await aktion('q7w2de');
   assert.deepEqual(knoepfe.map((b) => b.dataset.handlung), ['bearbeiten']);
-  assert.match(t(r.inhalt), /Freigeben und Ablehnen gehen erst in Phase 4/);
+  assert.match(t(r.inhalt), /Freigeben und Ablehnen gehen in der App noch nicht/);
   assert.equal(finde(r.inhalt, 'button').length, 0);
 });
 
@@ -245,6 +245,47 @@ test('Mehr: Ziele, Anmeldung, Mitteilungen und Dieses Gerät; Fehler des Abgleic
   const fehler = await M.mehr.mehrAnsicht(welt(), z({ phase: 'fehler', fehler: new AbgleichFehler('token', 'x', { status: 401 }) }), k);
   assert.match(t(fehler), /Token abgelaufen oder widerrufen/);
   assert.match(t(fehler), /Einzelheiten/);
+});
+
+test('Fehlerplatz: Satz, Neu laden und die Meldung unter Einzelheiten, kein HTML aus der Meldung', async () => {
+  const aufrufe = [];
+  const knoten = M.anzeigen.fehlerInhalt(new Error('<b>kaputt</b>'), () => aufrufe.push('neu'));
+  assert.match(t(knoten), /Diese Ansicht lässt sich nicht zeigen/);
+  assert.match(t(knoten), /<b>kaputt<\/b>/, 'die Meldung bleibt Text');
+  assert.equal(finde(knoten, 'b').length, 0);
+  await finde(knoten, 'button').find((b) => t(b) === 'Neu laden').klick();
+  assert.deepEqual(aufrufe, ['neu']);
+});
+
+test('Mehr: Abmelden löscht Token und Daten, Rückgängig stellt sie wieder her', async () => {
+  const k = await kontext();
+  const hinweise = [];
+  const ziele = [];
+  k.hinweis = (h) => hinweise.push(h);
+  k.ersetze = (a) => ziele.push(a);
+  const geheim = 'GEH' + 'EIMNIS';
+  await M.speicher.setzeEinstellung(k.db, 'anmeldung', { repo: 'org/daten', token: geheim });
+  await k.db.schreibe('dateien', { sha: 'abc', inhalt: 'x' });
+  const knoten = await M.mehr.mehrAnsicht(welt(), z(), k);
+  assert.doesNotMatch(t(knoten), new RegExp(geheim));
+  const knopf = finde(knoten, 'button').find((b) => t(b) === 'Abmelden');
+  assert.equal(knopf.disabled, false);
+  await knopf.klick();
+  assert.equal(await M.speicher.einstellung(k.db, 'anmeldung'), null);
+  assert.equal(await k.db.zaehle('dateien'), 0);
+  assert.ok(ziele.includes('#anmelden'));
+  assert.match(hinweise[0].text, /^Abgemeldet\./);
+  assert.doesNotMatch(JSON.stringify(hinweise[0].text + hinweise[0].zurueck + hinweise[0].nicht), new RegExp(geheim));
+  assert.equal(await hinweise[0].rueckgaengig(), true);
+  assert.equal((await M.speicher.einstellung(k.db, 'anmeldung')).token, geheim);
+  assert.equal(await k.db.zaehle('dateien'), 1);
+  await k.steuerung.laufend?.catch(() => {});   // der Abgleich nach Rückgängig soll keinen Zeitgeber hinterlassen
+  k.steuerung.stop();
+  // Mit einer ungesendeten Sendung ist Abmelden gesperrt
+  await k.db.schreibe('schlange', { id: 's1', zustand: 'liegt' });
+  const gesperrt = await M.mehr.mehrAnsicht(welt(), z(), k);
+  assert.equal(finde(gesperrt, 'button').find((b) => t(b) === 'Abmelden').disabled, true);
+  assert.match(t(gesperrt), /Abmelden geht erst, wenn die Warteschlange leer ist/);
 });
 
 test('Mehr: eine wartende neue Fassung steht als Band bei Fassung mit Neu starten (UOF-5)', async () => {

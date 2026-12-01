@@ -16,7 +16,7 @@ export const AUSWAHL_TITEL = { status: 'Status', projekt: 'Projekt', art: 'Art',
 
 // Welcher Hauptbereich in der Leiste gewählt ist, solange die Daten nichts anderes sagen: Eintrag, Abnahme-Schritt
 // und Suche gehören zu Wartet. anzeigen.js wählt für eine Abnahme Abnahmen und für eine Idee Mehr, wenn es den
-// Eintrag kennt (bereichVonArt).
+// Eintrag kennt.
 const BEREICH_VON = {
   wartet: 'wartet', alle: 'alle', abnahmen: 'abnahmen', erfassen: 'erfassen', mehr: 'mehr',
   eingang: 'wartet', schlange: 'wartet', eintrag: 'wartet', schritt: 'wartet', ergebnis: 'wartet', ideen: 'mehr', suche: 'wartet', anmelden: null,
@@ -33,9 +33,6 @@ export const normId = (roh) => normalisiere(String(roh));
 export function idMitStrich(id) {
   return gliedern(normId(id));
 }
-
-/** Die Art eines Eintrags bestimmt den Bereich der Leiste: Abnahmen unter Abnahmen, Ideen unter Mehr. */
-export const bereichVonArt = (kind) => (kind === 'test' ? 'abnahmen' : kind === 'idea' ? 'mehr' : 'wartet');
 
 const ID = '([0-9A-Za-z-]{1,32})';
 const MUSTER = [

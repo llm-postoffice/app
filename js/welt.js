@@ -7,7 +7,7 @@ import { leseStand } from './abgleich.js';
 import { absender, adressen, anDich, dateienNachId, finde, Hauptbuch, imEingang, istIdeeAnDich, ladeEintraege, ladeProjekte, projektDes, vergleiche, vertrauen, wartetAufDich } from './zustand.js';
 import { fruehereErgebnisse, leseSchritte, sichtbar } from './urteil.js';
 import { idMitStrich, normId, ulidZeit } from './format.js';
-import { ARTEN, PRIO_WORTE, SORT_WORTE, STATUS_WORTE, absenderText, adressText, datumZeit, artVon, entwurfZeile, kurz, schlangeZeile, schritte as schritteText, um, zeitpunkt } from './ansichtstexte.js';
+import { ARTEN, PRIO_WORTE, STATUS_WORTE, absenderText, adressText, datumZeit, artVon, entwurfZeile, kurz, schlangeZeile, schritte as schritteText, um, zeitpunkt } from './ansichtstexte.js';
 
 const OFFEN_WORTE = new Set(['PASS', 'SKIP']);
 const geschlossen = (st) => st.status === 'done' || st.status === 'dropped';
@@ -291,8 +291,6 @@ export function gruppiere(modelle, sortierung = 'projekt') {
 
 /** Ist das eine Sortierung, die nach Projekt gruppiert (dann steht das Projekt nicht in der Zeile)? */
 export const gruppiertNachProjekt = (sortierung) => sortierung === 'projekt';
-/** Gültige Sortierungen: die Schlüssel in der Reihenfolge der Auswahl. */
-export const SORTIERUNGEN = SORT_WORTE.map((o) => o.wert);
 
 /** Gruppen der Abnahmen je Rechner: [{ host, abnahmen, offen, aelteste }], nach Name sortiert; ohne Rechner „ohne Rechner“. */
 export function abnahmenNachRechner(w) {

@@ -183,7 +183,27 @@ export async function starteVorschau() {
   return { server, basis: `http://127.0.0.1:${server.address().port}` };
 }
 
+const HILFE = `Aufruf: node tools/vorschau.mjs [OPTIONEN]
+
+Startet die App mit erfundenen Einträgen auf 127.0.0.1, ein Szenario je Adresse, ohne Token und Netz.
+
+Beispiel:
+  Vorschau starten und eine Adresse im Browser öffnen:
+    node tools/vorschau.mjs
+
+Optionen:
+  -h, --help  diese Hilfe zeigen
+
+Exit-Status: 0 beendet, 2 falscher Aufruf.
+`;
+
 if (process.argv[1] === new URL(import.meta.url).pathname) {
+  const arg = process.argv.slice(2);
+  if (arg[0] === '-h' || arg[0] === '--help') { process.stdout.write(HILFE); process.exit(0); }
+  if (arg.length) {
+    process.stderr.write(`vorschau: Fehler: unbekanntes Argument „${arg[0]}“\nHilfe: node tools/vorschau.mjs --help\n`);
+    process.exit(2);
+  }
   const { basis } = await starteVorschau();
   process.stdout.write(`Vorschau läuft: ${Object.keys(SZENARIEN).map((n) => `${basis}/${n}/#wartet`).join('\n  ')}\nBeenden mit Strg+C.\n`);
 }

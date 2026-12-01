@@ -10,8 +10,9 @@ const DANACH_MS = 5_000;
 const MELDUNG_MS = 8_000;
 
 /**
- * Baut die Anzeige auf die Elemente der Seite und gibt `zeige({ text, rueckgaengig, nicht })` zurück. `rueckgaengig` ist die
- * Funktion, die die Sendung zurücknimmt und `true` meldet, wenn es gelang; danach zeigt der Hinweis einen Satz ohne Knopf.
+ * Baut die Anzeige auf die Elemente der Seite und gibt `zeige({ text, rueckgaengig, nicht, zurueck })` zurück. `rueckgaengig` ist die
+ * Funktion, die die Sendung zurücknimmt und `true` meldet, wenn es gelang; danach zeigt der Hinweis `zurueck` (Vorgabe: der Satz zum
+ * Entwurf), sonst `nicht`, jeweils ohne Knopf.
  */
 export function baueHinweis({ zeitgeber = { setze: (f, ms) => setTimeout(f, ms), loesche: (t) => clearTimeout(t) }, ms = RUECKGAENGIG_MS, wurzel = document } = {}) {
   const kasten = wurzel.getElementById('hinweis');
@@ -21,7 +22,7 @@ export function baueHinweis({ zeitgeber = { setze: (f, ms) => setTimeout(f, ms),
   let aktuell = null;
   let spaeter = null;   // der Satz, der nach dem Ende von Rückgängig kommt
   const weg = () => { zeitgeber.loesche(timer); timer = null; aktuell = null; kasten.hidden = true; knopf.hidden = true; text.textContent = ''; };
-  const zeige = ({ text: satz, rueckgaengig, nicht = 'Die Sendung ist schon unterwegs und lässt sich nicht mehr zurücknehmen.' }) => {
+  const zeige = ({ text: satz, rueckgaengig, nicht = 'Die Sendung ist schon unterwegs und lässt sich nicht mehr zurücknehmen.', zurueck = 'Zurückgenommen. Deine Eingabe liegt wieder als Entwurf auf diesem Gerät.' }) => {
     zeitgeber.loesche(timer);
     spaeter = null;
     const mein = {};
@@ -36,7 +37,7 @@ export function baueHinweis({ zeitgeber = { setze: (f, ms) => setTimeout(f, ms),
       zeitgeber.loesche(timer);
       const ok = await rueckgaengig();
       if (aktuell !== mein) return;
-      text.textContent = ok ? 'Zurückgenommen. Deine Eingabe liegt wieder als Entwurf auf diesem Gerät.' : nicht;
+      text.textContent = ok ? zurueck : nicht;
       timer = zeitgeber.setze(weg, DANACH_MS);
     };
     timer = zeitgeber.setze(() => { const satz2 = spaeter; spaeter = null; weg(); if (satz2) meldung(satz2); }, ms);

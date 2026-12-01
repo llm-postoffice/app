@@ -13,6 +13,7 @@ import { alleAnsicht, auswahlBlatt } from './uebersicht.js';
 import { geraetBlatt, mehrAnsicht } from './mehr.js';
 import { schlangeAnsicht } from './schlange.js';
 import { ladeWelt, zaehler } from './welt.js';
+import { knopf, platz } from './karten.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -69,7 +70,17 @@ async function ansicht(o, welt, z) {
   }
 }
 
-async function blatt(o, welt) {
+/** Was die App zeigt, wenn eine Ansicht nicht gezeichnet werden kann: ein Satz, Neu laden und die Fehlermeldung unter Einzelheiten. */
+export function fehlerInhalt(fehler, neuLaden = () => globalThis.location?.reload()) {
+  return [platz({
+    bild: 'warn', titel: 'Diese Ansicht lässt sich nicht zeigen',
+    saetze: ['Deine Eingaben und die Warteschlange bleiben auf diesem Gerät. Lade die App neu; hilft das nicht, melde den Fehler mit den Einzelheiten.'],
+    knoepfe: [knopf('Neu laden', { klasse: 'tonal', an: () => neuLaden() })],
+    einzelheiten: String(fehler?.message ?? fehler).slice(0, 500),
+  })];
+}
+
+async function blatt(o, welt, mein) {
   const b = $('blatt');
   const titel = blattTitelVon(o);
   if (!titel) { if (b.open) b.close(); return; }
@@ -81,6 +92,7 @@ async function blatt(o, welt) {
   else if (o.blatt === 'satz') r = await satzBlatt(welt, k, o, schliessen);
   else if (o.blatt === 'auswahl') r = auswahlBlatt(welt, k, o, schliessen);
   else r = await geraetBlatt(k, schliessen);
+  if (mein !== nummer) return;   // inzwischen hat eine neuere Anzeige begonnen
   $('blatt-titel').replaceChildren(...(r.symbol ? [el('span', { class: r.rolle }, ico(r.symbol))] : []), titel);
   $('blatt-koerper').replaceChildren(...r.koerper.filter(Boolean));
   $('blatt-knoepfe').replaceChildren(...r.knoepfe);
@@ -95,17 +107,25 @@ export async function anzeigen(o, { automatisch = false } = {}) {
   const angemeldet = Boolean(await k.steuerung.anmeldung());
   if (mein !== nummer) return;
   if (!angemeldet && o.ansicht !== 'anmelden') { k.ersetze('#anmelden'); return; }
-  kopf(o, angemeldet);
-  const welt = await ladeWelt(k.db, k.jetzt());
-  const z = k.steuerung.zustand;
-  const r = await ansicht(o, welt, z);
-  if (mein !== nummer) return;
-  document.title = 'LLM-Post';
-  if (r.titel) $('titel').textContent = r.titel;
-  plakette(welt);
-  $('inhalt').replaceChildren(...r.inhalt.flat().filter(Boolean));
-  const aktion = $('aktion');
-  aktion.hidden = !r.aktion;
-  aktion.replaceChildren(...(r.aktion ?? []));
-  await blatt(o, welt);
+  try {
+    kopf(o, angemeldet);
+    const welt = await ladeWelt(k.db, k.jetzt());
+    const z = k.steuerung.zustand;
+    const r = await ansicht(o, welt, z);
+    if (mein !== nummer) return;
+    document.title = 'LLM-Post';
+    if (r.titel) $('titel').textContent = r.titel;
+    plakette(welt);
+    $('inhalt').replaceChildren(...r.inhalt.flat().filter(Boolean));
+    const aktion = $('aktion');
+    aktion.hidden = !r.aktion;
+    aktion.replaceChildren(...(r.aktion ?? []));
+    await blatt(o, welt, mein);
+  } catch (e) {
+    if (mein !== nummer) return;
+    $('inhalt').replaceChildren(...fehlerInhalt(e));
+    $('aktion').hidden = true;
+    $('aktion').replaceChildren();
+    if ($('blatt').open) $('blatt').close();
+  }
 }

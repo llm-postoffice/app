@@ -8,6 +8,9 @@
 - **Senden**: Vor jedem Commit prüft die App Pfade und Größen; außerhalb der Eintragsordner schreibt sie nichts.
 - **Warteschlange**: „Als Nachtrag senden“ schreibt nach einem abgebrochenen Versuch keinen zweiten Nachtrag mehr.
 - **Senden**: Die Prüfung auf Personendaten bleibt auch bei langen Texten und Anhängen schnell.
+- **Wartet** und **Freigaben**: Zwei Sätze sagen jetzt, was gilt, ohne Planungswörter.
+- **Ansichten**: Lässt sich eine Ansicht nicht zeigen, sagt die App es und bietet **Neu laden**.
+- **Mehr**: **Abmelden** löscht Token und Einträge von diesem Gerät, mit Rückgängig.
 
 ## 20261130.01 (2026-11-30)
 

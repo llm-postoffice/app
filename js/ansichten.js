@@ -87,7 +87,7 @@ export function wartet(welt, z, k) {
   if (!liste.length) {
     return [...oben, platz({
       bild: 'ok', titel: 'Nichts für dich',
-      saetze: ['Neue Fragen, Freigaben und Abnahmen erscheinen hier. Schalte in Mehr die Mitteilungen ein, dann meldet sie dir der Browser, sobald sie ankommen.'],
+      saetze: ['Neue Fragen, Freigaben und Abnahmen erscheinen hier. Hinweise auf Neues richtest du in Mehr unter Mitteilungen ein.'],
       knoepfe: [linkKnopf('Etwas erfassen', '#erfassen')], neben: stand,
     }), ...unten];
   }
