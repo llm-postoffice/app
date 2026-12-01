@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Senden**: Vor jedem Commit prüft die App Pfade und Größen; außerhalb der Eintragsordner schreibt sie nichts.
+
 ## 20261130.01 (2026-11-30)
 
 Ein Plan zeigt sein Dokument.

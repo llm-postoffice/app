@@ -433,6 +433,7 @@ export class Schreiber {
       if (f.art === 'verboten') { await this.setze(s, { zustand: 'verboten' }); return 'halt'; }
       if (f.art === 'nicht-gefunden') { await this.setze(s, { zustand: 'fehler', grund: 'GitHub findet das Repo nicht. Prüfe in Mehr, ob Repo und Token zusammenpassen.' }); return 'halt'; }
       if ((f.status ?? 0) >= 500 || f.art === 'intern') return liegen({ nichtVor: this.jetzt() + WIEDER_MS, grund: `GitHub antwortet mit Status ${f.status ?? '?'}.` });
+      if (f.art === 'ungueltig') { await this.setze(s, { zustand: 'fehler', grund: `Die Sendung geht nicht raus, weil die App sie für ungültig hält (${f.message}). Verwirf sie und gib sie neu ein.` }); return 'halt'; }
       await this.setze(s, { zustand: 'fehler', grund: `GitHub lehnt die Sendung ab (${f.message ?? f.art}).` });
       return 'halt';
     };
