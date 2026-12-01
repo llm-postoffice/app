@@ -7,6 +7,7 @@
 - **Bearbeiten** und **Erfassen**: Ein zweiter Tipp auf Speichern sendet die Priorität nicht doppelt; ein gewähltes „An dich“ bleibt beim Wechsel der Art.
 - **Senden**: Vor jedem Commit prüft die App Pfade und Größen; außerhalb der Eintragsordner schreibt sie nichts.
 - **Warteschlange**: „Als Nachtrag senden“ schreibt nach einem abgebrochenen Versuch keinen zweiten Nachtrag mehr.
+- **Senden**: Die Prüfung auf Personendaten bleibt auch bei langen Texten und Anhängen schnell.
 
 ## 20261130.01 (2026-11-30)
 
