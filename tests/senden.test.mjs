@@ -96,6 +96,25 @@ test('Konflikt: die Frage ist inzwischen beantwortet, die Sendung bleibt liegen 
   assert.equal(a.q.dateien.get(neu[0]).includes('Answer:'), false);
 });
 
+test('Als Nachtrag senden: kommt der Commit an, die Antwort aber nicht, geht beim nächsten Versuch kein zweiter Nachtrag raus', async () => {
+  let verlieren = false;
+  const a = await aufbau({ quelle: { beiCommit: () => { if (verlieren) { verlieren = false; throw new TypeError('Failed to fetch'); } } } });
+  await a.schreiber.antworten('r2d4vn', { wahl: 'B', text: 'Ich bin für B.' });
+  a.q.dateien.set('entries/r2/r2d4vn/01M7CQZS800000000000000009-status.md', '- By: user, handy-b, 2026-11-14T13:10Z\n- Status: done\n- Result: Antwort: A: Standardbibliothek (Empfehlung)\n');
+  await a.sende();
+  const [s] = await schlange(a);
+  assert.equal(s.zustand, 'konflikt');
+  const vorher = pfade(a.q);
+  verlieren = true;
+  assert.equal(await a.schreiber.senden(s.id), true);
+  await a.sende(1);                       // Commit kommt an, die Antwort geht verloren
+  await a.schreiber.weckeNetz();          // zweiter Versuch
+  await a.sende(20_000);
+  const neu = neuePfade(a.q, vorher).filter((p) => p.endsWith('-addendum.md'));
+  assert.equal(neu.length, 1, `genau ein Nachtrag, nicht ${neu.length}`);
+  assert.equal(eigene(a.q).length, 1, 'genau ein eigener Commit');
+});
+
 test('Konflikt beim Einsortieren: schon einsortiert, Trotzdem senden schreibt den Nachtrag; der letzte To gilt', async () => {
   const a = await aufbau();
   await a.schreiber.einsortieren('k7m2qa', { ziel: 'beta', satz: 'Gehört zu beta.' });

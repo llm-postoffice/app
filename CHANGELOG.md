@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - **Senden**: Vor jedem Commit prüft die App Pfade und Größen; außerhalb der Eintragsordner schreibt sie nichts.
+- **Warteschlange**: „Als Nachtrag senden“ schreibt nach einem abgebrochenen Versuch keinen zweiten Nachtrag mehr.
 
 ## 20261130.01 (2026-11-30)
 
