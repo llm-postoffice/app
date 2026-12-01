@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Senden**: Die Prüfung auf Personendaten bleibt auch bei langen Texten und Anhängen schnell.
+
 ## 20261130.01 (2026-11-30)
 
 Ein Plan zeigt sein Dokument.

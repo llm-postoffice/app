@@ -13,6 +13,7 @@
 //  - str.isdigit in looks_secret kennt auch hoch- und tiefgestellte Ziffern; ZIFFERN_SONST nennt sie.
 //  - re.I setzt in Python das punktierte İ (U+0130) und das punktlose ı (U+0131) mit i gleich, das Flag iu in
 //    JavaScript nicht; ohne_punkt() gleicht beide vor den Mustern mit Flag i an, mit gleicher Länge und Zeilenzahl.
+//  - Das E-Mail-Muster hat links (?<![A-Za-z0-9._%+-]): ohne die Grenze braucht es auf langen Zeichenfolgen ohne @ quadratische Zeit. Die Treffer bleiben gleich, außer wenn zwei Adressen ohne Trennzeichen aneinanderstoßen.
 import { GRENZE_NACH, GRENZE_VOR, LEERRAUM, NICHT_WORT, ZIFFER } from './pytext.js';
 
 const SP = LEERRAUM;
@@ -38,7 +39,7 @@ export const GEHEIMNIS_MUSTER = [
 
 /** [Kategorie, Muster] der Personendaten. */
 const PERSONEN_MUSTER = [
-  ['E-Mail', muster('[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}')],
+  ['E-Mail', muster('(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}')],
   ['Telefon', muster(`(?<![\\p{L}\\p{N}_+])(?:\\+|00)[1-9]${D}(?:[ /-]?${D}){6,13}${GRENZE_NACH}`)],
   ['Telefon', muster(`(?<![\\p{L}\\p{N}_.])0[1-9]${D}(?:[ /-]?${D}){5,12}(?![\\p{L}\\p{N}_.])`)],
   ['IBAN', muster(`${GRENZE_VOR}[A-Z]{2}${D}{2}(?: ?[A-Z0-9]){11,30}${GRENZE_NACH}`)],
@@ -69,10 +70,15 @@ const ohnePunkt = (text) => text.replaceAll(PUNKTIERT, 'I').replaceAll(PUNKTLOS,
 /** Der Text für ein Muster: bei Flag i angeglichen (siehe oben), sonst unverändert. */
 const fuer = (rx, text) => (rx.flags.includes('i') ? ohnePunkt(text) : text);
 
-const zeileVon = (text, index) => {
-  let n = 1;
-  for (let i = text.indexOf('\n'); i >= 0 && i < index; i = text.indexOf('\n', i + 1)) n++;
-  return n;
+/** Gibt eine Funktion index -> Zeile (ab 1); die Zeilenanfänge werden einmal je Text gesammelt. */
+const zeilenVon = (text) => {
+  const umbrueche = [];
+  for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) umbrueche.push(i);
+  return (index) => {
+    let lo = 0, hi = umbrueche.length;
+    while (lo < hi) { const mitte = (lo + hi) >> 1; if (umbrueche[mitte] < index) lo = mitte + 1; else hi = mitte; }
+    return lo + 1;
+  };
 };
 
 /** Sortiert und entdoppelt Treffer [Zeile, Art] wie sorted(set(...)) in Python. */
@@ -92,10 +98,11 @@ export function siehtGeheimAus(wert) {
 /** Geheimnisse im Text: Liste von [Zeile ab 1, Art]; nie der Wert. */
 export function geheimnisTreffer(text) {
   const treffer = [];
+  const zeile = zeilenVon(text);
   for (const [art, rx] of GEHEIMNIS_MUSTER) {
     for (const m of fuer(rx, text).matchAll(rx)) {
       if (art === 'Schlüsselwert' && !siehtGeheimAus(text.slice(...m.indices[4]))) continue;
-      treffer.push([zeileVon(text, m.index), art]);
+      treffer.push([zeile(m.index), art]);
     }
   }
   return ordnen(treffer);
@@ -122,6 +129,7 @@ function mailTrifft(treffer) {
 /** Personendaten im Text: Liste von [Zeile ab 1, Kategorie]. */
 export function personenTreffer(text) {
   const treffer = [];
+  const zeile = zeilenVon(text);
   for (const [kategorie, rx] of PERSONEN_MUSTER) {
     for (const m of fuer(rx, text).matchAll(rx)) {
       if (kategorie === 'E-Mail' && !mailTrifft(m[0])) continue;
@@ -131,7 +139,7 @@ export function personenTreffer(text) {
         for (let n = roh.length; n > 14 && !gueltig; n--) gueltig = ibanGueltig(roh.slice(0, n));
         if (!gueltig) continue;
       }
-      treffer.push([zeileVon(text, m.index), kategorie]);
+      treffer.push([zeile(m.index), kategorie]);
     }
   }
   return ordnen(treffer);
