@@ -1,6 +1,8 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261202.01 (2026-12-02)
+
+Eine Sicherheitsprüfung hat Fehler beim Senden, bei Anhängen und bei langen Einträgen behoben.
 
 - **Anhänge**: Die Art eines Anhangs richtet sich nur nach bekannten Endungen; SVG-Dateien speichert die App als Datei ohne Bildtyp.
 - **Eintrag**: Sehr lange Zeilen mit Sternchen oder Klammern lassen die App nicht mehr hängen.
