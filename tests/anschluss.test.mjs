@@ -508,6 +508,23 @@ test('Bearbeiten: scheitert die Adresse, sendet ein zweiter Tipp auf Speichern d
   assert.equal(schliessen.n, 1);
 });
 
+test('Bearbeiten: scheitert die Adresse und ändert der Nutzer die Priorität noch einmal, geht die neue Priorität raus', async () => {
+  let adressiert = 0;
+  const s = attrappe((name) => (name === 'neuAdressieren' ? (adressiert++ === 0 ? { ok: false, fehler: 'Das Werkzeug nähme die Eingabe nicht an.' } : { ok: true, id: 's2' }) : { ok: true, id: 's1' }));
+  const k = await kontext(s);
+  schliessen.n = 0;
+  const r = await M.bearbeiten.bearbeitenBlatt(welt(), k, { id: 'm7q2ke' }, schliessen);
+  waehleInput(r.koerper, 'rang', '1');
+  waehleInput(r.koerper, 'an', 'host:rechner-a');
+  const speichern = knopfMit(r.knoepfe, 'Speichern');
+  await speichern.klick();
+  assert.equal(schliessen.n, 0, 'die Adresse scheiterte: das Blatt bleibt');
+  waehleInput(r.koerper, 'rang', '3');
+  await speichern.klick();
+  assert.deepEqual(s.aufrufe.filter((a) => a[0] === 'rangAendern').map((a) => a[2].rang), [1, 3], 'die neue Priorität geht raus');
+  assert.equal(schliessen.n, 1);
+});
+
 test('Bearbeiten: Nachtrag, Erledigen mit Ergebnis und Verwerfen mit Grund; Verwerfen und Nachtrag brauchen Text', async () => {
   const s = attrappe();
   const k = await kontext(s);

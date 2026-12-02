@@ -68,19 +68,22 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
   };
 
   // Was schon raus ist, geht bei einem zweiten Tipp nach einem gescheiterten Teil nicht noch einmal raus
-  const gesendet = { rang: false, adresse: false };
+  const gesendet = { rang: null, adresse: null };
   const speichern = knopf('Speichern', { klasse: 'gefuellt', gesperrt: true, an: async () => {
     const a = aenderung();
+    const w = lies();
+    const rangJetzt = `${w.rang}/${w.dringend}`;
+    const adresseJetzt = `${w.an}`;
     speichern.disabled = true;
-    if (a.rang && !gesendet.rang) {
+    if (a.rang && gesendet.rang !== rangJetzt) {
       const r = await rangPlatz.los(false);
       if (!r.ok) { speichern.disabled = false; return; }
-      gesendet.rang = true;
+      gesendet.rang = rangJetzt;
     }
-    if (a.adresse && !gesendet.adresse) {
+    if (a.adresse && gesendet.adresse !== adresseJetzt) {
       const r = await adressPlatz.los(false);
       if (!r.ok) { speichern.disabled = false; return; }
-      gesendet.adresse = true;
+      gesendet.adresse = adresseJetzt;
     }
     schliessen();
   } });
