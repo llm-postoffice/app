@@ -29,6 +29,11 @@ test('hostsIn sieht den Host hinter Zugangsdaten (Name@Host)', () => {
   assert.deepEqual(f.map((x) => x.host), ['x.example.org']);
 });
 
+test('hostsIn: ein Backslash vor dem @ versteckt den Host nicht (Browser lesen ihn als /)', () => {
+  const f = hostsIn(`fetch('${fremd('x.example.org' + '\\' + '@api.github.com')}/a')`);
+  assert.deepEqual(f.map((x) => x.host), ['x.example.org']);
+});
+
 test('hostsIn findet protokollrelative Adressen in Zeichenketten der App', () => {
   const z = (s) => `${'//'}${s}`;
   const f = hostsIn(`fetch('${z('a.example.org')}/x');\nimport("${z('b.example.org')}/m.js");\n{ "start_url": "${z('c.example.org')}" }\nconst u = \`${z('d.example.org')}/p\`;`, { app: true });

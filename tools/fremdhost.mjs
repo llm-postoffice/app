@@ -13,7 +13,7 @@ const AUSLASSEN = new Set(['.git', 'node_modules', 'bilder', 'LICENSES']);
 // Zugangsdaten vor dem Host (Name@Host) zählen überall mit; protokollrelative Adressen in Zeichenketten
 // (MUSTER_APP) nur in Dateien der App, weil Tests und Werkzeuge erfundene Adressen absichtlich aus Teilen bauen.
 const MUSTER = [
-  /\b(?:https?|wss?|ftp):\/\/(?:[^\s/?#@"'\`]*@)?(\[[0-9a-f:]+\]|[A-Za-z0-9._-]+)/gi,
+  /\b(?:https?|wss?|ftp):\/\/(?:[^\s/?#@"'\`\\]*@)?(\[[0-9a-f:]+\]|[A-Za-z0-9._-]+)/gi,
   /(?:\b(?:src|href|action|poster|srcset)\s*=\s*["']?|url\(\s*["']?|@import\s+["'])\/\/([A-Za-z0-9._-]+)/gi,
 ];
 const MUSTER_APP = [/["'\`]\/\/((?:[A-Za-z0-9-]+\.)+[A-Za-z0-9-]+)/g];
