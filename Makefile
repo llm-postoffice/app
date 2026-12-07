@@ -20,10 +20,10 @@ TEST_JOBS ?= 2
 # Die fünf Stufen teilen weder Ports (jede wählt einen freien) noch Dateien (Profile in eigenen Temp-Ordnern, Bilder nur in
 # BILDER), darum laufen sie gleichzeitig. -k lässt jede Stufe zu Ende laufen, damit alle Fehler auf einmal erscheinen;
 # --output-sync=target druckt die Ausgabe je Stufe am Stück, wenn sie fertig ist. Ein Fehler jeder Stufe lässt check scheitern.
-# -j5 ist die Zahl der Stufen, nicht der Prozesse: die Last begrenzt BUDGET (aus claude-jobs mit 1,2 GB je Chromium;
-# ohne claude-jobs 2).
+# -j5 ist die Zahl der Stufen, nicht der Prozesse: die Last begrenzt BUDGET (aus claude-jobs --profile chromium,
+# 1,2 GB je Chromium; ohne claude-jobs 2).
 check:
-	@b="$(BUDGET)"; [ -n "$$b" ] || b=$$(claude-jobs --mem 1.2 2>/dev/null || echo 2); \
+	@b="$(BUDGET)"; [ -n "$$b" ] || b=$$(claude-jobs --profile chromium 2>/dev/null || echo 2); \
 	$(MAKE) --no-print-directory -j5 -k --output-sync=target stufen BUDGET=$$b
 
 # render und wege laufen am längsten, darum zuerst
