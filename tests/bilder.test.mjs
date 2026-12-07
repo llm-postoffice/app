@@ -154,8 +154,8 @@ test('Vorschau: die Wartezeit auf den Abgleich ist begrenzt, und ein fehlender K
 test('Rendern: ein p94-hig-Klon ohne --bereit wird vor dem Start mit Exit 2 und klarem Satz abgelehnt', () => {
   const hig = mkdtempSync(join(tmpdir(), 'hig-alt-'));
   try {
-    mkdirSync(join(hig, 'beispiele'));
-    writeFileSync(join(hig, 'beispiele/rendern-mobil.mjs'), '// alter Renderer ohne die Bedingung\n');
+    mkdirSync(join(hig, 'examples'));
+    writeFileSync(join(hig, 'examples/render-mobile.mjs'), '// alter Renderer ohne die Bedingung\n');
     const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/rendern.mjs', import.meta.url)), '--hig', hig, '-o', join(hig, 'b'), 'leer'], { encoding: 'utf8' });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /kennt --bereit nicht.*20261121\.01/);
