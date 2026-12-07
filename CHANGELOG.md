@@ -1,5 +1,13 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Zurückstellen**: In Bearbeiten stellst du einen Eintrag an dich bis zu einem Tag zurück.
+- **Start**: Die App öffnet die zuletzt gezeigte Ansicht mit Filter und Rollstand. Eine installierte App übernimmt das erst, wenn der Browser ihr Manifest erneuert hat.
+- **Mitteilungen**: Folgen zwei Hinweise innerhalb einer Minute, meldet sich nur der erste.
+- **Konflikte**: Hat sich ein Eintrag inzwischen geändert, kannst du Erledigen, Verwerfen und Zurückstellen nur verwerfen. Bisher hat **Als Nachtrag senden** den Stand überschrieben.
+- **Senden**: Die Prüfung auf Zugangsdaten in Adressen lässt die App bei langen Texten mit vielen Punkten nicht mehr hängen.
+
 ## 20261202.01 (2026-12-02)
 
 Eine Sicherheitsprüfung hat Fehler beim Senden, bei Anhängen und bei langen Einträgen behoben.

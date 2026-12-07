@@ -3,6 +3,7 @@
 // Senden geht über die Schreibschicht (schreiben.js, `k.schreiben`): jede Handlung reiht eine Sendung ein, der Hinweis unten
 // bietet zehn Sekunden Rückgängig an, danach geht sie raus. Fehlt die Schreibschicht (Tests), bleiben die Knöpfe gesperrt und
 // ein Satz sagt warum. Nichts täuscht einen Erfolg vor: gesendet heißt nur, was GitHub angenommen hat.
+import { maySendAnyway } from './schreiben.js';
 import { el, ico } from './dom.js';
 import { annahmeVon, fadenVon, handlungenVon, karteVon, moeglichkeiten, offenSatz, ortVon, abnahmeSchritte, sendungHaengt, sendungWartet, sendungZu, stufeVon } from './welt.js';
 import { PRIO_WORTE, sendungText, sendungZustand } from './ansichtstexte.js';
@@ -108,7 +109,7 @@ function sendungBand(welt, e, k, z) {
   const text = s.art === 'einsortieren' ? `Trotzdem an ${s.ziel === 'user' ? 'dich' : s.ziel} senden` : 'Als Nachtrag senden';
   return band({
     ton: 'warn', symbol: 'warning-f', titel: s.titel ?? 'Schon bearbeitet', satz: s.grund ?? 'Ein anderes Gerät war schneller. Deine Eingabe wurde nicht gesendet.',
-    knoepfe: [knopf(text, { gesperrt: !kannSenden(k), an: async () => { await k.schreiben.senden(s.id); k.neuZeichnen(); } }), verwerfen],
+    knoepfe: [maySendAnyway(s) ? knopf(text, { gesperrt: !kannSenden(k), an: async () => { await k.schreiben.senden(s.id); k.neuZeichnen(); } }) : null, verwerfen].filter(Boolean),
   });
 }
 

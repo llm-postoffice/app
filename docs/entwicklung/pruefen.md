@@ -32,8 +32,8 @@ Beim Arbeiten nur das laufen lassen, was die Änderung berührt; den vollen `mak
 legt Profile in eigene Temp-Ordner. Die Ausgabe einer Stufe erscheint am Stück, wenn sie fertig ist; scheitert eine, laufen
 die anderen zu Ende, und `make check` endet mit Fehler.
 
-Die Last begrenzt ein Budget an Jobs für alle Stufen zusammen: `make check` fragt einmal `claude-jobs --mem 1.2` (Kerne, freier
-Speicher und Last, 1,2 GB je Chromium; ohne `claude-jobs` gilt 2) und gibt die Zahl als `BUDGET` an die Stufen weiter. Das Rendern
+Die Last begrenzt ein Budget an Jobs für alle Stufen zusammen: `make check` fragt einmal `claude-jobs --profile chromium` (Kerne,
+freier Speicher und Last, 1,2 GB je Chromium; ohne `claude-jobs` gilt 2) und gibt die Zahl als `BUDGET` an die Stufen weiter. Das Rendern
 nimmt davon einen Job weniger (einen belegt der Wegetest, mindestens 1); `make check BUDGET=N` setzt das Budget selbst. Die Tests
 laufen mit `--test-concurrency=2` (`TEST_JOBS=N` ändert das), weil die Vorgabe von node (Kerne minus 1) die Chromium-Stufen nicht
 mitzählt.

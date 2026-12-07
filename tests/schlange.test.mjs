@@ -82,6 +82,17 @@ test('Die Seite nennt Konflikt und Token mit dem, was hilft', () => {
   assert.match(text, /Trage ein neues Token ein, dann geht sie raus/);
 });
 
+test('a conflict of a status sending offers only discarding, on the page and on the entry', () => {
+  for (const art of ['postpone', 'verwerfen', 'erledigt']) {
+    const w = welt([{ id: 's5', eintrag: 'w2tn4c', art, until: '2099-01-02', zustand: 'konflikt', zeit: JETZT, titel: 'Schon erledigt', grund: 'Nicht gesendet.' }]);
+    for (const tree of [M.schlange.schlangeAnsicht(w, z({ ohneNetz: false }), kontext()), M.eintrag.eintragAnsicht(w, z({ ohneNetz: false }), kontext(), { id: 'w2tn4c' }).inhalt]) {
+      assert.match(t(tree), /Schon erledigt|Nicht gesendet/, art);
+      assert.doesNotMatch(t(tree), /Als Nachtrag senden/, art);
+      assert.ok(finde(tree, 'button').some((b) => t(b) === 'Verwerfen'), art);
+    }
+  }
+});
+
 test('Ohne Sendung sagt die Seite, dass alles gesendet ist', () => {
   assert.match(t(M.schlange.schlangeAnsicht(welt([]), z(), kontext())), /Alles gesendet/);
 });

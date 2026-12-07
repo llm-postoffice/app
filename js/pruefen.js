@@ -14,6 +14,9 @@
 //  - re.I setzt in Python das punktierte İ (U+0130) und das punktlose ı (U+0131) mit i gleich, das Flag iu in
 //    JavaScript nicht; ohne_punkt() gleicht beide vor den Mustern mit Flag i an, mit gleicher Länge und Zeilenzahl.
 //  - Das E-Mail-Muster hat links (?<![A-Za-z0-9._%+-]): ohne die Grenze braucht es auf langen Zeichenfolgen ohne @ quadratische Zeit. Die Treffer bleiben gleich, außer wenn zwei Adressen ohne Trennzeichen aneinanderstoßen.
+//  - Das Muster Zugangsdaten in URL beginnt bei :// und liest das Schema im Blick zurück (Python kann keinen Blick
+//    variabler Länge): ab dem Schema gesucht braucht es auf Texten wie a.a.a. quadratische Zeit. Die Zeilen der
+//    Treffer bleiben gleich, ohne Grenze für die Länge des Schemas.
 import { GRENZE_NACH, GRENZE_VOR, LEERRAUM, NICHT_WORT, ZIFFER } from './pytext.js';
 
 const SP = LEERRAUM;
@@ -34,7 +37,7 @@ export const GEHEIMNIS_MUSTER = [
     + `(?:_[A-Za-z0-9]+){0,4}(['"]?[${SP}]*[:=][${SP}]*)(['"]?)(?![$<{\\[])([^${SP}'"\`()]{8,})\\3`
     + `(?![^${SP}'",;])`, 'gidu')],
   ['Zugangsdaten in URL', muster(
-    `${GRENZE_VOR}[a-z][a-z0-9+.-]*://[^${SP}/:@]+:(?![$<{\\[])[^${SP}/@]{8,}@`, 'giu')],
+    `://(?<=${GRENZE_VOR}[a-z][a-z0-9+.-]*://)[^${SP}/:@]+:(?![$<{\\[])[^${SP}/@]{8,}@`, 'giu')],
 ];
 
 /** [Kategorie, Muster] der Personendaten. */

@@ -67,6 +67,7 @@ test('Was die App an die Mock-Quelle sendet, besteht die Prüfung des Postwerkze
       () => a.schreiber.erledigen('x9k3ft'),                                                           // Erledigen
       () => a.schreiber.einsortieren('k7m2qa', { ziel: 'alpha', satz: 'Zu den Hinweisen.' }),          // Einsortieren
       () => a.schreiber.einsortieren('w2tn4c', { ziel: 'user' }),                                      // Einsortieren an den Nutzer
+      () => a.schreiber.postpone('w2tn4c', { until: '2099-01-02' }),                                  // Zurückstellen bis zu einem Tag
       () => a.schreiber.anlegen({ art: 'task', titel: 'Datei prüfen', an: 'alpha', text: 'Bitte bis Freitag.', rang: 1, dringend: true }), // neuer Eintrag
       () => a.schreiber.anlegen({ art: 'idea', titel: 'Ideen an dich', an: 'user', text: '' }),        // neue Idee ohne Text
       () => a.schreiber.anlegen({ art: 'task', titel: 'Bild und Messlauf prüfen', an: 'beta', text: 'Siehe Anhang.',

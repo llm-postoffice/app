@@ -6,10 +6,11 @@
 //
 // ctx: { stempel, ulid, vergeben }  stempel ist `user, GERÄT, ZEIT`, ulid() liefert die nächste ULID, vergeben ist die
 //      Menge der schon benutzten IDs (neue IDs kommen nie doppelt).
-import { Doc, idMitStrich } from './format.js';
+import { Doc, idMitStrich, isoDatum } from './format.js';
 import { Fehler, folgeausgang, fruehereErgebnisse, leseAntwort, leseSchritte, sichtbar } from './urteil.js';
 import { geheimnisTreffer, personenTreffer } from './pruefen.js';
 import { neueId } from './erzeugen.js';
+import { t } from './i18n.js';
 import { adressListe, projektDes, wirksamerKopf, absender } from './zustand.js';
 import { ANHANG_MAX, anhangTexte, basisGroesse, groessenWort, nameGueltig } from './anhaenge.js';
 
@@ -135,6 +136,25 @@ export function verwerfenDateien(ctx, e, grund) {
   const [erste, ...rest] = t.split('\n');
   const d = doc([['By', ctx.stempel], ['Status', 'dropped'], ['Reason', erste.trim()]], rest.join('\n').replace(/^\n+|\n+$/g, ''));
   return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: drop ${e.id}`, eingaben: [{ wo: 'Grund', text: t }], pruef: d };
+}
+
+/**
+ * Postpone until a day (`leave ID --wait-for date:YYYY-MM-DD`): never without a time. Other conditions of the entry stay, an
+ * earlier date goes. If another condition stays, the review date is set too: else the entry would not come back on that day
+ * while the condition is open. An existing review date moves along, else the entry would come back before.
+ * `st` is the state of the entry, `today` the local date as the number YYYYMMDD.
+ */
+export function postponeFiles(ctx, e, st, { until, today }) {
+  const day = String(until ?? '').trim();
+  const number = isoDatum(day);
+  if (number === null || day.length !== 10) throw new Fehler(t('Give a date on which the entry comes back'), 2);
+  if (number <= today) throw new Fehler(t('The date must be after today'), 2);
+  if (st.status === 'in_progress') throw new Fehler(t('A session is working on the entry; postpone it afterwards'), 1);
+  const others = st.conditions.map((b) => b.c.text).filter((text) => !text.startsWith('date:'));
+  const fields = [['By', ctx.stempel], ['Status', 'waiting'], ...others.map((text) => ['Condition', text]), ['Condition', `date:${day}`]];
+  if (st.review || others.length) fields.push(['Review', day]);
+  const d = doc(fields);
+  return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: leave ${e.id}`, eingaben: [], pruef: d };
 }
 
 // ---- Abnahme

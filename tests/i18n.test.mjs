@@ -1,0 +1,71 @@
+// Translation (js/i18n.js, po/de.po): the catalogue is complete, generated and used; both languages work.
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { LANGUAGES, catalogModule, parsePo } from '../tools/catalog.mjs';
+
+globalThis.APP_LANGUAGE = 'en';   // before the first import of an app module
+const { pickLanguage, t } = await import('../js/i18n.js');
+const texte = await import('../js/texte.js');
+
+const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const placeholders = (text) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
+
+/** The first argument of every t() and tn() call in the modules that import i18n.js. */
+async function usedTexts() {
+  const used = new Set();
+  for (const name of await readdir(new URL('../js/', import.meta.url))) {
+    const source = await read(`js/${name}`);
+    if (!source.includes("from './i18n.js'")) continue;
+    for (const call of source.matchAll(/(?<![\w.])tn?\(\s*('(?:[^'\\\n]|\\.)*'|[^\s)]*)/g)) {
+      assert.ok(call[1].startsWith("'"), `js/${name}: t() and tn() take a single-quoted literal, got ${call[1]}`);
+      used.add(call[1].slice(1, -1).replace(/\\(.)/g, '$1'));
+    }
+  }
+  return used;
+}
+
+test('every language: all texts translated, none left over, placeholders kept, module generated', async () => {
+  const used = await usedTexts();
+  assert.ok(used.size > 50, `only ${used.size} texts found`);
+  for (const language of LANGUAGES) {
+    const source = await read(`po/${language}.po`);
+    const entries = parsePo(source);
+    const ids = entries.map((e) => e.id);
+    assert.equal(new Set(ids).size, ids.length, 'a msgid appears twice');
+    assert.deepEqual([...used].filter((u) => !ids.includes(u)), [], `missing in po/${language}.po`);
+    assert.deepEqual(ids.filter((id) => !used.has(id)), [], `unused in po/${language}.po`);
+    for (const e of entries) {
+      assert.equal(e.strings.length, e.plural === null ? 1 : 2, e.id);
+      const expected = placeholders(e.plural ?? e.id);
+      for (const s of e.strings) {
+        assert.ok(s, `empty translation: ${e.id}`);
+        assert.deepEqual(placeholders(s).filter((p) => !expected.includes(p)), [], e.id);
+      }
+      assert.deepEqual(placeholders(e.strings.at(-1)), expected, e.id);
+    }
+    assert.equal(await read(`js/catalog-${language}.js`), catalogModule(language, source), 'run: make catalog');
+  }
+});
+
+test('the language follows the first listed one the app ships, else English', () => {
+  assert.equal(pickLanguage(['de-DE', 'en-US']), 'de');
+  assert.equal(pickLanguage(['en-GB', 'de']), 'en');
+  assert.equal(pickLanguage(['fr-FR', 'de-AT']), 'de');
+  assert.equal(pickLanguage(['fr']), 'en');
+  assert.equal(pickLanguage(), 'en');
+});
+
+test('English: placeholders and plural forms', () => {
+  assert.equal(t('today at {time}', { time: '14:07' }), 'today at 14:07');
+  assert.deepEqual([0, 1, 2].map(texte.dateien), ['no file', '1 file', '2 files']);
+  assert.equal(texte.wartendText(['antwort', 'anlegen', 'anlegen']), 'one reply and 2 new entries');
+  assert.equal(texte.fehlerAnzeige({ art: 'antwort', status: 500, message: 'm' }, null).satz,
+    'GitHub does not respond (status 500). This device has no data yet.');
+});
+
+test('German is the translation of the same call', async () => {
+  const { MESSAGES } = await import('../js/catalog-de.js');
+  assert.equal(MESSAGES['Turn on'], 'Einschalten');
+  assert.deepEqual(MESSAGES['1 file'], ['1 Datei', '{n} Dateien']);
+});
