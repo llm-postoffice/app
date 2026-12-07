@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Senden**: Die Prüfung auf Zugangsdaten in Adressen lässt die App bei langen Texten mit vielen Punkten nicht mehr hängen.
+
 ## 20261202.01 (2026-12-02)
 
 Eine Sicherheitsprüfung hat Fehler beim Senden, bei Anhängen und bei langen Einträgen behoben.
