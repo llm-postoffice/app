@@ -43,10 +43,10 @@ test('E-Mail: eine systemd-Instanz (NAME@INSTANZ.service) ist keine Adresse, ein
 
 test('lange Texte ohne @ und viele Treffer brauchen keine quadratische Zeit', () => {
   const at = '@';   // Adressen entstehen zur Laufzeit, damit keine Prüfung auf Personendaten anschlägt
-  for (const [name, x] of [['a', 'a'.repeat(200000)], ['a.', 'a.'.repeat(100000)], ['Zeilen', `a${at}b.de\n`.repeat(20000)]]) {
+  for (const [name, x] of [['a', 'a'.repeat(200000)], ['a.', 'a.'.repeat(100000)], ['://', 'a.://a'.repeat(30000)], ['Zeilen', `a${at}b.de\n`.repeat(20000)]]) {
     const t0 = performance.now();
     personenTreffer(x);
-    if (name !== 'a.') geheimnisTreffer(x);   // das URL-Muster der Geheimnisse ist auf 'a.a.a.' quadratisch, außerhalb dieses Tests
+    geheimnisTreffer(x);
     const ms = performance.now() - t0;
     assert.ok(ms < 2000, `${name}: ${Math.round(ms)} ms`);
   }
@@ -56,4 +56,15 @@ test('E-Mail mitten in einer Zeichenfolge und am Zeilenanfang bleibt ein Treffer
   const at = '@';
   assert.deepEqual(personenTreffer(`xx max.muster${at}beispiel.de yy`), [[1, 'E-Mail']]);
   assert.deepEqual(personenTreffer(`erste\nzweite a.b+c${at}beispiel.org`), [[2, 'E-Mail']]);
+});
+
+test('Zugangsdaten in URL: Schema jeder Länge nach einer Wortgrenze, Zeile des Treffers', () => {
+  const rest = '://nutzer:' + 'geheim123x' + '@' + 'host';   // zur Laufzeit verkettet
+  const url = [[1, 'Zugangsdaten in URL']];
+  for (const schema of ['https', 'HTTPS', 'git+ssh', 'x'.repeat(5000), 'a.'.repeat(500) + 'a', '1.a', '_+a', 'a1']) {
+    assert.deepEqual(geheimnisTreffer(`siehe ${schema}${rest}`), url, schema.slice(0, 20));
+  }
+  for (const schema of ['', '1a', '_a', 'äa', '123']) assert.deepEqual(geheimnisTreffer(schema + rest), [], schema);
+  assert.deepEqual(geheimnisTreffer(`eins\nzwei a${rest} b${rest}\nc${rest}`),
+    [[2, 'Zugangsdaten in URL'], [3, 'Zugangsdaten in URL']]);
 });
