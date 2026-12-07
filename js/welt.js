@@ -7,7 +7,8 @@ import { leseStand } from './abgleich.js';
 import { absender, adressen, anDich, dateienNachId, finde, Hauptbuch, imEingang, istIdeeAnDich, ladeEintraege, ladeProjekte, projektDes, vergleiche, vertrauen, wartetAufDich } from './zustand.js';
 import { fruehereErgebnisse, leseSchritte, sichtbar } from './urteil.js';
 import { idMitStrich, normId, ulidZeit } from './format.js';
-import { ARTEN, PRIO_WORTE, STATUS_WORTE, absenderText, adressText, datumZeit, artVon, entwurfZeile, kurz, schlangeZeile, schritte as schritteText, um, zeitpunkt } from './ansichtstexte.js';
+import { afkStand, arbeitVon, bewegtAm } from './afkstand.js';
+import { ARTEN, PRIO_WORTE, STATUS_WORTE, absenderText, adressText, afkText, datumZeit, artVon, entwurfZeile, kurz, schlangeZeile, schritte as schritteText, um, zeitpunkt } from './ansichtstexte.js';
 
 const OFFEN_WORTE = new Set(['PASS', 'SKIP']);
 const geschlossen = (st) => st.status === 'done' || st.status === 'dropped';
@@ -40,7 +41,7 @@ export function baueWelt({ pfade, baum = null, entwuerfe = [], schlange = [], je
   const liste = [...eintraege.values()].map((e) => ({ e, st: buch.zustand(e) }));
   const kinder = new Map();
   for (const { e } of liste) {
-    const eltern = e.head.get('Parent');
+    const eltern = normId(e.head.get('Parent') ?? '');
     if (eltern) kinder.set(eltern, [...(kinder.get(eltern) ?? []), e]);
   }
   const projekte = ladeProjekte(pfade?.get('projects.md') ?? '');
@@ -153,6 +154,13 @@ export function zustandVon(w, e, st, { ohneNetz = false } = {}) {
     if (urteile) return { ...entwurfZeile(urteile, abnahmeSchritte(e).offen.length), chip: true };
   }
   const seit = zeitpunkt(st.created, w.jetzt);
+  if (!anDich(e) && (st.status === 'open' || (st.status === 'waiting' && st.ready))) {
+    const afk = afkStand(w, e);
+    if (afk) {
+      const text = afkText({ ...afk, rechner: afk.rechner && sichtbar(afk.rechner, true), zweig: afk.zweig && sichtbar(afk.zweig, true), idText: afk.id && idMitStrich(afk.id) });
+      return { symbol: 'schedule', stark: afk.art === 'frage', text };
+    }
+  }
   if (st.status === 'open') {
     if (istIdeeAnDich(e)) return { symbol: 'radio_button_unchecked-f', rolle: 's-neutral', text: `offen, in deiner Ideensammlung seit ${seit}` };
     if (imEingang(e)) return { symbol: 'schedule', text: `offen, im Eingang ohne Ziel seit ${seit}` };
@@ -165,7 +173,9 @@ export function zustandVon(w, e, st, { ohneNetz = false } = {}) {
     return { symbol: 'schedule', text: `offen, für ${adressText(adressen(e)) || 'alle'}` };
   }
   if (st.status === 'in_progress') {
-    return { symbol: 'schedule', text: `in Arbeit bei ${sichtbar(st.holder ?? '?', true)}${st.until ? ` bis ${zeitpunkt(st.until, w.jetzt)}` : ''}` };
+    const arbeit = arbeitVon(e);
+    const wo = arbeit.rechner ? `auf ${sichtbar(arbeit.rechner, true)}` : `bei ${sichtbar(st.holder ?? '?', true)}`;
+    return { symbol: 'schedule', text: `in Arbeit ${wo}${arbeit.seit ? ` seit ${zeitpunkt(arbeit.seit, w.jetzt)}` : ''}` };
   }
   if (st.status === 'waiting') {
     const offen = st.conditions.find((b) => !b.met);
@@ -177,6 +187,7 @@ export function zustandVon(w, e, st, { ohneNetz = false } = {}) {
     }
     if (c?.kind === 'date') return { symbol: 'schedule', text: `wartet bis ${c.arg}` };
     if (c?.kind === 'manual') return { symbol: 'schedule', text: `wartet auf Bestätigung: ${sichtbar(c.arg, true)}` };
+    if (!offen && st.ready) return { symbol: 'schedule', text: `Bedingung erfüllt, wartet auf ${anDich(e) ? 'dich' : 'die nächste Sitzung'}` };
     return { symbol: 'schedule', text: 'wartet' };
   }
   if (st.status === 'done') {
@@ -221,14 +232,17 @@ const OHNE_PROJEKT = 'ohne Projekt';
 
 /**
  * Alle offenen Einträge für die Übersicht „Alle“, auch die, die nicht auf dich warten: je Eintrag die Karte (karteVon) mit
- * Lage (dich, arbeit, andere, offen; das ist der Status der Auswahl), Stufe (hoch, normal, niedrig), Alter in Kurzform, Anlagezeit und Rangschlüssel.
+ * Lage (dich, arbeit, andere, offen; das ist der Status der Auswahl), Stufe (hoch, normal, niedrig), Alter in Kurzform, letzte Bewegung (oder null), Anlagezeit und Rangschlüssel.
  * Ohne Reihenfolge; sie ergibt sich aus `gruppiere`.
  */
 export function uebersichtModelle(w, optionen = {}) {
-  return w.liste.filter(({ st }) => !geschlossen(st)).map((x) => ({
-    ...karteVon(w, x, optionen), lage: statusVon(x.e, x.st), stufe: stufeVon(x.st), erstellt: x.st.created,
-    alter: kurz(x.st.created, w.jetzt), rangSchluessel: w.buch.rangSchluessel(x.e),
-  }));
+  return w.liste.filter(({ st }) => !geschlossen(st)).map((x) => {
+    const bewegt = bewegtAm(w, x.e);
+    return {
+      ...karteVon(w, x, optionen), lage: statusVon(x.e, x.st), stufe: stufeVon(x.st), erstellt: x.st.created,
+      alter: kurz(x.st.created, w.jetzt), bewegt: bewegt === null ? null : kurz(bewegt, w.jetzt), rangSchluessel: w.buch.rangSchluessel(x.e),
+    };
+  });
 }
 
 /** Ein leerer Filter: keine Auswahl heißt alle; die Sortierung ist die Vorgabe (nach Projekt gruppiert). */

@@ -20,7 +20,7 @@ arbeitet offline mit einer Warteschlange.
   `pytext.js`, `zustand.js`, `urteil.js`, `pruefen.js` und `texte.js` sind rein und laufen unter `node --test`;
   `speicher.js` (IndexedDB oder Arbeitsspeicher, dieselbe Schnittstelle), `abgleich.js` (GitHub lesen; `fetch` und
   Datenbank sind Parameter) und `steuerung.js` (wann der Abgleich läuft; auch Zeitgeber, Uhr und Sichtbarkeit sind
-  Parameter) kennen den Browser nicht selbst. Die Ansichten (Teil D) bauen ihren Baum nur mit `el()` und `ico()` aus
+  Parameter) kennen den Browser nicht selbst. `afkstand.js` (rein) liest den Stand von claude-afk aus Statushinweisen, Nachträgen und Kind-Einträgen; seine Worte stehen in `ansichtstexte.js` (`afkText`), die Muster folgen den Texten von `claude_afk.py` (Szenario `alle-afk`). Die Ansichten (Teil D) bauen ihren Baum nur mit `el()` und `ico()` aus
   `dom.js` (nie `innerHTML`, Daten nur über `textContent`; ein Test erzwingt es), lesen den Stand über `welt.js` (rein,
   unter `node --test`) und laufen über `anzeigen.js`; `app.js` verbindet alles und ist für `start.js` und die Vorschau
   derselbe Einstieg. Alle (`uebersicht.js`) hält den Filter im Speicher der Seite; Filter und Sortierung rechnet `welt.js` (rein), eine Auswahl ist ein Blatt mit Adresse `#alle/NAME`; die Vorschau setzt den Filter über `filter` im Szenario. Symbole stehen als Sprite in `index.html` und sind Material Symbols (Apache-2.0); jedes benutzte
