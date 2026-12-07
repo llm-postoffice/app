@@ -28,6 +28,25 @@ export function vor(ms, jetzt) {
   return `vor ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}`;
 }
 
+/** Der Stand von claude-afk in Worten: wer handelt oder worauf gewartet wird (Stand aus `afkStand`). */
+export function afkText(a) {
+  const auf = a.rechner ? ` auf ${a.rechner}` : '';
+  switch (a.art) {
+    case 'eingereiht': return a.rechner ? `eingereiht für ${a.rechner}` : 'eingereiht für claude-afk';
+    case 'bedingungErfuellt': return 'Bedingung erfüllt, wartet auf die nächste Sitzung';
+    case 'frage': return `wartet auf ${{ question: 'deine Antwort', approval: 'deine Freigabe', test: 'dein Urteil' }[a.kind]} zu ${a.idText}`;
+    case 'blockiert': return 'claude-afk ist blockiert, wartet auf dich';
+    case 'uebernommen': return `auf ${a.zweig} übernommen, wartet auf deine Durchsicht`;
+    case 'merge': return 'fertig und geprüft, wartet auf Merge';
+    case 'geprueft': return 'geprüft, wartet auf deine Durchsicht';
+    case 'maengel': return 'freigegeben mit Mängeln, wartet auf deine Durchsicht';
+    case 'abgelehnt': return 'vom Wächter abgelehnt, wartet auf dich';
+    case 'bewertet': return 'bewertet, wartet auf dein Ja';
+    case 'durchsicht': return 'bearbeitet, wartet auf deine Durchsicht';
+    default: return `Lauf${auf} abgebrochen, wartet auf einen neuen Lauf`;
+  }
+}
+
 /** Alter in Kurzform für eine Zeile der Liste: „gerade eben“, „vor 20 min“, „vor 4 Std.“, „vor 1 Tag“, „vor 3 Wochen“, „vor 4 Mon.“. */
 export function kurz(ms, jetzt) {
   const min = Math.max(0, Math.floor((jetzt - ms) / 60000));

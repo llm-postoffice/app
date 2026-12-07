@@ -49,7 +49,7 @@ test('Zustandswörter nennen, wer handelt und seit wann (TXT-12)', () => {
   assert.match(z('h2n9vz').text, /^wartet auf dein Urteil seit 2026-11-11 21:40, 6 Schritte offen$/);
   assert.equal(z('k7m2qa').text, 'offen, im Eingang ohne Ziel seit 11:07');
   assert.match(z('b3cyxm').text, /^offen, in deiner Ideensammlung seit 09:30$/);
-  assert.match(z('tpc0e0').text, /^in Arbeit bei session:cb56d77f bis 17:07$/);
+  assert.match(z('tpc0e0').text, /^in Arbeit auf rechner-a seit /);
   assert.match(z('d5n8vk').text, /^beantwortet am 2026-11-13: A$/);
   assert.match(z('f6s3ga').text, /^verworfen am 2026-11-10$/);
   assert.equal(z('w3a9ck').text, 'wartet auf deine Antwort zu r2d-4vn');

@@ -348,7 +348,7 @@ test('Alle: Summe, vier Filter und Sortierung stehen oben, jeder Eintrag ist ein
   assert.ok(finde(knoten, 'a.zeile').every((a) => /^#eintrag\/[0-9a-z]{6}$/.test(a.getAttribute('href'))), 'jede Zeile öffnet den Eintrag wie in Wartet');
   assert.equal(finde(knoten, 'a.zeile.dringend').length, 1);
   assert.match(text, /wartet auf dein Ja seit/);
-  assert.match(text, /in Arbeit bei session:cb56d77f/);
+  assert.match(text, /in Arbeit auf rechner-a seit/);
   assert.match(text, /vor 4 Std\./);
 });
 

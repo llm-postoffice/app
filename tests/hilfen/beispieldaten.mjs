@@ -65,6 +65,26 @@ function eintrag(id, titel, felder, text, ereignisse = []) {
   return { id, dateien };
 }
 
+/** Offene Einträge mit den Spuren von claude-afk: je Zustandswort der Liste einer (Szenario alle-afk). */
+export function afkEintraege() {
+  const an = [['Kind', 'task'], ['To', 'project:alpha'], ['From', NUTZER(tage(5, 9, 0))], ['Priority', '2']];
+  const status = (ms, felder) => ({ ms, art: 'status', felder: [['By', VON_A(ms)], ...felder] });
+  const nachtrag = (ms, text) => ({ ms, art: 'addendum', felder: [['By', NUTZER(ms)]], text });
+  const nimm = (ms) => status(ms, [['Status', 'in_progress'], ['Holder', 'session:cb56d77f'], ['Until', iso(JETZT + 3 * 3600000)]]);
+  const zurueck = (ms, notiz = 'claude-afk: Zweig afk/lauf-1, wartet auf Durchsicht') => status(ms, [['Status', 'open'], ['Note', notiz]]);
+  const waechter = (ms, ergebnis, liegt = true) => nachtrag(ms, `Wächter (modell, claude-afk): PASS nach 1 Korrekturrunde. Ergebnis: ${ergebnis}.\n${liegt ? 'Arbeit liegt: Zweig afk/lauf-1.' : 'Ort: kein Commit.'}`);
+  const lauf = (id, titel, ...ereignisse) => eintrag(id, titel, an, 'Auftrag.', ereignisse);
+  return [
+    lauf('a1f0m1', 'Suche findet auch Nachträge', nimm(min(200)), zurueck(min(150)), waechter(min(140), 'freigegeben')),
+    lauf('a1f0m2', 'Liste merkt sich die Sortierung', nimm(min(200)), zurueck(min(150)), waechter(min(140), 'freigegeben mit Mängeln')),
+    lauf('a1f0m3', 'Export als Textdatei', nimm(min(35))),
+    lauf('a1f0m4', 'Zählung im Kopf berichtigen', nimm(min(300)), zurueck(min(250))),
+    lauf('a1f0m5', 'Farben im dunklen Design prüfen'),
+    eintrag('j0b0a5', 'afk: Farben im dunklen Design prüfen', [['Kind', 'task'], ['To', 'project:alpha'], ['Parent', 'a1f0m5'], ['From', VON_A(min(20))]], 'Auftrag für claude-afk.\nRechner: rechner-b'),
+    lauf('a1f0m6', 'Alte Szenarien aufräumen', nimm(min(500)), zurueck(min(450), 'claude-afk: Lauf abgebrochen; Rechner rechner-a, Lauf lauf-0')),
+  ];
+}
+
 /** Alle Beispieleinträge. */
 export function eintraege() {
   const e = [];
@@ -291,6 +311,7 @@ export const SZENARIEN = {
   // Alle: die Vorschau setzt den Filter, den ein Nutzer über die Chips wählen würde (js/uebersicht.js)
   'alle-projekt': { daten: dateien(), seed: true, live: 'ok', filter: { projekt: ['beta'], sortierung: 'prioritaet' } },
   'alle-alter': { daten: dateien(), seed: true, live: 'ok', filter: { status: ['dich'], sortierung: 'alter-neu' } },
+  'alle-afk': { daten: dateien(afkEintraege()), seed: true, live: 'ok' },
   'alle-nichts': { daten: dateien(), seed: true, live: 'ok', filter: { projekt: ['gamma'], art: ['question'] } },
   'suche-treffer': { daten: dateien(), seed: true, live: 'ok', suche: 'tpc-0e0' },
   'suche-nichts': { daten: dateien(), seed: true, live: 'ok', suche: 'zzz-999' },
@@ -314,6 +335,7 @@ export const ADRESSEN = {
   'anmeldung-fehler': ['anmelden'],
   'alle-projekt': ['alle', 'alle/prio'],
   'alle-alter': ['alle'],
+  'alle-afk': ['alle'],
   'alle-nichts': ['alle'],
   'suche-treffer': ['suche'],
   'suche-nichts': ['suche'],

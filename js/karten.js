@@ -59,7 +59,7 @@ export function zeile(m, href, { mitProjekt = true } = {}) {
       mitProjekt ? projektSpan(m.projekt, m.an) : (m.an ? el('span', { class: 'rest' }, m.an) : null)),
     el('span', { class: 't' }, m.titel),
     zustandsZeile(m.zustand),
-    el('span', { class: 'm' }, prio, ` · ${m.alter}`)));
+    el('span', { class: 'm' }, prio, m.bewegt ? ` · angelegt ${m.alter} · zuletzt bewegt ${m.bewegt}` : ` · ${m.alter}`)));
 }
 
 /** Liste von Karten. */
