@@ -41,7 +41,7 @@ export function baueWelt({ pfade, baum = null, entwuerfe = [], schlange = [], je
   const liste = [...eintraege.values()].map((e) => ({ e, st: buch.zustand(e) }));
   const kinder = new Map();
   for (const { e } of liste) {
-    const eltern = e.head.get('Parent');
+    const eltern = normId(e.head.get('Parent') ?? '');
     if (eltern) kinder.set(eltern, [...(kinder.get(eltern) ?? []), e]);
   }
   const projekte = ladeProjekte(pfade?.get('projects.md') ?? '');

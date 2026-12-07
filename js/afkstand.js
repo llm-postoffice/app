@@ -2,32 +2,14 @@
 // des Wächters und Kind-Einträge (Aufträge „afk: …“ und Fragen). Reine Funktionen; die Worte stehen in ansichtstexte.js.
 // Der Laufzustand auf dem Rechner (stand.json) ist für die App nicht erreichbar. Freitext wie „WAITING FOR APPROVAL“
 // wird nicht gedeutet: er sagt auch „nichts außer Merge“.
-import { normId, ulidZeit } from './format.js';
+import { ulidZeit } from './format.js';
 import { anDich } from './zustand.js';
 
 const HINWEIS = 'claude-afk';
 const AUFTRAG = 'Auftrag für claude-afk';
 const WAECHTER = /^Wächter \([^\n]*Ergebnis: ([^.\n]+)\./;
 const UEBERNOMMEN = /^claude-afk, Lauf [^:\n]+: auf (\S+) übernommen/;
-
-const kinderSpeicher = new WeakMap();
-
-/** Die Kind-Einträge eines Eintrags (Feld Parent). */
-export function kinderVon(eintraege, id) {
-  let nachEltern = kinderSpeicher.get(eintraege);
-  if (!nachEltern) {
-    nachEltern = new Map();
-    for (const e of eintraege.values()) {
-      const eltern = e.head.get('Parent');
-      if (!eltern) continue;
-      const schluessel = normId(eltern);
-      if (!nachEltern.has(schluessel)) nachEltern.set(schluessel, []);
-      nachEltern.get(schluessel).push(e);
-    }
-    kinderSpeicher.set(eintraege, nachEltern);
-  }
-  return nachEltern.get(id) ?? [];
-}
+const NUR_RESERVIERT = /^claude-afk: Lauf \S+ beendet/;
 
 const istAuftrag = (e) => e.head.body.trimStart().startsWith(AUFTRAG);
 
@@ -50,10 +32,26 @@ export function arbeitVon(e) {
 /** Wann sich zuletzt etwas getan hat (Ereignis oder neuer Auftrag); null, wenn seit der Anlage nichts geschah. */
 export function bewegtAm(w, e) {
   const zeiten = e.events.map((ev) => ulidZeit(ev.ulid));
-  for (const kind of kinderVon(w.eintraege, e.id)) {
+  for (const kind of w.kinder.get(e.id) ?? []) {
     if (istAuftrag(kind)) zeiten.push(w.buch.zustand(kind).created);
   }
   return zeiten.length ? Math.max(...zeiten) : null;
+}
+
+/**
+ * Die Statuswechsel ohne bloße Reservierungen: Ein Lauf übernimmt Einträge vorab; was er nicht bearbeitet, gibt er mit
+ * „claude-afk: Lauf … beendet“ zurück. Übernahme und Rückgabe ändern dann nichts an der Spur des früheren Laufs.
+ */
+function wechselOhneReservierung(e) {
+  const wechsel = [];
+  let uebernahmen = [];
+  for (const ev of e.events) {
+    if (ev.type !== 'status' || ev.doc.get('Status') === null) continue;
+    if (ev.doc.get('Status') === 'in_progress') { uebernahmen.push(ev); continue; }
+    if (!uebernahmen.length || !NUR_RESERVIERT.test(ev.doc.get('Note') || '')) wechsel.push(...uebernahmen, ev);
+    uebernahmen = [];
+  }
+  return [...wechsel, ...uebernahmen];
 }
 
 /**
@@ -63,8 +61,7 @@ export function bewegtAm(w, e) {
 export function afkStand(w, e) {
   let uebernahme = '';
   let letzter = null;
-  for (const ev of e.events) {
-    if (ev.type !== 'status' || ev.doc.get('Status') === null) continue;
+  for (const ev of wechselOhneReservierung(e)) {
     letzter = ev;
     if (ev.doc.get('Status') === 'in_progress') uebernahme = ev.name;
   }
@@ -86,7 +83,7 @@ export function afkStand(w, e) {
     spurAm = Math.max(spurAm ?? 0, ulidZeit(ev.ulid));
   }
 
-  const kinder = kinderVon(w.eintraege, e.id).map((k) => ({ e: k, st: w.buch.zustand(k) }))
+  const kinder = (w.kinder.get(e.id) ?? []).map((k) => ({ e: k, st: w.buch.zustand(k) }))
     .filter(({ st }) => st.status === 'open' || st.status === 'waiting');
   const auftrag = kinder.filter(({ e: k, st }) => istAuftrag(k) && st.created > (spurAm ?? 0))
     .sort((a, b) => a.st.created - b.st.created).at(-1);
@@ -94,8 +91,7 @@ export function afkStand(w, e) {
   if (spurAm === null) return null;
 
   if (w.buch.zustand(e).status === 'waiting') return { art: 'bedingungErfuellt' };
-  const frage = kinder.find(({ e: k }) => ['question', 'approval', 'test'].includes(k.head.get('Kind'))
-    && anDich(k));
+  const frage = kinder.find(({ e: k, st }) => st.ready && anDich(k) && ['question', 'approval', 'test'].includes(k.head.get('Kind')));
   if (frage) return { art: 'frage', kind: frage.e.head.get('Kind'), id: frage.e.id };
   if (blockiert) return { art: 'blockiert' };
   if (zweig) return { art: 'uebernommen', zweig };

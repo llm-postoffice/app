@@ -30,6 +30,24 @@ test('eine spätere Übernahme ohne claude-afk löscht die alte Spur', () => {
   assert.match(wort(w, 'a1f0m1'), /^offen, für /);
 });
 
+const RESERVIERT = [['status', '- Status: in_progress\n- Holder: session:y\n'],
+  ['status', '- Status: open\n- Note: claude-afk: Lauf lauf-2 beendet; Rechner rechner-b, Lauf lauf-2\n']];
+
+test('eine bloße Reservierung eines anderen Laufs lässt die frühere Spur stehen', () => {
+  assert.equal(wort(mit(...RESERVIERT), 'a1f0m1'), 'fertig und geprüft, wartet auf Merge');
+  const merge = ['addendum', '- By: user\n\nclaude-afk, Lauf lauf-1: auf main übernommen (Stand abc); wartet auf Durchsicht\n'];
+  assert.equal(wort(mit(merge, ...RESERVIERT), 'a1f0m1'), 'auf main übernommen, wartet auf deine Durchsicht');
+});
+
+test('nur eine bereite Frage an dich zählt, eine zurückgestellte nicht', () => {
+  const mitFrage = (bedingung) => {
+    const kopf = `# Prüfen\n\n- Kind: test\n- To: user\n- Parent: a1f0m1\n${bedingung}\nSchritte.\n`;
+    return welt([...afkEintraege(), { id: 'fr4ge1', dateien: { '0-entry.md': kopf } }]);
+  };
+  assert.equal(wort(mitFrage('- Condition: manual:ausgeliefert\n'), 'a1f0m1'), 'fertig und geprüft, wartet auf Merge');
+  assert.equal(wort(mitFrage(''), 'a1f0m1'), 'wartet auf dein Urteil zu fr4-ge1');
+});
+
 test('Übernahme auf den Standardzweig, Blockade und erfüllte Bedingung', () => {
   assert.equal(wort(mit(['addendum', '- By: user\n\nclaude-afk, Lauf lauf-1: auf main übernommen (Stand abc); wartet auf Durchsicht\n']), 'a1f0m1'),
     'auf main übernommen, wartet auf deine Durchsicht');
