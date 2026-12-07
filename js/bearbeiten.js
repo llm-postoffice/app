@@ -1,9 +1,10 @@
 // Das Blatt Bearbeiten (`#eintrag/ID/bearbeiten`): Priorität, Dringend und Adresse eines Eintrags ändern, dazu Nachtrag,
+// Zurückstellen bis zu einem Tag (nur Einträge an dich),
 // Erledigen mit Ergebnis und Verwerfen mit Grund. Gewählt wurde die Variante A (Entwürfe: docs/entwicklung/ansichten/bearbeiten):
 // ein Blatt wie Antworten und Einsortieren. Titel und Text bleiben, wie sie sind; Übernehmen und Zurückgeben gehören Sitzungen.
 // Speichern sendet nur, was sich geändert hat: Priorität und Dringend als eine Sendung, die Adresse als eine zweite.
 import { el } from './dom.js';
-import { adressen } from './zustand.js';
+import { adressen, anDich } from './zustand.js';
 import { karteVon } from './welt.js';
 import { absender } from './absenden.js';
 import { aufklappbar, band, chipAuswahl, feld, knopf } from './karten.js';
@@ -30,6 +31,17 @@ function aktionsAbschnitt(k, { titel, beschriftung, knopfText, gesperrt, pflicht
   const b = knopf(knopfText, { klasse: 'tonal', gesperrt: gesperrt || pflicht, an: (ev) => los(false, ev.currentTarget) });
   t.addEventListener('input', () => { b.disabled = gesperrt || (pflicht && !t.value.trim()); });
   return aufklappbar(titel, feld({ beschriftung, steuerung: t }), platz, b);
+}
+
+/** Zurückstellen: nur mit Datum. Der Knopf geht erst, wenn ein Tag nach heute gewählt ist. */
+function zurueckstellAbschnitt(k, { jetzt, gesperrt, senden, danach }) {
+  const d = new Date(jetzt);
+  const morgen = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 1)).toISOString().slice(0, 10);
+  const tag = el('input', { type: 'date', name: 'bis', min: morgen });
+  const { platz, los } = absender(() => senden(tag.value), danach);
+  const b = knopf('Zurückstellen senden', { klasse: 'tonal', gesperrt: true, an: (ev) => los(false, ev.currentTarget) });
+  tag.addEventListener('input', () => { b.disabled = gesperrt || !(tag.value >= morgen); });
+  return aufklappbar('Zurückstellen', feld({ beschriftung: 'Wieder zeigen am', steuerung: tag, hinweis: 'Bis dahin wartet der Eintrag nicht auf dich.' }), platz, b);
 }
 
 /** Das Blatt; gesperrt ohne Schreibschicht, wie die anderen Blätter. */
@@ -107,6 +119,8 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
     rangPlatz.platz, adressPlatz.platz, hinweis,
     aktionsAbschnitt(k, { titel: 'Nachtrag', beschriftung: 'Dein Nachtrag', knopfText: 'Nachtrag senden', gesperrt, pflicht: true,
       senden: (text, opt) => k.schreiben.nachtragen(e.id, { text, ...opt }), danach: () => schliessen() }),
+    anDich(e) && st.status !== 'in_progress' ? zurueckstellAbschnitt(k, { jetzt: welt.jetzt, gesperrt,
+      senden: (bis) => k.schreiben.zurueckstellen(e.id, { bis }), danach: fertig }) : null,
     aktionsAbschnitt(k, { titel: 'Erledigen', beschriftung: 'Ergebnis (freiwillig)', knopfText: 'Erledigt senden', gesperrt, pflicht: false,
       senden: (text, opt) => k.schreiben.erledigen(e.id, { ergebnis: text || undefined, ...opt }), danach: fertig }),
     aktionsAbschnitt(k, { titel: 'Verwerfen', beschriftung: 'Grund', knopfText: 'Verwerfen senden', gesperrt, pflicht: true,

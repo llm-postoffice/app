@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TC } from './hilfen/tc.mjs';
-import { ARTEN_NEU, anlegenDateien, antwortDateien, erledigtDateien, normText, pruefeSendung, rangDateien, render, routeDateien, urteilDateien, verwerfenDateien } from '../js/dateien.js';
+import { ARTEN_NEU, anlegenDateien, antwortDateien, erledigtDateien, normText, pruefeSendung, rangDateien, render, routeDateien, urteilDateien, verwerfenDateien, zurueckstellenDateien } from '../js/dateien.js';
 import { artVon } from '../js/ansichtstexte.js';
 import { NEUE_ID_RE, abweichungText, neueId, stempel, uhrAbweichung, ulidErzeuger } from '../js/erzeugen.js';
 import { ulidZeit, parseZeit } from '../js/format.js';
@@ -252,4 +252,19 @@ test('Verwerfen schreibt Status dropped mit Reason und Rest als Text; ohne Grund
   const r = verwerfenDateien(ctx, e, 'Dublette\n\nsiehe anderer Eintrag');
   assert.equal(r.dateien[0].inhalt, '- By: user, handy, 2026-11-14T12:00Z\n- Status: dropped\n- Reason: Dublette\n\nsiehe anderer Eintrag\n');
   assert.throws(() => verwerfenDateien(ctx, e, '  '), /Grund fehlt/);
+});
+
+test('zurückstellen verlangt ein Datum nach heute und schreibt wie leave --wait-for date', () => {
+  const e = { id: 'abc123' };
+  const st = { status: 'waiting', review: null, conditions: [{ c: { text: 'done:def456' } }, { c: { text: 'date:2026-01-01' } }] };
+  const c = { stempel: 'user', ulid: () => '01TEST' };
+  for (const bis of ['', 'Später', '2026-12-07', '2026-12-01']) {
+    assert.throws(() => zurueckstellenDateien(c, e, st, { bis, heute: 20261207 }), /Datum/);
+  }
+  assert.throws(() => zurueckstellenDateien(c, e, { ...st, status: 'in_progress' }, { bis: '2026-12-14', heute: 20261207 }), /Sitzung/);
+  const r = zurueckstellenDateien(c, e, st, { bis: '2026-12-14', heute: 20261207 });
+  assert.equal(r.nachricht, 'post: leave abc123');
+  assert.deepEqual(r.pruef.fields, [['By', 'user'], ['Status', 'waiting'], ['Condition', 'done:def456'], ['Condition', 'date:2026-12-14']]);
+  const mit = zurueckstellenDateien(c, e, { ...st, review: '2026-12-08' }, { bis: '2026-12-14', heute: 20261207 });
+  assert.deepEqual(mit.pruef.fields.at(-1), ['Review', '2026-12-14']);
 });

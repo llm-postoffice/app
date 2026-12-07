@@ -12,6 +12,8 @@ import { Anhangholer } from './anhangholer.js';
 import { Schreiber } from './schreiben.js';
 import { einstellung, setzeEinstellung } from './speicher.js';
 import { statusleiste } from './statusleiste.js';
+import { merkeStelle, startStelle } from './stelle.js';
+import { aktuellerFilter, setzeFilter } from './uebersicht.js';
 import { verbinde } from './steuerung.js';
 import { folgeTipp as tippFolgen, idsVon, kamDurchTipp } from './pushklick.js';
 import { gueltigesZiel, zielAusNachricht } from './swlogik.js';
@@ -85,9 +87,24 @@ export async function starteApp({ db, steuerung, fetch = null, schreiben = null,
 
   // Der Stapel unter einem tiefen Link hängt davon ab, woher der Eintrag kommt (Eingang, Ideensammlung, Abnahmen)
   const welt0 = await ladeWelt(db, jetzt());
+  // Wiedereinstieg: ein frischer Start (start_url) öffnet die letzte Ansicht mit Filter und Rollstand; ein tiefer Link,
+  // ein Neuladen und ein Tipp auf eine Mitteilung behalten ihr Ziel
+  let zuletzt = null;
   if (!(await steuerung.anmeldung())) history.replaceState({ tiefe: 0 }, '', '#anmelden');
+  else {
+    zuletzt = startStelle({ hash: location.hash, frisch: history.state?.tiefe === undefined && !tippStart, gemerkt: await einstellung(db, 'stelle') });
+    if (zuletzt) {
+      if (zuletzt.filter) setzeFilter(zuletzt.filter);
+      history.replaceState(null, '', zuletzt.adresse);
+    }
+  }
   let neuBand = { ansicht() {} };
-  starten((o) => { neuBand.ansicht(o.ansicht); return anzeigen(o); }, { woher: (id) => ortVon(welt0, id) });
+  let erstes = null;
+  starten((o) => { neuBand.ansicht(o.ansicht); const bild = anzeigen(o); erstes ??= bild; return bild; }, { woher: (id) => ortVon(welt0, id) });
+  // Gerollt wird erst, wenn die Ansicht steht; vorher wäre die Seite zu kurz
+  await erstes;
+  if (zuletzt?.rollen) scrollTo(0, zuletzt.rollen);
+  merkeStelle({ db, ort: ortJetzt, filter: aktuellerFilter });
 
   // Der Abgleich ändert den Stand: neu zeichnen, sobald sich Phase, Fehler, Netz oder Stand ändern; Fortschritt gedrosselt
   const stand = (z) => JSON.stringify([z.phase, z.fehler?.art, z.ohneNetz, z.letzter?.geprueft, z.naechster]);

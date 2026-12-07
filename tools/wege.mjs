@@ -371,6 +371,14 @@ try {
   melde(await p.hash() === '#suche' && await p.werte('!document.getElementById("zurueck").hidden'), 'das Symbol Suchen öffnet die Suche mit Pfeil Zurück', await p.stand());
   await p.zurueck();
   melde(await p.hash() === '#wartet', 'Zurück aus der Suche führt dorthin, woher du kamst', await p.stand());
+  // Wiedereinstieg: ein Start ohne Anker (start_url) öffnet die letzte Ansicht samt Rollstand, Zurück führt nach Wartet
+  p = await seite(t('#alle'), 360, 500);
+  await p.werte('scrollTo(0, 200)');
+  await p.warte(`(async () => { const { oeffneDatenbank, einstellung } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); const s = await einstellung(db, 'stelle'); db.schliesse(); return s?.adresse === '#alle' && s.rollen === 200; })()`);
+  p = await seite(t(''), 360, 500);
+  const wieder = [await p.hash(), await p.werte('Math.round(scrollY)')];
+  await p.zurueck();
+  melde(wieder.join(' ') === '#alle 200' && await p.hash() === '#wartet', 'ein Start ohne Anker öffnet die letzte Ansicht mit Rollstand, Zurück führt nach Wartet', `${wieder.join(' ')}, danach ${await p.hash()}`);
   // Anmeldung und Gerätename: ohne Anmeldung öffnet jede Adresse die Anmeldung (E7), Zurück verlässt die App
   p = await seite(t('#mehr')); await vergessen(p); await p.schliesse();
   p = await seite(t('#wartet'));
