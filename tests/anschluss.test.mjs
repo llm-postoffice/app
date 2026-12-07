@@ -27,7 +27,7 @@ function attrappe(antwort = { ok: true, id: 's1' }) {
   const aufrufe = [];
   const f = (name) => async (...a) => { aufrufe.push([name, ...a]); return typeof antwort === 'function' ? antwort(name, ...a) : antwort; };
   return { aufrufe, antworten: f('antworten'), urteilSenden: f('urteilSenden'), erledigen: f('erledigen'), einsortieren: f('einsortieren'), anlegen: f('anlegen'),
-    senden: f('senden'), erneut: f('erneut'), verwerfen: f('verwerfen'), zurueckstellen: f('zurueckstellen'),
+    senden: f('senden'), erneut: f('erneut'), verwerfen: f('verwerfen'), postpone: f('postpone'),
     rangAendern: f('rangAendern'), neuAdressieren: f('neuAdressieren'), nachtragen: f('nachtragen'), eintragVerwerfen: f('eintragVerwerfen') };
 }
 async function kontext(schreiben) {
@@ -569,7 +569,7 @@ test('Bearbeiten: Zurückstellen steht nur bei Einträgen an dich, sendet erst m
   const id = w.liste.find(({ e, st }) => st.ready && e.head.get('To') === 'user').e.id;
   const r = await M.bearbeiten.bearbeitenBlatt(w, k, { id }, schliessen);
   const b = knopfMit(r.koerper, 'Zurückstellen senden');
-  const tag = finde(r.koerper, 'input[name="bis"]')[0];
+  const tag = finde(r.koerper, 'input[name="until"]')[0];
   assert.equal(b.disabled, true);
   const setze = (wert) => { tag.value = wert; for (const f of tag.horcher.input) f({ target: tag }); };
   setze(new Date(JETZT).toISOString().slice(0, 10));
@@ -578,5 +578,5 @@ test('Bearbeiten: Zurückstellen steht nur bei Einträgen an dich, sendet erst m
   setze(spaeter);
   assert.equal(b.disabled, false);
   await b.klick();
-  assert.deepEqual(s.aufrufe, [['zurueckstellen', id, { bis: spaeter }]]);
+  assert.deepEqual(s.aufrufe, [['postpone', id, { until: spaeter }]]);
 });

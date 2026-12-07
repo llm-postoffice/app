@@ -37,19 +37,19 @@ export function pushZiel(text) {
   return PUSH_HINWEIS.ziel;
 }
 
-/** So lange nach einem Hinweis, der sich gemeldet hat, ersetzt ein weiterer ihn still (UMI-1: höchstens einer je Minute und Thema). */
-export const MELDE_PAUSE_MS = 60_000;
+/** For this long after a notice that alerted, a further one replaces it quietly: at most one per minute and topic. */
+export const ALERT_PAUSE_MS = 60_000;
 
 /**
- * Die Optionen für showNotification: ein neuer Push ersetzt den alten Hinweis (tag) und meldet sich wieder (renotify), außer
- * der stehende hat sich vor weniger als einer Minute gemeldet. `gemeldet` ist die Zeit der letzten Meldung; ein stiller
- * Ersatz behält sie, sonst meldete sich bei dichter Folge nie wieder etwas. `stehende` kommt aus getNotifications. Die
- * Ruhezeit 22 bis 7 Uhr gehört zum Absender: ohne Nutzlast weiß der Service Worker nicht, was dringend ist.
+ * The options for showNotification: a new push replaces the old notice (tag) and alerts again (renotify), unless the one
+ * standing alerted less than a minute ago. `alerted` is the time of the last alert; a quiet replacement keeps it, else a dense
+ * series would never alert again. `shown` comes from getNotifications. The quiet hours from 22 to 7 belong to the sender:
+ * without a payload the service worker does not know what is urgent.
  */
-export function hinweisOptionen(icon, ziel = PUSH_HINWEIS.ziel, { jetzt = Date.now(), stehende = [] } = {}) {
-  const letzte = Math.max(...stehende.map((n) => n.data?.gemeldet ?? -Infinity), -Infinity);
-  const still = jetzt - letzte >= 0 && jetzt - letzte < MELDE_PAUSE_MS;
-  return { body: PUSH_HINWEIS.text, tag: PUSH_HINWEIS.tag, renotify: !still, icon, data: { ziel, gemeldet: still ? letzte : jetzt } };
+export function hinweisOptionen(icon, ziel = PUSH_HINWEIS.ziel, { now = Date.now(), shown = [] } = {}) {
+  const last = Math.max(...shown.map((n) => n.data?.alerted ?? -Infinity), -Infinity);
+  const quiet = now - last >= 0 && now - last < ALERT_PAUSE_MS;
+  return { body: PUSH_HINWEIS.text, tag: PUSH_HINWEIS.tag, renotify: !quiet, icon, data: { ziel, alerted: quiet ? last : now } };
 }
 
 /** Welches offene Fenster holt ein Tipp auf den Hinweis nach vorn? Ein sichtbares, sonst das erste; null: ein neues öffnen. */

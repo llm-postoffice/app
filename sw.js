@@ -38,7 +38,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   const text = e.data ? e.data.text() : '';
   e.waitUntil(self.registration.getNotifications({ tag: PUSH_HINWEIS.tag }).catch(() => [])
-    .then((stehende) => self.registration.showNotification(PUSH_HINWEIS.titel, hinweisOptionen('./symbole/symbol-192.png', pushZiel(text), { stehende }))));
+    .then((shown) => self.registration.showNotification(PUSH_HINWEIS.titel, hinweisOptionen('./symbole/symbol-192.png', pushZiel(text), { shown }))));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

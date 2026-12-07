@@ -13,7 +13,7 @@ import { Schreiber } from './schreiben.js';
 import { einstellung, setzeEinstellung } from './speicher.js';
 import { statusleiste } from './statusleiste.js';
 import { rememberPosition, startPosition } from './resume.js';
-import { aktuellerFilter, setzeFilter } from './uebersicht.js';
+import { currentFilter, setzeFilter } from './uebersicht.js';
 import { verbinde } from './steuerung.js';
 import { folgeTipp as tippFolgen, idsVon, kamDurchTipp } from './pushklick.js';
 import { gueltigesZiel, zielAusNachricht } from './swlogik.js';
@@ -89,20 +89,20 @@ export async function starteApp({ db, steuerung, fetch = null, schreiben = null,
   const welt0 = await ladeWelt(db, jetzt());
   // Wiedereinstieg: ein frischer Start (start_url) öffnet die letzte Ansicht; ein tiefer Link, ein Neuladen und ein Tipp auf eine
   // Mitteilung behalten ihr Ziel. Der Filter gilt bei jedem Start, der Rollstand, wenn die gemerkte Ansicht erscheint
-  let zuletzt = null;
+  let resumed = null;
   if (!(await steuerung.anmeldung())) history.replaceState({ tiefe: 0 }, '', '#anmelden');
   else {
-    zuletzt = startPosition({ hash: location.hash, fresh: history.state?.tiefe === undefined && !tippStart, saved: await einstellung(db, 'position') });
-    if (zuletzt?.filter) setzeFilter(zuletzt.filter);
-    if (zuletzt?.address) history.replaceState(null, '', zuletzt.address);
+    resumed = startPosition({ hash: location.hash, fresh: history.state?.tiefe === undefined && !tippStart, saved: await einstellung(db, 'position') });
+    if (resumed?.filter) setzeFilter(resumed.filter);
+    if (resumed?.address) history.replaceState(null, '', resumed.address);
   }
   let neuBand = { ansicht() {} };
-  let erstes = null;
-  starten((o) => { neuBand.ansicht(o.ansicht); const bild = anzeigen(o); erstes ??= bild; return bild; }, { woher: (id) => ortVon(welt0, id) });
+  let firstRender = null;
+  starten((o) => { neuBand.ansicht(o.ansicht); const rendering = anzeigen(o); firstRender ??= rendering; return rendering; }, { woher: (id) => ortVon(welt0, id) });
   // Gerollt wird erst, wenn die Ansicht steht; vorher wäre die Seite zu kurz
-  await erstes;
-  if (zuletzt?.scroll) scrollTo(0, zuletzt.scroll);
-  rememberPosition({ db, place: ortJetzt, filter: aktuellerFilter });
+  await firstRender;
+  if (resumed?.scroll) scrollTo(0, resumed.scroll);
+  rememberPosition({ db, place: ortJetzt, filter: currentFilter });
 
   // Der Abgleich ändert den Stand: neu zeichnen, sobald sich Phase, Fehler, Netz oder Stand ändern; Fortschritt gedrosselt
   const stand = (z) => JSON.stringify([z.phase, z.fehler?.art, z.ohneNetz, z.letzter?.geprueft, z.naechster]);

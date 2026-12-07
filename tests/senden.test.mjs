@@ -477,3 +477,28 @@ test('sendeCommit lehnt eine Textdatei über 1 MiB ab', async () => {
     (e) => e.art === 'ungueltig');
   assert.equal(a.q.protokoll.length, vorher, 'keine Anfrage');
 });
+
+test('a conflict of a sending that sets the status cannot be sent anyway: the entry stays as it is', async () => {
+  const bis = '2099-01-02';
+  const cases = [
+    { name: 'postpone, closed meanwhile', run: (s) => s.postpone('m7q2ke', { until: bis }), other: 'done', title: 'Schon erledigt' },
+    { name: 'postpone, taken by a session', run: (s) => s.postpone('m7q2ke', { until: bis }), other: 'in_progress', title: 'In Arbeit' },
+    { name: 'drop, done meanwhile', run: (s) => s.eintragVerwerfen('m7q2ke', { grund: 'Dublette' }), other: 'done', title: 'Schon erledigt' },
+    { name: 'done, dropped meanwhile', run: (s) => s.erledigen('m7q2ke'), other: 'dropped', title: 'Schon erledigt' },
+  ];
+  for (const c of cases) {
+    const a = await aufbau();
+    assert.equal((await c.run(a.schreiber)).ok, true, c.name);
+    const extra = c.other === 'in_progress' ? '- Holder: session:abc, rechner-a\n- Until: 2099-01-01T00:00Z\n' : c.other === 'done' ? '- Result: erledigt\n' : '- Reason: Dublette\n';
+    a.q.dateien.set('entries/m7/m7q2ke/01M7CQZS800000000000000009-status.md', `- By: session:abc, rechner-a, 2026-11-14T13:10Z\n- Status: ${c.other}\n${extra}`);
+    await a.sende();
+    const [s] = await schlange(a);
+    assert.equal(s.zustand, 'konflikt', c.name);
+    assert.equal(s.titel, c.title, c.name);
+    assert.equal(await a.schreiber.senden(s.id), false, c.name);
+    await a.sende();
+    assert.equal((await schlange(a))[0].zustand, 'konflikt', c.name);
+    assert.equal(eigene(a.q).length, 0, c.name);
+    assert.equal(await a.schreiber.verwerfen(s.id), true, c.name);
+  }
+});

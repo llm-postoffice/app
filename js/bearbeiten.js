@@ -4,6 +4,7 @@
 // ein Blatt wie Antworten und Einsortieren. Titel und Text bleiben, wie sie sind; Übernehmen und Zurückgeben gehören Sitzungen.
 // Speichern sendet nur, was sich geändert hat: Priorität und Dringend als eine Sendung, die Adresse als eine zweite.
 import { el } from './dom.js';
+import { t } from './i18n.js';
 import { adressen, anDich } from './zustand.js';
 import { karteVon } from './welt.js';
 import { absender } from './absenden.js';
@@ -33,15 +34,15 @@ function aktionsAbschnitt(k, { titel, beschriftung, knopfText, gesperrt, pflicht
   return aufklappbar(titel, feld({ beschriftung, steuerung: t }), platz, b);
 }
 
-/** Zurückstellen: nur mit Datum. Der Knopf geht erst, wenn ein Tag nach heute gewählt ist. */
-function zurueckstellAbschnitt(k, { jetzt, gesperrt, senden, danach }) {
-  const d = new Date(jetzt);
-  const morgen = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 1)).toISOString().slice(0, 10);
-  const tag = el('input', { type: 'date', name: 'bis', min: morgen });
-  const { platz, los } = absender(() => senden(tag.value), danach);
-  const b = knopf('Zurückstellen senden', { klasse: 'tonal', gesperrt: true, an: (ev) => los(false, ev.currentTarget) });
-  tag.addEventListener('input', () => { b.disabled = gesperrt || !(tag.value >= morgen); });
-  return aufklappbar('Zurückstellen', feld({ beschriftung: 'Wieder zeigen am', steuerung: tag, hinweis: 'Bis dahin wartet der Eintrag nicht auf dich.' }), platz, b);
+/** Postpone: only with a date. The button works once a day after today is picked. */
+function postponeSection({ now, disabled, send, after }) {
+  const date = new Date(now);
+  const tomorrow = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate() + 1)).toISOString().slice(0, 10);
+  const day = el('input', { type: 'date', name: 'until', min: tomorrow });
+  const { platz, los } = absender(() => send(day.value), after);
+  const button = knopf(t('Send postponement'), { klasse: 'tonal', gesperrt: true, an: (ev) => los(false, ev.currentTarget) });
+  day.addEventListener('input', () => { button.disabled = disabled || !(day.value >= tomorrow); });
+  return aufklappbar(t('Postpone'), feld({ beschriftung: t('Show again on'), steuerung: day, hinweis: t('Until then the entry does not wait for you.') }), platz, button);
 }
 
 /** Das Blatt; gesperrt ohne Schreibschicht, wie die anderen Blätter. */
@@ -119,8 +120,8 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
     rangPlatz.platz, adressPlatz.platz, hinweis,
     aktionsAbschnitt(k, { titel: 'Nachtrag', beschriftung: 'Dein Nachtrag', knopfText: 'Nachtrag senden', gesperrt, pflicht: true,
       senden: (text, opt) => k.schreiben.nachtragen(e.id, { text, ...opt }), danach: () => schliessen() }),
-    anDich(e) && st.status !== 'in_progress' ? zurueckstellAbschnitt(k, { jetzt: welt.jetzt, gesperrt,
-      senden: (bis) => k.schreiben.zurueckstellen(e.id, { bis }), danach: fertig }) : null,
+    anDich(e) && st.status !== 'in_progress' ? postponeSection({ now: welt.jetzt, disabled: gesperrt,
+      send: (until) => k.schreiben.postpone(e.id, { until }), after: fertig }) : null,
     aktionsAbschnitt(k, { titel: 'Erledigen', beschriftung: 'Ergebnis (freiwillig)', knopfText: 'Erledigt senden', gesperrt, pflicht: false,
       senden: (text, opt) => k.schreiben.erledigen(e.id, { ergebnis: text || undefined, ...opt }), danach: fertig }),
     aktionsAbschnitt(k, { titel: 'Verwerfen', beschriftung: 'Grund', knopfText: 'Verwerfen senden', gesperrt, pflicht: true,

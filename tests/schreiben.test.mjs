@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TC } from './hilfen/tc.mjs';
-import { ARTEN_NEU, anlegenDateien, antwortDateien, erledigtDateien, normText, pruefeSendung, rangDateien, render, routeDateien, urteilDateien, verwerfenDateien, zurueckstellenDateien } from '../js/dateien.js';
+import { ARTEN_NEU, anlegenDateien, antwortDateien, erledigtDateien, normText, pruefeSendung, rangDateien, render, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from '../js/dateien.js';
 import { artVon } from '../js/ansichtstexte.js';
 import { NEUE_ID_RE, abweichungText, neueId, stempel, uhrAbweichung, ulidErzeuger } from '../js/erzeugen.js';
 import { lokalesDatum, ulidZeit, parseZeit } from '../js/format.js';
@@ -260,15 +260,15 @@ test('zurückstellen verlangt ein Datum nach heute und schreibt wie leave --wait
   const st = { status: 'waiting', review: null, conditions: [{ c: { text: 'done:def456' } }, { c: { text: 'date:2026-01-01' } }] };
   const c = { stempel: 'user', ulid: () => '01TEST' };
   for (const bis of ['', 'Später', '2026-12-07', '2026-12-01']) {
-    assert.throws(() => zurueckstellenDateien(c, e, st, { bis, heute: 20261207 }), /Datum/);
+    assert.throws(() => postponeFiles(c, e, st, { until: bis, today: 20261207 }), /Datum/);
   }
-  assert.throws(() => zurueckstellenDateien(c, e, { ...st, status: 'in_progress' }, { bis: '2026-12-14', heute: 20261207 }), /Sitzung/);
-  const r = zurueckstellenDateien(c, e, st, { bis: '2026-12-14', heute: 20261207 });
+  assert.throws(() => postponeFiles(c, e, { ...st, status: 'in_progress' }, { until: '2026-12-14', today: 20261207 }), /Sitzung/);
+  const r = postponeFiles(c, e, st, { until: '2026-12-14', today: 20261207 });
   assert.equal(r.nachricht, 'post: leave abc123');
   assert.deepEqual(r.pruef.fields, [['By', 'user'], ['Status', 'waiting'], ['Condition', 'done:def456'], ['Condition', 'date:2026-12-14'], ['Review', '2026-12-14']]);
-  const allein = zurueckstellenDateien(c, e, { ...st, conditions: [] }, { bis: '2026-12-14', heute: 20261207 });
+  const allein = postponeFiles(c, e, { ...st, conditions: [] }, { until: '2026-12-14', today: 20261207 });
   assert.deepEqual(allein.pruef.fields.at(-1), ['Condition', 'date:2026-12-14']);
-  const mit = zurueckstellenDateien(c, e, { ...st, review: '2026-12-08' }, { bis: '2026-12-14', heute: 20261207 });
+  const mit = postponeFiles(c, e, { ...st, review: '2026-12-08' }, { until: '2026-12-14', today: 20261207 });
   assert.deepEqual(mit.pruef.fields.at(-1), ['Review', '2026-12-14']);
 });
 
@@ -280,7 +280,7 @@ test('zurückgestellt mit offener Bedingung done: kommt der Eintrag am gewählte
   const anderer = vorher.liste.find(({ e, st }) => e.id !== 'm7q2ke' && st.status === 'open').e.id;
   const st = { ...vorher.buch.zustand(vorher.eintraege.get('m7q2ke')), conditions: [{ c: { text: `done:${anderer}` } }] };
   const bis = new Date(JETZT + 7 * 86400000).toISOString().slice(0, 10);
-  const r = zurueckstellenDateien({ stempel: 'user, app', ulid: () => ulid(1) }, vorher.eintraege.get('m7q2ke'), st, { bis, heute: lokalesDatum(JETZT) });
+  const r = postponeFiles({ stempel: 'user, app', ulid: () => ulid(1) }, vorher.eintraege.get('m7q2ke'), st, { until: bis, today: lokalesDatum(JETZT) });
   lege(r.dateien);
   const lage = (jetzt) => { const w = baueWelt({ pfade, jetzt }); return w.buch.zustand(w.eintraege.get('m7q2ke')).ready; };
   assert.equal(lage(JETZT), false);

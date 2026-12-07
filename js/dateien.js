@@ -10,6 +10,7 @@ import { Doc, idMitStrich, isoDatum } from './format.js';
 import { Fehler, folgeausgang, fruehereErgebnisse, leseAntwort, leseSchritte, sichtbar } from './urteil.js';
 import { geheimnisTreffer, personenTreffer } from './pruefen.js';
 import { neueId } from './erzeugen.js';
+import { t } from './i18n.js';
 import { adressListe, projektDes, wirksamerKopf, absender } from './zustand.js';
 import { ANHANG_MAX, anhangTexte, basisGroesse, groessenWort, nameGueltig } from './anhaenge.js';
 
@@ -138,21 +139,21 @@ export function verwerfenDateien(ctx, e, grund) {
 }
 
 /**
- * Zurückstellen bis zu einem Tag (`leave ID --wait-for date:JJJJ-MM-TT`): nie ohne Zeit. Andere Bedingungen des Eintrags
- * bleiben, ein früheres Datum fällt weg. Bleibt eine andere Bedingung, setzt er auch die Wiedervorlage: sonst käme er am Tag nicht
- * wieder, solange sie offen ist. Eine vorhandene Wiedervorlage rückt mit, sonst käme er schon vorher zurück.
- * `st` ist der Zustand des Eintrags, `heute` das lokale Datum als Zahl JJJJMMTT.
+ * Postpone until a day (`leave ID --wait-for date:YYYY-MM-DD`): never without a time. Other conditions of the entry stay, an
+ * earlier date goes. If another condition stays, the review date is set too: else the entry would not come back on that day
+ * while the condition is open. An existing review date moves along, else the entry would come back before.
+ * `st` is the state of the entry, `today` the local date as the number YYYYMMDD.
  */
-export function zurueckstellenDateien(ctx, e, st, { bis, heute }) {
-  const tag = String(bis ?? '').trim();
-  const zahl = isoDatum(tag);
-  if (zahl === null || tag.length !== 10) throw new Fehler('Gib ein Datum an, an dem der Eintrag wiederkommt', 2);
-  if (zahl <= heute) throw new Fehler('Das Datum muss nach heute liegen', 2);
-  if (st.status === 'in_progress') throw new Fehler('Eine Sitzung bearbeitet den Eintrag gerade; stelle ihn danach zurück', 1);
-  const andere = st.conditions.map((b) => b.c.text).filter((t) => !t.startsWith('date:'));
-  const felder = [['By', ctx.stempel], ['Status', 'waiting'], ...andere.map((t) => ['Condition', t]), ['Condition', `date:${tag}`]];
-  if (st.review || andere.length) felder.push(['Review', tag]);
-  const d = doc(felder);
+export function postponeFiles(ctx, e, st, { until, today }) {
+  const day = String(until ?? '').trim();
+  const number = isoDatum(day);
+  if (number === null || day.length !== 10) throw new Fehler(t('Give a date on which the entry comes back'), 2);
+  if (number <= today) throw new Fehler(t('The date must be after today'), 2);
+  if (st.status === 'in_progress') throw new Fehler(t('A session is working on the entry; postpone it afterwards'), 1);
+  const others = st.conditions.map((b) => b.c.text).filter((text) => !text.startsWith('date:'));
+  const fields = [['By', ctx.stempel], ['Status', 'waiting'], ...others.map((text) => ['Condition', text]), ['Condition', `date:${day}`]];
+  if (st.review || others.length) fields.push(['Review', day]);
+  const d = doc(fields);
   return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: leave ${e.id}`, eingaben: [], pruef: d };
 }
 

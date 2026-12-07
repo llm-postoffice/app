@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../js/adressen.js';
 import { rememberable, startPosition } from '../js/resume.js';
-import { MELDE_PAUSE_MS, hinweisOptionen } from '../js/swlogik.js';
+import { ALERT_PAUSE_MS, hinweisOptionen } from '../js/swlogik.js';
 
 test('rememberable: von einem Blatt bleibt die Ansicht darunter; Anmelden und Suche nicht', () => {
   assert.equal(rememberable(parse('#eintrag/abc123/bearbeiten')), '#eintrag/abc123');
@@ -32,10 +32,10 @@ test('startPosition: nur ein frischer Start ohne eigenes Ziel wechselt die Ansic
 
 test('Mitteilungen: innerhalb einer Minute still ersetzt, danach meldet sich der Hinweis wieder', () => {
   const t0 = Date.UTC(2026, 11, 7, 12, 0, 0);
-  const erste = hinweisOptionen('i.png', './#wartet', { jetzt: t0 });
+  const erste = hinweisOptionen('i.png', './#wartet', { now: t0 });
   assert.equal(erste.renotify, true);
-  const zweite = hinweisOptionen('i.png', './#wartet', { jetzt: t0 + 30_000, stehende: [erste] });
+  const zweite = hinweisOptionen('i.png', './#wartet', { now: t0 + 30_000, shown: [erste] });
   assert.equal(zweite.renotify, false);
-  assert.equal(zweite.data.gemeldet, t0);   // die Frist läuft ab der letzten Meldung, nicht ab dem letzten Push
-  assert.equal(hinweisOptionen('i.png', './#wartet', { jetzt: t0 + MELDE_PAUSE_MS, stehende: [zweite] }).renotify, true);
+  assert.equal(zweite.data.alerted, t0);   // die Frist läuft ab der letzten Meldung, nicht ab dem letzten Push
+  assert.equal(hinweisOptionen('i.png', './#wartet', { now: t0 + ALERT_PAUSE_MS, shown: [zweite] }).renotify, true);
 });

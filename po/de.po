@@ -324,3 +324,36 @@ msgid "one submission"
 msgid_plural "{n} submissions"
 msgstr[0] "eine Sendung"
 msgstr[1] "{n} Sendungen"
+
+msgid "In progress"
+msgstr "In Arbeit"
+
+msgid "A session is working on the entry by now. Your postponement was not sent."
+msgstr "Eine Sitzung bearbeitet den Eintrag inzwischen. Dein Zurückstellen wurde nicht gesendet."
+
+msgid "Entry {id} postponed until {date}"
+msgstr "Eintrag {id} bis {date} zurückgestellt"
+
+msgid "Postpone until {date}"
+msgstr "Zurückstellen bis {date}"
+
+msgid "Send postponement"
+msgstr "Zurückstellen senden"
+
+msgid "Postpone"
+msgstr "Zurückstellen"
+
+msgid "Show again on"
+msgstr "Wieder zeigen am"
+
+msgid "Until then the entry does not wait for you."
+msgstr "Bis dahin wartet der Eintrag nicht auf dich."
+
+msgid "Give a date on which the entry comes back"
+msgstr "Gib ein Datum an, an dem der Eintrag wiederkommt"
+
+msgid "The date must be after today"
+msgstr "Das Datum muss nach heute liegen"
+
+msgid "A session is working on the entry; postpone it afterwards"
+msgstr "Eine Sitzung bearbeitet den Eintrag gerade; stelle ihn danach zurück"
