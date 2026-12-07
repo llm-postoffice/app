@@ -2,6 +2,7 @@
 // Browser, damit node --test den Wortlaut prüft. Die Wörter folgen den Zustandswörtern des Postwerkzeugs (Abschnitt
 // „Liste und Zustandswörter“ seines Formats) und dem Entwurf der App: „wartet auf deine Antwort seit 13:47“, nie
 // „bereit“ oder „aktiv“ allein (TXT-12). Zeiten rechnen sie in der Zeitzone des Geräts (TXT-6).
+import { t } from './i18n.js';
 import { uhrzeit } from './texte.js';
 
 const zwei = (n) => String(n).padStart(2, '0');
@@ -94,6 +95,7 @@ export function sendungText(s) {
     case 'einsortieren': return `Einsortieren ${s.ziel === 'user' ? 'an dich' : `an ${s.ziel}`}`;
     case 'rang': return 'Priorität ändern';
     case 'verwerfen': return 'Verwerfen';
+    case 'postpone': return t('Postpone until {date}', { date: s.until });
     case 'adressieren': return 'Neu adressieren';
     case 'nachtrag': return 'Nachtrag';
     case 'anlegen': return 'Neuer Eintrag';

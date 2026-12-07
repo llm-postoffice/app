@@ -208,7 +208,7 @@ test('sw.js: push zeigt den Hinweis, notificationclick schließt ihn und holt od
   const geoeffnet = [];
   globalThis.self = {
     addEventListener: (n, f) => { handler[n] = f; },
-    registration: { scope: 'http://localhost:8080/app/', showNotification: async (titel, o) => { hinweise.push([titel, o]); } },
+    registration: { scope: 'http://localhost:8080/app/', getNotifications: async () => hinweise.map(([, o]) => o), showNotification: async (titel, o) => { hinweise.push([titel, o]); } },
     clients: { matchAll: async (o) => { hinweise.push(['matchAll', o]); return fenster; }, openWindow: async (u) => { geoeffnet.push(u); }, claim: async () => {} },
   };
   try {

@@ -145,6 +145,13 @@ if (sz?.formular) {
 // die Prüfung auf; document.documentElement.dataset.fertig sagt, wie die Marke zustande kam (abgleich, haengt oder frist).
 const abgleichFertig = sz?.live === 'haengt' ? Promise.resolve('haengt') : new Promise((ok) => { if (steuerung.zustand.fertig) ok('abgleich'); else steuerung.beiAenderung((z) => { if (z.fertig) ok('abgleich'); }); });
 document.documentElement.dataset.fertig = await Promise.race([abgleichFertig, new Promise((ok) => setTimeout(() => ok('frist'), 5000))]);
+// A tap that has to survive the redraw of the first sync (an opened section of a sheet closes on redraw) comes after it
+if (sz?.tapAfterSync) {
+  await new Promise((r) => setTimeout(r, 400));
+  const target = document.querySelector(sz.tapAfterSync);
+  if (!target) throw new Error('Knopf fehlt: ' + sz.tapAfterSync);
+  target.click();
+}
 await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 window.fertig = true;
 `;

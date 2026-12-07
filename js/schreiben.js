@@ -5,6 +5,7 @@
 //                                                 anhaenge sind [{ name, groesse, typ, daten (Base64) }] (docs: anhaenge.js)
 //   urteilSenden(id, { text, entwurf })           Antwort auf eine Abnahme; text ist der Antworttext (abnahme.js antwortText)
 //   erledigen(id)                                 Eintrag erledigen
+//   postpone(id, { until })                       bis zu einem Tag zurückstellen
 //   einsortieren(id, { ziel, satz, entwurf })     Nachtrag mit To und Project; ziel ist „user“ oder ein Projektname
 //   anlegen({ art, titel, an, text, rang, dringend, anhaenge, entwurf })   neuer Eintrag
 //   senden(sendung)                               Sendung aus dem Konflikt trotzdem senden (Trotzdem senden, Als Nachtrag senden)
@@ -27,9 +28,10 @@
 // Pfade mit demselben Inhalt, ist also harmlos, falls der erste ankam und die App vor der Antwort endete.
 import { adressText, sendungText, um } from './ansichtstexte.js';
 import { anhangPfadVon } from './anhaenge.js';
-import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien } from './dateien.js';
+import { t } from './i18n.js';
+import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from './dateien.js';
 import { korrigierteZeit, merkeUhr, stempel, ulidErzeuger, zufallsbytes } from './erzeugen.js';
-import { idMitStrich, ulidZeit } from './format.js';
+import { idMitStrich, ulidZeit, lokalesDatum } from './format.js';
 import { uhrzeit } from './texte.js';
 import { einstellung } from './speicher.js';
 import { schreibTakt, sendeCommit } from './senden.js';
@@ -52,6 +54,11 @@ export const WIEDER_MS = 60_000;
 export const NETZ_WIEDER_MS = 10_000;
 /** Zustände, in denen die Sendung nicht weiterkommt, bis der Nutzer etwas tut. */
 export const STECKT = ['konflikt', 'token', 'verboten', 'fehler'];
+
+// These sendings set the status of an entry: sent over a conflict they would reopen a closed entry, turn done into dropped or
+// back, or take it from a working session. They can only be discarded.
+const SETS_STATUS = ['erledigt', 'verwerfen', 'postpone'];
+export const maySendAnyway = (s) => !SETS_STATUS.includes(s.art);
 
 const geschlossen = (st) => st.status === 'done' || st.status === 'dropped';
 
@@ -90,9 +97,12 @@ export function konfliktVon(welt, s) {
       return { titel: 'Schon beantwortet', grund: `Zu dieser Abnahme gibt es eine neue Runde. Dein Urteil gehörte zu Runde ${s.runde} und wurde nicht gesendet.` };
     }
   }
-  if (['rang', 'verwerfen', 'adressieren', 'nachtrag'].includes(s.art) && geschlossen(st)) {
+  if (['rang', 'verwerfen', 'adressieren', 'nachtrag', 'postpone'].includes(s.art) && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
     return { titel: 'Schon erledigt', grund: `Der Eintrag ist ${seit(g)}${g.wort} worden. Deine Änderung wurde nicht gesendet.` };
+  }
+  if (s.art === 'postpone' && st.status === 'in_progress') {
+    return { titel: t('In progress'), grund: t('A session is working on the entry by now. Your postponement was not sent.') };
   }
   if (s.art === 'erledigt' && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
@@ -227,6 +237,15 @@ export class Schreiber {
     });
   }
 
+  /** Postpone an entry until the day `until` (YYYY-MM-DD, after today). */
+  postpone(id, { until } = {}) {
+    return this.versuche(async () => {
+      const { e, st, ctx } = await this.vorbereiten(id);
+      const sendung = postponeFiles(ctx, e, st, { until, today: lokalesDatum(this.jetzt()) });
+      return this.einreihen({ eintrag: e.id, art: 'postpone', until, von: ctx.geraet }, sendung, { hinweisText: t('Entry {id} postponed until {date}', { id: idMitStrich(e.id), date: until }) });
+    });
+  }
+
   /** Einen Eintrag verwerfen; der Grund ist Pflicht. (Nicht `verwerfen`: so heißt der Eingriff, der eine Sendung zurücknimmt.) */
   eintragVerwerfen(id, { grund, entwurf = null, personenErlaubt = false } = {}) {
     return this.versuche(async () => {
@@ -328,7 +347,7 @@ export class Schreiber {
   /** Trotzdem senden, Als Nachtrag senden: ohne Prüfung auf Konflikte, Antworten als reiner Nachtrag. */
   async senden(id) {
     const s = await this.sendung(id);
-    if (!s || s.zustand === 'gesendet' || s.zustand === 'sendet') return false;
+    if (!s || s.zustand === 'gesendet' || s.zustand === 'sendet' || !maySendAnyway(s)) return false;
     const { titel, grund, ...rest } = s;
     await this.db.schreibe('schlange', { ...rest, zustand: 'liegt', trotzdem: true, gewartet: true, sendenAb: this.jetzt(), nichtVor: undefined });
     this.beiAenderung();

@@ -371,6 +371,29 @@ try {
   melde(await p.hash() === '#suche' && await p.werte('!document.getElementById("zurueck").hidden'), 'das Symbol Suchen öffnet die Suche mit Pfeil Zurück', await p.stand());
   await p.zurueck();
   melde(await p.hash() === '#wartet', 'Zurück aus der Suche führt dorthin, woher du kamst', await p.stand());
+  // Wiedereinstieg: ein Start ohne Anker (start_url) öffnet die letzte Ansicht samt Rollstand, Zurück führt nach Wartet
+  p = await seite(t('#alle'), 360, 500);
+  await p.werte('scrollTo(0, 200)');
+  await p.warte(`(async () => { const { oeffneDatenbank, einstellung } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); const s = await einstellung(db, 'position'); db.schliesse(); return s?.address === '#alle' && s.scroll === 200; })()`);
+  p = await seite(t(''), 360, 500);
+  const wieder = [await p.hash(), await p.werte('Math.round(scrollY)')];
+  await p.zurueck();
+  melde(wieder.join(' ') === '#alle 200' && await p.hash() === '#wartet', 'ein Start ohne Anker öffnet die letzte Ansicht mit Rollstand, Zurück führt nach Wartet', `${wieder.join(' ')}, danach ${await p.hash()}`);
+  // Neuladen (Neu starten nach einem Update): Filter und Rollstand der gemerkten Ansicht kommen wieder
+  p = await seite(t('#alle'), 360, 500);
+  await p.tippe('a.fchip[href="#alle/projekt"]');
+  await p.tippe('#blatt input[value="alpha"]');
+  await p.zurueck();
+  await p.warte('!!document.querySelector(".fchip.an")');
+  await p.werte('scrollTo(0, 100)');
+  await p.warte(`(async () => { const { oeffneDatenbank, einstellung } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); const s = await einstellung(db, 'position'); db.schliesse(); return s?.address === '#alle' && s.scroll === 100 && s.filter.projekt[0] === 'alpha'; })()`);
+  await p.werte('location.reload()');
+  await p.warte('performance.getEntriesByType("navigation")[0].type === "reload" && !!document.querySelector(".fchip.an") && Math.round(scrollY) === 100');
+  const neu = await p.werte('[Math.round(scrollY), document.querySelector(".fchip.an")?.textContent ?? "ohne Filter"]');
+  melde(neu[0] === 100 && neu[1].includes('alpha'), 'Neuladen stellt Filter und Rollstand der gemerkten Ansicht wieder her', neu.join(' '));
+  // Der Filter bleibt gemerkt: für die folgenden Wege wieder ohne
+  await p.werte('[...document.querySelectorAll(".fleiste button")].find((b) => b.textContent === "Zurücksetzen").click()');
+  await p.warte(`(async () => { const { oeffneDatenbank, einstellung } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); const s = await einstellung(db, 'position'); db.schliesse(); return s?.filter.projekt.length === 0; })()`);
   // Anmeldung und Gerätename: ohne Anmeldung öffnet jede Adresse die Anmeldung (E7), Zurück verlässt die App
   p = await seite(t('#mehr')); await vergessen(p); await p.schliesse();
   p = await seite(t('#wartet'));

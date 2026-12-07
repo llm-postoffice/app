@@ -3,6 +3,7 @@
 // Zustand und was hilft (Erneut senden, Neues Token eintragen, Trotzdem senden, Verwerfen). Wartendes geht von selbst raus; was
 // hängt, braucht den Nutzer. Ein neuer Eintrag, den dieses Gerät angelegt hat, steht über seine Zeile offen (welt.js legt ihn in
 // die Welt, sobald er in der Schlange liegt). Gewählt wurde die Variante A (Entwürfe: docs/entwicklung/ansichten/warteschlange).
+import { maySendAnyway } from './schreiben.js';
 import { el, ico } from './dom.js';
 import { schlangeBand, sendungText, sendungZustand } from './ansichtstexte.js';
 import { fristKnoten } from './frist.js';
@@ -55,7 +56,7 @@ function knoepfeVon(s, k) {
   const liste = [];
   if (s.zustand === 'token' || s.zustand === 'verboten') liste.push(linkKnopf('Neues Token eintragen', '#anmelden'));
   else if (s.zustand === 'fehler') liste.push(aktion('Erneut senden', 'erneut'));
-  else if (s.zustand === 'konflikt') liste.push(aktion(s.art === 'einsortieren' ? `Trotzdem an ${s.ziel === 'user' ? 'dich' : s.ziel} senden` : 'Als Nachtrag senden', 'senden'));
+  else if (s.zustand === 'konflikt' && maySendAnyway(s)) liste.push(aktion(s.art === 'einsortieren' ? `Trotzdem an ${s.ziel === 'user' ? 'dich' : s.ziel} senden` : 'Als Nachtrag senden', 'senden'));
   liste.push(verwerfenKnopf(s, k));
   return liste;
 }
