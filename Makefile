@@ -30,7 +30,7 @@ check:
 stufen: render wege test fremdhost secrets
 
 test:
-	$(NODE) --test --test-concurrency=$(TEST_JOBS) tests/
+	$(NODE) --test --test-concurrency=$(TEST_JOBS) 'tests/**/*.test.mjs'
 
 fremdhost:
 	$(NODE) tools/fremdhost.mjs
