@@ -94,6 +94,7 @@ export function sendungText(s) {
     case 'einsortieren': return `Einsortieren ${s.ziel === 'user' ? 'an dich' : `an ${s.ziel}`}`;
     case 'rang': return 'Priorität ändern';
     case 'verwerfen': return 'Verwerfen';
+    case 'zurueckstellen': return `Zurückstellen bis ${s.bis}`;
     case 'adressieren': return 'Neu adressieren';
     case 'nachtrag': return 'Nachtrag';
     case 'anlegen': return 'Neuer Eintrag';

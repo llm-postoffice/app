@@ -30,7 +30,7 @@ test('das Manifest nennt alles, was Chromium zum Installieren verlangt (UPL-2)',
   assert.equal(m.display, 'standalone');
   assert.equal(m.id, './');
   assert.equal(m.scope, './');
-  assert.equal(m.start_url, './#wartet');
+  assert.equal(m.start_url, './');   // ohne Anker: nur so kehrt der Start an die letzte Stelle zurück
   assert.equal(m.lang, 'de');
   assert.match(m.theme_color, /^#[0-9a-f]{6}$/);
   assert.match(m.background_color, /^#[0-9a-f]{6}$/);

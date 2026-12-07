@@ -5,6 +5,7 @@
 //                                                 anhaenge sind [{ name, groesse, typ, daten (Base64) }] (docs: anhaenge.js)
 //   urteilSenden(id, { text, entwurf })           Antwort auf eine Abnahme; text ist der Antworttext (abnahme.js antwortText)
 //   erledigen(id)                                 Eintrag erledigen
+//   zurueckstellen(id, { bis })                   bis zu einem Tag zurückstellen
 //   einsortieren(id, { ziel, satz, entwurf })     Nachtrag mit To und Project; ziel ist „user“ oder ein Projektname
 //   anlegen({ art, titel, an, text, rang, dringend, anhaenge, entwurf })   neuer Eintrag
 //   senden(sendung)                               Sendung aus dem Konflikt trotzdem senden (Trotzdem senden, Als Nachtrag senden)
@@ -27,9 +28,9 @@
 // Pfade mit demselben Inhalt, ist also harmlos, falls der erste ankam und die App vor der Antwort endete.
 import { adressText, sendungText, um } from './ansichtstexte.js';
 import { anhangPfadVon } from './anhaenge.js';
-import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien } from './dateien.js';
+import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, zurueckstellenDateien } from './dateien.js';
 import { korrigierteZeit, merkeUhr, stempel, ulidErzeuger, zufallsbytes } from './erzeugen.js';
-import { idMitStrich, ulidZeit } from './format.js';
+import { idMitStrich, ulidZeit, lokalesDatum } from './format.js';
 import { uhrzeit } from './texte.js';
 import { einstellung } from './speicher.js';
 import { schreibTakt, sendeCommit } from './senden.js';
@@ -90,9 +91,12 @@ export function konfliktVon(welt, s) {
       return { titel: 'Schon beantwortet', grund: `Zu dieser Abnahme gibt es eine neue Runde. Dein Urteil gehörte zu Runde ${s.runde} und wurde nicht gesendet.` };
     }
   }
-  if (['rang', 'verwerfen', 'adressieren', 'nachtrag'].includes(s.art) && geschlossen(st)) {
+  if (['rang', 'verwerfen', 'adressieren', 'nachtrag', 'zurueckstellen'].includes(s.art) && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
     return { titel: 'Schon erledigt', grund: `Der Eintrag ist ${seit(g)}${g.wort} worden. Deine Änderung wurde nicht gesendet.` };
+  }
+  if (s.art === 'zurueckstellen' && st.status === 'in_progress') {
+    return { titel: 'In Arbeit', grund: 'Eine Sitzung bearbeitet den Eintrag inzwischen. Dein Zurückstellen wurde nicht gesendet.' };
   }
   if (s.art === 'erledigt' && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
@@ -224,6 +228,15 @@ export class Schreiber {
       const sendung = rangDateien(ctx, e, st, { rang, dringend });
       if (sendung.unveraendert) return { ok: true, id: null, unveraendert: true };
       return this.einreihen({ eintrag: e.id, art: 'rang', rang, dringend, von: ctx.geraet }, sendung, { hinweisText: `Priorität von ${idMitStrich(e.id)} gespeichert` });
+    });
+  }
+
+  /** Einen Eintrag bis zum Tag `bis` (JJJJ-MM-TT, nach heute) zurückstellen. */
+  zurueckstellen(id, { bis } = {}) {
+    return this.versuche(async () => {
+      const { e, st, ctx } = await this.vorbereiten(id);
+      const sendung = zurueckstellenDateien(ctx, e, st, { bis, heute: lokalesDatum(this.jetzt()) });
+      return this.einreihen({ eintrag: e.id, art: 'zurueckstellen', bis, von: ctx.geraet }, sendung, { hinweisText: `Eintrag ${idMitStrich(e.id)} bis ${bis} zurückgestellt` });
     });
   }
 

@@ -37,8 +37,20 @@ export function pushZiel(text) {
   return PUSH_HINWEIS.ziel;
 }
 
-/** Die Optionen für showNotification: ein neuer Push ersetzt den alten Hinweis (tag) und meldet sich wieder (renotify). */
-export const hinweisOptionen = (icon, ziel = PUSH_HINWEIS.ziel) => ({ body: PUSH_HINWEIS.text, tag: PUSH_HINWEIS.tag, renotify: true, icon, data: { ziel } });
+/** So lange nach einem Hinweis, der sich gemeldet hat, ersetzt ein weiterer ihn still (UMI-1: höchstens einer je Minute und Thema). */
+export const MELDE_PAUSE_MS = 60_000;
+
+/**
+ * Die Optionen für showNotification: ein neuer Push ersetzt den alten Hinweis (tag) und meldet sich wieder (renotify), außer
+ * der stehende hat sich vor weniger als einer Minute gemeldet. `gemeldet` ist die Zeit der letzten Meldung; ein stiller
+ * Ersatz behält sie, sonst meldete sich bei dichter Folge nie wieder etwas. `stehende` kommt aus getNotifications. Die
+ * Ruhezeit 22 bis 7 Uhr gehört zum Absender: ohne Nutzlast weiß der Service Worker nicht, was dringend ist.
+ */
+export function hinweisOptionen(icon, ziel = PUSH_HINWEIS.ziel, { jetzt = Date.now(), stehende = [] } = {}) {
+  const letzte = Math.max(...stehende.map((n) => n.data?.gemeldet ?? -Infinity), -Infinity);
+  const still = jetzt - letzte >= 0 && jetzt - letzte < MELDE_PAUSE_MS;
+  return { body: PUSH_HINWEIS.text, tag: PUSH_HINWEIS.tag, renotify: !still, icon, data: { ziel, gemeldet: still ? letzte : jetzt } };
+}
 
 /** Welches offene Fenster holt ein Tipp auf den Hinweis nach vorn? Ein sichtbares, sonst das erste; null: ein neues öffnen. */
 export const fensterWaehlen = (fenster) => fenster.find((f) => f.visibilityState === 'visible') ?? fenster[0] ?? null;

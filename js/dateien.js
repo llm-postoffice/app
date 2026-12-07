@@ -6,7 +6,7 @@
 //
 // ctx: { stempel, ulid, vergeben }  stempel ist `user, GERÄT, ZEIT`, ulid() liefert die nächste ULID, vergeben ist die
 //      Menge der schon benutzten IDs (neue IDs kommen nie doppelt).
-import { Doc, idMitStrich } from './format.js';
+import { Doc, idMitStrich, isoDatum } from './format.js';
 import { Fehler, folgeausgang, fruehereErgebnisse, leseAntwort, leseSchritte, sichtbar } from './urteil.js';
 import { geheimnisTreffer, personenTreffer } from './pruefen.js';
 import { neueId } from './erzeugen.js';
@@ -135,6 +135,24 @@ export function verwerfenDateien(ctx, e, grund) {
   const [erste, ...rest] = t.split('\n');
   const d = doc([['By', ctx.stempel], ['Status', 'dropped'], ['Reason', erste.trim()]], rest.join('\n').replace(/^\n+|\n+$/g, ''));
   return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: drop ${e.id}`, eingaben: [{ wo: 'Grund', text: t }], pruef: d };
+}
+
+/**
+ * Zurückstellen bis zu einem Tag (`leave ID --wait-for date:JJJJ-MM-TT`): nie ohne Zeit. Andere Bedingungen des Eintrags
+ * bleiben, ein früheres Datum fällt weg. Hat er eine Wiedervorlage, rückt sie mit, sonst käme er schon vorher zurück.
+ * `st` ist der Zustand des Eintrags, `heute` das lokale Datum als Zahl JJJJMMTT.
+ */
+export function zurueckstellenDateien(ctx, e, st, { bis, heute }) {
+  const tag = String(bis ?? '').trim();
+  const zahl = isoDatum(tag);
+  if (zahl === null || tag.length !== 10) throw new Fehler('Gib ein Datum an, an dem der Eintrag wiederkommt', 2);
+  if (zahl <= heute) throw new Fehler('Das Datum muss nach heute liegen', 2);
+  if (st.status === 'in_progress') throw new Fehler('Eine Sitzung bearbeitet den Eintrag gerade; stelle ihn danach zurück', 1);
+  const andere = st.conditions.map((b) => b.c.text).filter((t) => !t.startsWith('date:'));
+  const felder = [['By', ctx.stempel], ['Status', 'waiting'], ...andere.map((t) => ['Condition', t]), ['Condition', `date:${tag}`]];
+  if (st.review) felder.push(['Review', tag]);
+  const d = doc(felder);
+  return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: leave ${e.id}`, eingaben: [], pruef: d };
 }
 
 // ---- Abnahme
