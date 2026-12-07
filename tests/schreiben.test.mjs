@@ -6,7 +6,8 @@ import { TC } from './hilfen/tc.mjs';
 import { ARTEN_NEU, anlegenDateien, antwortDateien, erledigtDateien, normText, pruefeSendung, rangDateien, render, routeDateien, urteilDateien, verwerfenDateien, zurueckstellenDateien } from '../js/dateien.js';
 import { artVon } from '../js/ansichtstexte.js';
 import { NEUE_ID_RE, abweichungText, neueId, stempel, uhrAbweichung, ulidErzeuger } from '../js/erzeugen.js';
-import { ulidZeit, parseZeit } from '../js/format.js';
+import { lokalesDatum, ulidZeit, parseZeit } from '../js/format.js';
+import { JETZT, dateien } from './hilfen/beispieldaten.mjs';
 import { baueWelt } from '../js/welt.js';
 import { Fehler } from '../js/urteil.js';
 
@@ -264,7 +265,24 @@ test('zurückstellen verlangt ein Datum nach heute und schreibt wie leave --wait
   assert.throws(() => zurueckstellenDateien(c, e, { ...st, status: 'in_progress' }, { bis: '2026-12-14', heute: 20261207 }), /Sitzung/);
   const r = zurueckstellenDateien(c, e, st, { bis: '2026-12-14', heute: 20261207 });
   assert.equal(r.nachricht, 'post: leave abc123');
-  assert.deepEqual(r.pruef.fields, [['By', 'user'], ['Status', 'waiting'], ['Condition', 'done:def456'], ['Condition', 'date:2026-12-14']]);
+  assert.deepEqual(r.pruef.fields, [['By', 'user'], ['Status', 'waiting'], ['Condition', 'done:def456'], ['Condition', 'date:2026-12-14'], ['Review', '2026-12-14']]);
+  const allein = zurueckstellenDateien(c, e, { ...st, conditions: [] }, { bis: '2026-12-14', heute: 20261207 });
+  assert.deepEqual(allein.pruef.fields.at(-1), ['Condition', 'date:2026-12-14']);
   const mit = zurueckstellenDateien(c, e, { ...st, review: '2026-12-08' }, { bis: '2026-12-14', heute: 20261207 });
   assert.deepEqual(mit.pruef.fields.at(-1), ['Review', '2026-12-14']);
+});
+
+test('zurückgestellt mit offener Bedingung done: kommt der Eintrag am gewählten Tag trotzdem wieder', () => {
+  const pfade = dateien();
+  const ulid = (n) => `01ZZZZZZZZZZZZZZZZZZZZZZZ${n}`;
+  const lege = (d) => { for (const x of d) pfade.set(x.pfad, x.inhalt); };
+  const vorher = baueWelt({ pfade, jetzt: JETZT });
+  const anderer = vorher.liste.find(({ e, st }) => e.id !== 'm7q2ke' && st.status === 'open').e.id;
+  const st = { ...vorher.buch.zustand(vorher.eintraege.get('m7q2ke')), conditions: [{ c: { text: `done:${anderer}` } }] };
+  const bis = new Date(JETZT + 7 * 86400000).toISOString().slice(0, 10);
+  const r = zurueckstellenDateien({ stempel: 'user, app', ulid: () => ulid(1) }, vorher.eintraege.get('m7q2ke'), st, { bis, heute: lokalesDatum(JETZT) });
+  lege(r.dateien);
+  const lage = (jetzt) => { const w = baueWelt({ pfade, jetzt }); return w.buch.zustand(w.eintraege.get('m7q2ke')).ready; };
+  assert.equal(lage(JETZT), false);
+  assert.equal(lage(JETZT + 9 * 86400000), true);
 });

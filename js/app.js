@@ -87,16 +87,14 @@ export async function starteApp({ db, steuerung, fetch = null, schreiben = null,
 
   // Der Stapel unter einem tiefen Link hängt davon ab, woher der Eintrag kommt (Eingang, Ideensammlung, Abnahmen)
   const welt0 = await ladeWelt(db, jetzt());
-  // Wiedereinstieg: ein frischer Start (start_url) öffnet die letzte Ansicht mit Filter und Rollstand; ein tiefer Link,
-  // ein Neuladen und ein Tipp auf eine Mitteilung behalten ihr Ziel
+  // Wiedereinstieg: ein frischer Start (start_url) öffnet die letzte Ansicht; ein tiefer Link, ein Neuladen und ein Tipp auf eine
+  // Mitteilung behalten ihr Ziel. Der Filter gilt bei jedem Start, der Rollstand, wenn die gemerkte Ansicht erscheint
   let zuletzt = null;
   if (!(await steuerung.anmeldung())) history.replaceState({ tiefe: 0 }, '', '#anmelden');
   else {
     zuletzt = startStelle({ hash: location.hash, frisch: history.state?.tiefe === undefined && !tippStart, gemerkt: await einstellung(db, 'stelle') });
-    if (zuletzt) {
-      if (zuletzt.filter) setzeFilter(zuletzt.filter);
-      history.replaceState(null, '', zuletzt.adresse);
-    }
+    if (zuletzt?.filter) setzeFilter(zuletzt.filter);
+    if (zuletzt?.adresse) history.replaceState(null, '', zuletzt.adresse);
   }
   let neuBand = { ansicht() {} };
   let erstes = null;

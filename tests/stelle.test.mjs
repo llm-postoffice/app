@@ -14,12 +14,18 @@ test('merkbar: von einem Blatt bleibt die Ansicht darunter; Anmelden und Suche n
   assert.equal(merkbar(parse('#suche')), null);
 });
 
-test('startStelle: nur ein frischer Start ohne eigenes Ziel kehrt zurück', () => {
-  const gemerkt = { adresse: '#alle', rollen: 400 };
-  assert.equal(startStelle({ hash: '#wartet', frisch: true, gemerkt }), null);   // ein genanntes Ziel gilt
-  assert.equal(startStelle({ hash: '', frisch: true, gemerkt }), gemerkt);
-  assert.equal(startStelle({ hash: '#eintrag/abc123', frisch: true, gemerkt }), null);
-  assert.equal(startStelle({ hash: '', frisch: false, gemerkt }), null);
+test('startStelle: nur ein frischer Start ohne eigenes Ziel wechselt die Ansicht; der Filter gilt immer', () => {
+  const filter = { status: ['dich'], projekt: [], art: [], prio: [], sortierung: 'projekt' };
+  const gemerkt = { adresse: '#alle', filter, rollen: 400 };
+  assert.deepEqual(startStelle({ hash: '', frisch: true, gemerkt }), { adresse: '#alle', filter, rollen: 400 });
+  // Neuladen auf der gemerkten Ansicht, auch mit offenem Blatt: Adresse bleibt, Filter und Rollstand kommen wieder
+  for (const hash of ['#alle', '#alle/status']) {
+    assert.deepEqual(startStelle({ hash, frisch: false, gemerkt }), { adresse: null, filter, rollen: 400 });
+  }
+  // ein anderes Ziel behält seinen Anfang, verliert aber den Filter nicht
+  for (const hash of ['#wartet', '#eintrag/abc123']) {
+    assert.deepEqual(startStelle({ hash, frisch: true, gemerkt }), { adresse: null, filter, rollen: 0 });
+  }
   assert.equal(startStelle({ hash: '', frisch: true, gemerkt: null }), null);
   assert.equal(startStelle({ hash: '', frisch: true, gemerkt: { adresse: '#unbekannt' } }), null);
 });

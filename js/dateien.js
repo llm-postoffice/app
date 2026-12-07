@@ -139,7 +139,8 @@ export function verwerfenDateien(ctx, e, grund) {
 
 /**
  * Zurückstellen bis zu einem Tag (`leave ID --wait-for date:JJJJ-MM-TT`): nie ohne Zeit. Andere Bedingungen des Eintrags
- * bleiben, ein früheres Datum fällt weg. Hat er eine Wiedervorlage, rückt sie mit, sonst käme er schon vorher zurück.
+ * bleiben, ein früheres Datum fällt weg. Bleibt eine andere Bedingung, setzt er auch die Wiedervorlage: sonst käme er am Tag nicht
+ * wieder, solange sie offen ist. Eine vorhandene Wiedervorlage rückt mit, sonst käme er schon vorher zurück.
  * `st` ist der Zustand des Eintrags, `heute` das lokale Datum als Zahl JJJJMMTT.
  */
 export function zurueckstellenDateien(ctx, e, st, { bis, heute }) {
@@ -150,7 +151,7 @@ export function zurueckstellenDateien(ctx, e, st, { bis, heute }) {
   if (st.status === 'in_progress') throw new Fehler('Eine Sitzung bearbeitet den Eintrag gerade; stelle ihn danach zurück', 1);
   const andere = st.conditions.map((b) => b.c.text).filter((t) => !t.startsWith('date:'));
   const felder = [['By', ctx.stempel], ['Status', 'waiting'], ...andere.map((t) => ['Condition', t]), ['Condition', `date:${tag}`]];
-  if (st.review) felder.push(['Review', tag]);
+  if (st.review || andere.length) felder.push(['Review', tag]);
   const d = doc(felder);
   return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: leave ${e.id}`, eingaben: [], pruef: d };
 }

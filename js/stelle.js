@@ -10,10 +10,17 @@ export function merkbar(o) {
   return adresseVon({ ...o, blatt: undefined });
 }
 
-/** Wohin führt der Start? `null`: dahin, wohin die Adresse zeigt. Nur ein frischer Start ohne eigenes Ziel kehrt zurück. */
+/**
+ * Was vom Gemerkten gilt beim Start? Der Filter immer. `adresse` nur bei einem frischen Start ohne eigenes Ziel, sonst `null`:
+ * dann gilt die Adresse der Seite. Der Rollstand gehört zur gemerkten Ansicht und gilt auch, wenn die Seite sie schon nennt
+ * (Neustart nach einem Update, von Android verworfene Seite). `null`: nichts gemerkt.
+ */
 export function startStelle({ hash, frisch, gemerkt }) {
-  if (!frisch || hash !== '' || !parse(gemerkt?.adresse)) return null;
-  return gemerkt;
+  if (!parse(gemerkt?.adresse)) return null;
+  const zurueck = frisch && hash === '';
+  const ziel = parse(hash);
+  const selbe = Boolean(ziel) && merkbar(ziel) === gemerkt.adresse;
+  return { adresse: zurueck ? gemerkt.adresse : null, filter: gemerkt.filter ?? null, rollen: zurueck || selbe ? gemerkt.rollen ?? 0 : 0 };
 }
 
 /** Merkt die Stelle nach jedem Wechsel, nach dem Rollen und beim Verlassen. */
