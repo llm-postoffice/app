@@ -2,6 +2,8 @@
 // Abgleich, Mehr) und den Regeln des Betreibers für Handy, Text und Doku (UOF-4, UOF-6, URM-3, URM-4, TXT-3 bis
 // TXT-12). Reine Funktionen, damit node --test den Wortlaut prüft; Zeiten rechnen sie in der Zeitzone des Geräts.
 
+import { t, tn } from './i18n.js';
+
 const zwei = (n) => String(n).padStart(2, '0');
 const tag = (d) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
 
@@ -17,46 +19,51 @@ export function tagUndUhr(ms, jetzt) {
   const gestern = new Date(jetzt);
   gestern.setDate(heute.getDate() - 1);
   const d = new Date(ms);
-  if (tag(d) === tag(heute)) return `heute um ${uhrzeit(ms)}`;
-  if (tag(d) === tag(gestern)) return `gestern um ${uhrzeit(ms)}`;
+  if (tag(d) === tag(heute)) return t('today at {time}', { time: uhrzeit(ms) });
+  if (tag(d) === tag(gestern)) return t('yesterday at {time}', { time: uhrzeit(ms) });
   return `${tag(d)} ${uhrzeit(ms)}`;
 }
 
 /** 1 Datei, 514 Dateien, keine Datei (TXT-10). */
-export const dateien = (n) => (n === 0 ? 'keine Datei' : n === 1 ? '1 Datei' : `${n} Dateien`);
+export const dateien = (n) => (n === 0 ? t('no file') : tn('1 file', '{n} files', n));
 
 /** Zeile Abgleich in Mehr: wann zuletzt und wie viele Dateien. */
 export function abgleichZeile(zustand, jetzt) {
-  if (zustand.phase === 'ohne-anmeldung') return 'nicht angemeldet';
-  if (!zustand.letzter) return 'noch nicht abgeglichen';
+  if (zustand.phase === 'ohne-anmeldung') return t('not signed in');
+  if (!zustand.letzter) return t('not synced yet');
   return `${tagUndUhr(zustand.letzter.geprueft, jetzt)}, ${dateien(zustand.letzter.dateien)}`;
 }
 
 /** Fortschritt mit echter Gesamtzahl (URM-3): Text und Werte für den Balken; ohne Gesamtzahl unbestimmt. */
 export function fortschrittAnzeige(fortschritt) {
   if (!fortschritt || fortschritt.phase !== 'dateien' || !fortschritt.gesamt) {
-    return { text: 'Abgleich läuft: Dateiliste wird geholt', wert: null, max: null };
+    return { text: t('Syncing: fetching the file list'), wert: null, max: null };
   }
   return {
-    text: `Abgleich läuft: ${fortschritt.fertig} von ${dateien(fortschritt.gesamt)}`,
+    text: t('Syncing: {done} of {total}', { done: fortschritt.fertig, total: dateien(fortschritt.gesamt) }),
     wert: fortschritt.fertig, max: fortschritt.gesamt,
   };
 }
 
 /** Der Hinweis unter dem Fortschritt des ersten Abgleichs: er geht beim nächsten Öffnen weiter. */
-export const WEITER_BEIM_OEFFNEN = 'Wenn der Abgleich abbricht, geht er beim nächsten Öffnen dort weiter, wo er aufgehört hat.';
+export const WEITER_BEIM_OEFFNEN = t('If syncing is interrupted, it continues where it stopped the next time you open the app.');
 
 const SENDUNG_WORT = {
-  antwort: ['eine Antwort', 'Antworten'], urteil: ['ein Urteil', 'Urteile'], anlegen: ['ein neuer Eintrag', 'neue Einträge'],
-  erledigt: ['eine Erledigung', 'Erledigungen'], einsortieren: ['eine Einsortierung', 'Einsortierungen'],
+  antwort: (n) => tn('one reply', '{n} replies', n),
+  urteil: (n) => tn('one verdict', '{n} verdicts', n),
+  anlegen: (n) => tn('one new entry', '{n} new entries', n),
+  erledigt: (n) => tn('one completion', '{n} completions', n),
+  einsortieren: (n) => tn('one filing', '{n} filings', n),
 };
+const SONSTIGE_SENDUNG = (n) => tn('one submission', '{n} submissions', n);
 
 /** „eine Antwort und 2 neue Einträge“: was noch nicht gesendet ist, nach Art der Sendung (`sendungen` sind Sendungen oder ihre Arten). */
 export function wartendText(sendungen) {
   const zahl = new Map();
   for (const s of sendungen) { const a = typeof s === 'string' ? s : s.art; zahl.set(a, (zahl.get(a) ?? 0) + 1); }
-  const teile = [...zahl].map(([a, n]) => { const w = SENDUNG_WORT[a] ?? ['eine Sendung', 'Sendungen']; return n === 1 ? w[0] : `${n} ${w[1]}`; });
-  return teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile.at(-1)}` : (teile[0] ?? '');
+  const teile = [...zahl].map(([a, n]) => (SENDUNG_WORT[a] ?? SONSTIGE_SENDUNG)(n));
+  if (teile.length < 2) return teile[0] ?? '';
+  return t('{list} and {last}', { list: teile.slice(0, -1).join(', '), last: teile.at(-1) });
 }
 
 /**
@@ -66,19 +73,19 @@ export function wartendText(sendungen) {
 export function speicherAnzeige(speicher, art, schlange = []) {
   const wartet = wartendText(schlange);
   if (art === 'arbeitsspeicher') {
-    return { zeile: 'nur im Arbeitsspeicher', warnung: 'Dieser Browser erlaubt keinen dauerhaften Speicher. Nach dem Schließen der App ist alles weg.' };
+    return { zeile: t('in memory only'), warnung: t('This browser does not allow persistent storage. Everything is gone once you close the app.') };
   }
   const dauerhaft = speicher?.dauerhaft;
-  const zeile = dauerhaft === true ? 'dauerhaft gewährt' : dauerhaft === false ? 'vom Browser verwaltet' : 'nicht geprüft';
+  const zeile = dauerhaft === true ? t('persistence granted') : dauerhaft === false ? t('managed by the browser') : t('not checked');
   const warnung = dauerhaft !== true && wartet
-    ? `Der Browser kann den Speicher räumen. Noch nicht gesendet: ${wartet}. Das könnte verloren gehen.` : null;
+    ? t('The browser may clear the storage. Not sent yet: {waiting}. This could get lost.', { waiting: wartet }) : null;
   return { zeile, warnung };
 }
 
 /** Die ruhige Zeile oben ohne Netz (UOF-4). */
 export const ohneNetzZeile = (stand) => (stand
-  ? `Ohne Netz: Stand von ${uhrzeit(stand)}. Neues kommt, sobald wieder Netz da ist.`
-  : 'Ohne Netz: Neues kommt, sobald wieder Netz da ist.');
+  ? t('Offline: as of {time}. News arrive once the network is back.', { time: uhrzeit(stand) })
+  : t('Offline: news arrive once the network is back.'));
 
 /**
  * Was Mehr zu einem Fehler des Abgleichs zeigt. ton: ruhig (ein Zustand wie ohne Netz), warnung oder fehler; aktion:
@@ -86,46 +93,46 @@ export const ohneNetzZeile = (stand) => (stand
  * `stand` ist der Zeitpunkt des letzten vollständigen Abgleichs (ms) oder null.
  */
 export function fehlerAnzeige(fehler, stand) {
-  const bleibt = stand ? `Dein Stand von ${uhrzeit(stand)} bleibt erhalten.` : 'Auf diesem Gerät gibt es noch keinen Stand.';
-  const einzelheiten = [`Art: ${fehler.art}`, fehler.status ? `Status: ${fehler.status}` : null, `Meldung: ${fehler.message}`,
-    fehler.ursache ? `Ursache: ${fehler.ursache}` : null].filter(Boolean).join('\n');
+  const bleibt = stand ? t('Your data as of {time} is kept.', { time: uhrzeit(stand) }) : t('This device has no data yet.');
+  const einzelheiten = [t('Kind: {kind}', { kind: fehler.art }), fehler.status ? t('Status: {status}', { status: fehler.status }) : null, t('Message: {message}', { message: fehler.message }),
+    fehler.ursache ? t('Cause: {cause}', { cause: fehler.ursache }) : null].filter(Boolean).join('\n');
   switch (fehler.art) {
     case 'netz':
-      return { ton: 'ruhig', symbol: 'cloud_off-f', titel: 'Ohne Netz', satz: `Der Abgleich läuft, sobald wieder Netz da ist. ${bleibt}`, aktion: null, einzelheiten };
+      return { ton: 'ruhig', symbol: 'cloud_off-f', titel: t('Offline'), satz: `${t('Syncing runs once the network is back.')} ${bleibt}`, aktion: null, einzelheiten };
     case 'limit':
       return {
-        ton: 'ruhig', symbol: 'schedule', titel: 'GitHub bremst', aktion: null, einzelheiten,
-        satz: `${fehler.bis ? `Der nächste Versuch läuft um ${uhrzeit(fehler.bis)}.` : 'Der nächste Versuch läuft später.'} ${bleibt}`,
+        ton: 'ruhig', symbol: 'schedule', titel: t('GitHub is throttling'), aktion: null, einzelheiten,
+        satz: `${fehler.bis ? t('The next attempt runs at {time}.', { time: uhrzeit(fehler.bis) }) : t('The next attempt runs later.')} ${bleibt}`,
       };
     case 'token':
       return {
-        ton: 'warnung', symbol: 'key-f', titel: 'Token abgelaufen oder widerrufen', aktion: 'token', einzelheiten,
-        satz: 'Lesen und Senden gehen erst mit einem neuen Token. Deine Antworten bleiben auf diesem Gerät in der Schlange.',
+        ton: 'warnung', symbol: 'key-f', titel: t('Token expired or revoked'), aktion: 'token', einzelheiten,
+        satz: t('Reading and sending need a new token. Your replies stay queued on this device.'),
       };
     case 'verboten':
       return {
-        ton: 'warnung', symbol: 'key-f', titel: 'Zugriff verweigert', aktion: 'token', einzelheiten,
-        satz: `GitHub verweigert dem Token den Zugriff. Prüfe, ob es das Repo und das Recht Contents mit Lesen hat. ${bleibt}`,
+        ton: 'warnung', symbol: 'key-f', titel: t('Access denied'), aktion: 'token', einzelheiten,
+        satz: `${t('GitHub denies the token access. Check that it has the repository and read permission for Contents.')} ${bleibt}`,
       };
     case 'nicht-gefunden':
       return {
-        ton: 'fehler', symbol: 'error-f', titel: 'Repo nicht gefunden', aktion: 'erneut', einzelheiten,
-        satz: `GitHub kennt das Repo nicht, oder das Token hat keinen Zugriff darauf. Prüfe Eigentümer, Name und Token. ${bleibt}`,
+        ton: 'fehler', symbol: 'error-f', titel: t('Repository not found'), aktion: 'erneut', einzelheiten,
+        satz: `${t('GitHub does not know the repository, or the token has no access to it. Check owner, name and token.')} ${bleibt}`,
       };
     case 'zu-gross':
       return {
-        ton: 'fehler', symbol: 'error-f', titel: 'Zu viele Dateien', aktion: null, einzelheiten,
-        satz: `Die Liste der Dateien ist größer, als GitHub in einer Anfrage liefert (100.000 Einträge oder 7 MB). ${bleibt}`,
+        ton: 'fehler', symbol: 'error-f', titel: t('Too many files'), aktion: null, einzelheiten,
+        satz: `${t('The file list is larger than GitHub returns in one request (100,000 entries or 7 MB).')} ${bleibt}`,
       };
     case 'antwort':
       return {
-        ton: 'fehler', symbol: 'cloud_off-f', titel: 'Abgleich fehlgeschlagen', aktion: 'erneut', einzelheiten,
-        satz: `GitHub antwortet nicht${fehler.status ? ` (Status ${fehler.status})` : ''}. ${bleibt}`,
+        ton: 'fehler', symbol: 'cloud_off-f', titel: t('Sync failed'), aktion: 'erneut', einzelheiten,
+        satz: `${fehler.status ? t('GitHub does not respond (status {status}).', { status: fehler.status }) : t('GitHub does not respond.')} ${bleibt}`,
       };
     default:
       return {
-        ton: 'fehler', symbol: 'cloud_off-f', titel: 'Abgleich fehlgeschlagen', aktion: 'erneut', einzelheiten,
-        satz: `Der Abgleich ist nicht gelungen. ${bleibt}`,
+        ton: 'fehler', symbol: 'cloud_off-f', titel: t('Sync failed'), aktion: 'erneut', einzelheiten,
+        satz: `${t('Syncing did not succeed.')} ${bleibt}`,
       };
   }
 }
@@ -136,32 +143,32 @@ export function fehlerAnzeige(fehler, stand) {
 /** Die Zeile unten und das Band in Mehr, wenn eine neue Fassung wartet (UOF-5). Die Regel nennt den Knopf „Neu laden“; der
  *  Auftrag und der Entwurf der App nennen ihn **Neu starten**, weil die App die Seite wirklich neu startet (Abweichung von UOF-5). */
 export const NEUE_FASSUNG = {
-  satz: 'Neue Fassung geladen.',
-  knopf: 'Neu starten',
+  satz: t('New version loaded.'),
+  knopf: t('Restart'),
   mehr: {
-    titel: 'Neue Fassung geladen',
-    satz: 'Die neue Fassung läuft erst nach dem Neustart. Entwürfe und noch nicht gesendete Sendungen bleiben auf diesem Gerät.',
+    titel: t('New version loaded'),
+    satz: t('The new version only runs after a restart. Drafts and unsent submissions stay on this device.'),
   },
 };
-export const NEU_STARTET = 'Neue Fassung startet …';
+export const NEU_STARTET = t('New version is starting …');
 
 /** Der Abschnitt App installieren (UPL-2). Schritte: Ort vor Aktion, ein Schritt je Zeile (DAN-1 bis DAN-4). */
 export function installationAnzeige(installiert) {
-  const anmeldung = 'Nach der Installation gilt die Anmeldung der App, nicht die eines Browsertabs. Links aus anderen Apps öffnen LLM-Post in einem Tab ohne diese Anmeldung; öffne die App zum Arbeiten vom Startbildschirm.';
+  const anmeldung = t('After installing, the app has its own sign-in, separate from a browser tab. Links from other apps open LLM-Post in a tab without it; to work, open the app from the home screen.');
   if (installiert) {
-    return { satz: 'LLM-Post läuft als installierte App.', schritte: [], hinweise: [anmeldung] };
+    return { satz: t('LLM-Post is running as an installed app.'), schritte: [], hinweise: [anmeldung] };
   }
   return {
-    satz: 'LLM-Post läuft im Browser. Installiert startet die App ohne Browserleiste, wie jede App vom Startbildschirm.',
+    satz: t('LLM-Post is running in the browser. Installed, it starts without the browser bar, like any app on the home screen.'),
     schritte: [
-      'Öffne im Browser das Menü ⋮.',
-      'Tippe im Menü auf **Install and create shortcut**.',
-      'Bestätige die Frage des Browsers.',
-      'Öffne LLM-Post danach vom Startbildschirm.',
-      'Trage das Token dort ein, falls die App danach fragt.',
+      t('Open the ⋮ menu in the browser.'),
+      t('Tap **Install and create shortcut** in the menu.'),
+      t('Confirm the browser\'s question.'),
+      t('Then open LLM-Post from the home screen.'),
+      t('Enter the token there if the app asks for it.'),
     ],
     hinweise: [
-      'So heißt der Eintrag in Vanadium mit englischer Oberfläche, in Chrome meist **Install app**. Bei deutscher Oberfläche heißt er vermutlich **App installieren** (nicht geprüft).',
+      t('This is the menu item in Vanadium; in Chrome it is usually **Install app**.'),
       anmeldung,
     ],
   };
@@ -172,48 +179,48 @@ export function installationAnzeige(installiert) {
 // Bändern sind reiner Text.
 
 export const WEBPUSH = {
-  titel: 'Mitteilungen',
+  titel: t('Notifications'),
   absaetze: [
-    'Hinweise kommen über Web-Push, den Push-Dienst von Google. Das geht im Browser, wenn die Google Play Services auf diesem Gerät laufen.',
+    t('Notifications arrive through Web Push, Google\'s push service. This works in the browser if Google Play services run on this device.'),
   ],
-  schritte: { titel: 'So schaltest du es ein', liste: [
-    'Führe auf dem Rechner **claude-post webpush setup** aus und kopiere den Schlüssel, den es zeigt.',
-    'Füge den Schlüssel hier ein und tippe **Einschalten**.',
-    'Erlaube Mitteilungen, wenn der Browser fragt.',
-    'Tippe **Abo kopieren**, führe **claude-post webpush setup** noch einmal aus und füge das Abo ein.',
-    'Prüfe es mit **claude-post webpush test**.',
+  schritte: { titel: t('How to turn it on'), liste: [
+    t('On the computer, run **claude-post webpush setup** and copy the key it shows.'),
+    t('Paste the key here and tap **Turn on**.'),
+    t('Allow notifications when the browser asks.'),
+    t('Tap **Copy subscription**, run **claude-post webpush setup** again and paste the subscription.'),
+    t('Check it with **claude-post webpush test**.'),
   ] },
-  neben: ['Der Push trägt keinen Text: der Hinweis lautet immer „Neue Einträge für dich“. Ein Tipp darauf öffnet **Wartet**.'],
+  neben: [t('The push carries no text: the notification always reads “New entries for you”. Tapping it opens **Waiting**.')],
   stand: {
-    aus: 'Web-Push ist aus.',
-    an: (host) => `Web-Push ist an. Push-Dienst: ${host}.`,
-    nichtUnterstuetzt: 'Dieser Browser kann kein Web-Push. Hinweise kommen so nicht an.',
-    gesperrt: 'Mitteilungen sind für diese Seite gesperrt. Erlaube sie in den Einstellungen des Browsers.',
+    aus: t('Web Push is off.'),
+    an: (host) => t('Web Push is on. Push service: {host}.', { host }),
+    nichtUnterstuetzt: t('This browser does not support Web Push. Notifications cannot arrive this way.'),
+    gesperrt: t('Notifications are blocked for this site. Allow them in the browser settings.'),
   },
-  feld: { beschriftung: 'Öffentlicher Schlüssel', hinweis: 'Aus dem Befehl claude-post webpush setup auf dem Rechner, 87 Zeichen.' },
-  knoepfe: { an: 'Einschalten', kopieren: 'Abo kopieren', beenden: 'Abo beenden' },
-  ok: { titel: 'Eingeschaltet', satz: (host) => `Das Abo besteht beim Push-Dienst ${host}. Tippe jetzt auf Abo kopieren und füge es am Rechner ein.` },
-  kopiert: { titel: 'Abo kopiert', satz: 'Füge es am Rechner bei claude-post webpush setup ein. Es enthält die Adresse zum Zustellen: gib es nicht weiter.' },
+  feld: { beschriftung: t('Public key'), hinweis: t('From the command claude-post webpush setup on the computer, 87 characters.') },
+  knoepfe: { an: t('Turn on'), kopieren: t('Copy subscription'), beenden: t('End subscription') },
+  ok: { titel: t('Turned on'), satz: (host) => t('The subscription exists at the push service {host}. Now tap Copy subscription and paste it on the computer.', { host }) },
+  kopiert: { titel: t('Subscription copied'), satz: t('Paste it into claude-post webpush setup on the computer. It contains the delivery address: do not share it.') },
   beendet: {
-    titel: 'Abo beendet', keins: 'Es gab kein Abo',
-    satz: 'Der Rechner sendet weiter, bis du claude-post webpush off ausführst.',
+    titel: t('Subscription ended'), keins: t('There was no subscription'),
+    satz: t('The computer keeps sending until you run claude-post webpush off.'),
   },
   fehler: {
-    schluesselTitel: 'Schlüssel nicht brauchbar',
-    schluesselFehlt: 'Füge zuerst den öffentlichen Schlüssel ein, den claude-post webpush setup auf dem Rechner zeigt.',
-    schluesselZeichen: 'Der Schlüssel enthält Zeichen, die es in base64url nicht gibt. Kopiere ihn noch einmal, ohne Leerzeichen und Zeilenumbrüche.',
-    schluesselForm: 'Das ist kein öffentlicher VAPID-Schlüssel: er muss 87 Zeichen lang sein. Kopiere die Zeile, die claude-post webpush setup zeigt, ganz.',
-    nichtDa: 'Web-Push fehlt',
-    nichtDaSatz: 'Dieser Browser hat keinen Service Worker, keine Mitteilungen oder keinen PushManager.',
-    erlaubnisTitel: 'Mitteilungen nicht erlaubt',
-    erlaubnisSatz: 'Ohne Erlaubnis gibt es kein Abo. Erlaube Mitteilungen in den Einstellungen des Browsers für diese Seite und tippe Einschalten noch einmal.',
-    einschaltenTitel: 'Einschalten gescheitert',
-    kopierenTitel: 'Kopieren gescheitert',
-    beendenTitel: 'Beenden gescheitert',
-    abfrage: 'Abo nicht lesbar',
-    keinAbo: 'Es gibt kein Abo',
-    keinAboSatz: 'Tippe zuerst auf Einschalten.',
-    keinWorker: 'Kein Service Worker registriert',
-    browser: 'Der Browser meldet:',
+    schluesselTitel: t('Key not usable'),
+    schluesselFehlt: t('First paste the public key that claude-post webpush setup shows on the computer.'),
+    schluesselZeichen: t('The key contains characters that do not exist in base64url. Copy it again, without spaces or line breaks.'),
+    schluesselForm: t('This is not a public VAPID key: it must be 87 characters long. Copy the whole line that claude-post webpush setup shows.'),
+    nichtDa: t('Web Push is missing'),
+    nichtDaSatz: t('This browser has no service worker, no notifications or no PushManager.'),
+    erlaubnisTitel: t('Notifications not allowed'),
+    erlaubnisSatz: t('Without permission there is no subscription. Allow notifications for this site in the browser settings and tap Turn on again.'),
+    einschaltenTitel: t('Turning on failed'),
+    kopierenTitel: t('Copying failed'),
+    beendenTitel: t('Ending failed'),
+    abfrage: t('Subscription not readable'),
+    keinAbo: t('There is no subscription'),
+    keinAboSatz: t('Tap Turn on first.'),
+    keinWorker: t('No service worker registered'),
+    browser: t('The browser reports:'),
   },
 };

@@ -1,0 +1,326 @@
+# German translation of LLM-Post.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "today at {time}"
+msgstr "heute um {time}"
+
+msgid "yesterday at {time}"
+msgstr "gestern um {time}"
+
+msgid "no file"
+msgstr "keine Datei"
+
+msgid "Syncing: {done} of {total}"
+msgstr "Abgleich läuft: {done} von {total}"
+
+msgid "{list} and {last}"
+msgstr "{list} und {last}"
+
+msgid "The browser may clear the storage. Not sent yet: {waiting}. This could get lost."
+msgstr "Der Browser kann den Speicher räumen. Noch nicht gesendet: {waiting}. Das könnte verloren gehen."
+
+msgid "Offline: as of {time}. News arrive once the network is back."
+msgstr "Ohne Netz: Stand von {time}. Neues kommt, sobald wieder Netz da ist."
+
+msgid "Your data as of {time} is kept."
+msgstr "Dein Stand von {time} bleibt erhalten."
+
+msgid "Kind: {kind}"
+msgstr "Art: {kind}"
+
+msgid "Status: {status}"
+msgstr "Status: {status}"
+
+msgid "Message: {message}"
+msgstr "Meldung: {message}"
+
+msgid "Cause: {cause}"
+msgstr "Ursache: {cause}"
+
+msgid "Syncing runs once the network is back."
+msgstr "Der Abgleich läuft, sobald wieder Netz da ist."
+
+msgid "The next attempt runs at {time}."
+msgstr "Der nächste Versuch läuft um {time}."
+
+msgid "GitHub denies the token access. Check that it has the repository and read permission for Contents."
+msgstr "GitHub verweigert dem Token den Zugriff. Prüfe, ob es das Repo und das Recht Contents mit Lesen hat."
+
+msgid "GitHub does not know the repository, or the token has no access to it. Check owner, name and token."
+msgstr "GitHub kennt das Repo nicht, oder das Token hat keinen Zugriff darauf. Prüfe Eigentümer, Name und Token."
+
+msgid "The file list is larger than GitHub returns in one request (100,000 entries or 7 MB)."
+msgstr "Die Liste der Dateien ist größer, als GitHub in einer Anfrage liefert (100.000 Einträge oder 7 MB)."
+
+msgid "Syncing did not succeed."
+msgstr "Der Abgleich ist nicht gelungen."
+
+msgid "GitHub does not respond (status {status})."
+msgstr "GitHub antwortet nicht (Status {status})."
+
+msgid "GitHub does not respond."
+msgstr "GitHub antwortet nicht."
+
+msgid "Web Push is on. Push service: {host}."
+msgstr "Web-Push ist an. Push-Dienst: {host}."
+
+msgid "The subscription exists at the push service {host}. Now tap Copy subscription and paste it on the computer."
+msgstr "Das Abo besteht beim Push-Dienst {host}. Tippe jetzt auf Abo kopieren und füge es am Rechner ein."
+
+msgid "not signed in"
+msgstr "nicht angemeldet"
+
+msgid "not synced yet"
+msgstr "noch nicht abgeglichen"
+
+msgid "Syncing: fetching the file list"
+msgstr "Abgleich läuft: Dateiliste wird geholt"
+
+msgid "If syncing is interrupted, it continues where it stopped the next time you open the app."
+msgstr "Wenn der Abgleich abbricht, geht er beim nächsten Öffnen dort weiter, wo er aufgehört hat."
+
+msgid "in memory only"
+msgstr "nur im Arbeitsspeicher"
+
+msgid "This browser does not allow persistent storage. Everything is gone once you close the app."
+msgstr "Dieser Browser erlaubt keinen dauerhaften Speicher. Nach dem Schließen der App ist alles weg."
+
+msgid "persistence granted"
+msgstr "dauerhaft gewährt"
+
+msgid "managed by the browser"
+msgstr "vom Browser verwaltet"
+
+msgid "not checked"
+msgstr "nicht geprüft"
+
+msgid "Offline: news arrive once the network is back."
+msgstr "Ohne Netz: Neues kommt, sobald wieder Netz da ist."
+
+msgid "This device has no data yet."
+msgstr "Auf diesem Gerät gibt es noch keinen Stand."
+
+msgid "Offline"
+msgstr "Ohne Netz"
+
+msgid "GitHub is throttling"
+msgstr "GitHub bremst"
+
+msgid "The next attempt runs later."
+msgstr "Der nächste Versuch läuft später."
+
+msgid "Token expired or revoked"
+msgstr "Token abgelaufen oder widerrufen"
+
+msgid "Reading and sending need a new token. Your replies stay queued on this device."
+msgstr "Lesen und Senden gehen erst mit einem neuen Token. Deine Antworten bleiben auf diesem Gerät in der Schlange."
+
+msgid "Access denied"
+msgstr "Zugriff verweigert"
+
+msgid "Repository not found"
+msgstr "Repo nicht gefunden"
+
+msgid "Too many files"
+msgstr "Zu viele Dateien"
+
+msgid "Sync failed"
+msgstr "Abgleich fehlgeschlagen"
+
+msgid "New version loaded."
+msgstr "Neue Fassung geladen."
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "New version loaded"
+msgstr "Neue Fassung geladen"
+
+msgid "The new version only runs after a restart. Drafts and unsent submissions stay on this device."
+msgstr "Die neue Fassung läuft erst nach dem Neustart. Entwürfe und noch nicht gesendete Sendungen bleiben auf diesem Gerät."
+
+msgid "New version is starting …"
+msgstr "Neue Fassung startet …"
+
+msgid "After installing, the app has its own sign-in, separate from a browser tab. Links from other apps open LLM-Post in a tab without it; to work, open the app from the home screen."
+msgstr "Nach der Installation gilt die Anmeldung der App, nicht die eines Browsertabs. Links aus anderen Apps öffnen LLM-Post in einem Tab ohne diese Anmeldung; öffne die App zum Arbeiten vom Startbildschirm."
+
+msgid "LLM-Post is running as an installed app."
+msgstr "LLM-Post läuft als installierte App."
+
+msgid "LLM-Post is running in the browser. Installed, it starts without the browser bar, like any app on the home screen."
+msgstr "LLM-Post läuft im Browser. Installiert startet die App ohne Browserleiste, wie jede App vom Startbildschirm."
+
+msgid "Open the ⋮ menu in the browser."
+msgstr "Öffne im Browser das Menü ⋮."
+
+msgid "Tap **Install and create shortcut** in the menu."
+msgstr "Tippe im Menü auf **Install and create shortcut**."
+
+msgid "Confirm the browser's question."
+msgstr "Bestätige die Frage des Browsers."
+
+msgid "Then open LLM-Post from the home screen."
+msgstr "Öffne LLM-Post danach vom Startbildschirm."
+
+msgid "Enter the token there if the app asks for it."
+msgstr "Trage das Token dort ein, falls die App danach fragt."
+
+msgid "This is the menu item in Vanadium; in Chrome it is usually **Install app**."
+msgstr "So heißt der Eintrag in Vanadium mit englischer Oberfläche, in Chrome meist **Install app**. Bei deutscher Oberfläche heißt er vermutlich **App installieren** (nicht geprüft)."
+
+msgid "Notifications"
+msgstr "Mitteilungen"
+
+msgid "Notifications arrive through Web Push, Google's push service. This works in the browser if Google Play services run on this device."
+msgstr "Hinweise kommen über Web-Push, den Push-Dienst von Google. Das geht im Browser, wenn die Google Play Services auf diesem Gerät laufen."
+
+msgid "How to turn it on"
+msgstr "So schaltest du es ein"
+
+msgid "On the computer, run **claude-post webpush setup** and copy the key it shows."
+msgstr "Führe auf dem Rechner **claude-post webpush setup** aus und kopiere den Schlüssel, den es zeigt."
+
+msgid "Paste the key here and tap **Turn on**."
+msgstr "Füge den Schlüssel hier ein und tippe **Einschalten**."
+
+msgid "Allow notifications when the browser asks."
+msgstr "Erlaube Mitteilungen, wenn der Browser fragt."
+
+msgid "Tap **Copy subscription**, run **claude-post webpush setup** again and paste the subscription."
+msgstr "Tippe **Abo kopieren**, führe **claude-post webpush setup** noch einmal aus und füge das Abo ein."
+
+msgid "Check it with **claude-post webpush test**."
+msgstr "Prüfe es mit **claude-post webpush test**."
+
+msgid "The push carries no text: the notification always reads “New entries for you”. Tapping it opens **Waiting**."
+msgstr "Der Push trägt keinen Text: der Hinweis lautet immer „Neue Einträge für dich“. Ein Tipp darauf öffnet **Wartet**."
+
+msgid "Web Push is off."
+msgstr "Web-Push ist aus."
+
+msgid "This browser does not support Web Push. Notifications cannot arrive this way."
+msgstr "Dieser Browser kann kein Web-Push. Hinweise kommen so nicht an."
+
+msgid "Notifications are blocked for this site. Allow them in the browser settings."
+msgstr "Mitteilungen sind für diese Seite gesperrt. Erlaube sie in den Einstellungen des Browsers."
+
+msgid "Public key"
+msgstr "Öffentlicher Schlüssel"
+
+msgid "From the command claude-post webpush setup on the computer, 87 characters."
+msgstr "Aus dem Befehl claude-post webpush setup auf dem Rechner, 87 Zeichen."
+
+msgid "Turn on"
+msgstr "Einschalten"
+
+msgid "Copy subscription"
+msgstr "Abo kopieren"
+
+msgid "End subscription"
+msgstr "Abo beenden"
+
+msgid "Turned on"
+msgstr "Eingeschaltet"
+
+msgid "Subscription copied"
+msgstr "Abo kopiert"
+
+msgid "Paste it into claude-post webpush setup on the computer. It contains the delivery address: do not share it."
+msgstr "Füge es am Rechner bei claude-post webpush setup ein. Es enthält die Adresse zum Zustellen: gib es nicht weiter."
+
+msgid "Subscription ended"
+msgstr "Abo beendet"
+
+msgid "There was no subscription"
+msgstr "Es gab kein Abo"
+
+msgid "The computer keeps sending until you run claude-post webpush off."
+msgstr "Der Rechner sendet weiter, bis du claude-post webpush off ausführst."
+
+msgid "Key not usable"
+msgstr "Schlüssel nicht brauchbar"
+
+msgid "First paste the public key that claude-post webpush setup shows on the computer."
+msgstr "Füge zuerst den öffentlichen Schlüssel ein, den claude-post webpush setup auf dem Rechner zeigt."
+
+msgid "The key contains characters that do not exist in base64url. Copy it again, without spaces or line breaks."
+msgstr "Der Schlüssel enthält Zeichen, die es in base64url nicht gibt. Kopiere ihn noch einmal, ohne Leerzeichen und Zeilenumbrüche."
+
+msgid "This is not a public VAPID key: it must be 87 characters long. Copy the whole line that claude-post webpush setup shows."
+msgstr "Das ist kein öffentlicher VAPID-Schlüssel: er muss 87 Zeichen lang sein. Kopiere die Zeile, die claude-post webpush setup zeigt, ganz."
+
+msgid "Web Push is missing"
+msgstr "Web-Push fehlt"
+
+msgid "This browser has no service worker, no notifications or no PushManager."
+msgstr "Dieser Browser hat keinen Service Worker, keine Mitteilungen oder keinen PushManager."
+
+msgid "Notifications not allowed"
+msgstr "Mitteilungen nicht erlaubt"
+
+msgid "Without permission there is no subscription. Allow notifications for this site in the browser settings and tap Turn on again."
+msgstr "Ohne Erlaubnis gibt es kein Abo. Erlaube Mitteilungen in den Einstellungen des Browsers für diese Seite und tippe Einschalten noch einmal."
+
+msgid "Turning on failed"
+msgstr "Einschalten gescheitert"
+
+msgid "Copying failed"
+msgstr "Kopieren gescheitert"
+
+msgid "Ending failed"
+msgstr "Beenden gescheitert"
+
+msgid "Subscription not readable"
+msgstr "Abo nicht lesbar"
+
+msgid "There is no subscription"
+msgstr "Es gibt kein Abo"
+
+msgid "Tap Turn on first."
+msgstr "Tippe zuerst auf Einschalten."
+
+msgid "No service worker registered"
+msgstr "Kein Service Worker registriert"
+
+msgid "The browser reports:"
+msgstr "Der Browser meldet:"
+
+msgid "1 file"
+msgid_plural "{n} files"
+msgstr[0] "1 Datei"
+msgstr[1] "{n} Dateien"
+
+msgid "one reply"
+msgid_plural "{n} replies"
+msgstr[0] "eine Antwort"
+msgstr[1] "{n} Antworten"
+
+msgid "one verdict"
+msgid_plural "{n} verdicts"
+msgstr[0] "ein Urteil"
+msgstr[1] "{n} Urteile"
+
+msgid "one new entry"
+msgid_plural "{n} new entries"
+msgstr[0] "ein neuer Eintrag"
+msgstr[1] "{n} neue Einträge"
+
+msgid "one completion"
+msgid_plural "{n} completions"
+msgstr[0] "eine Erledigung"
+msgstr[1] "{n} Erledigungen"
+
+msgid "one filing"
+msgid_plural "{n} filings"
+msgstr[0] "eine Einsortierung"
+msgstr[1] "{n} Einsortierungen"
+
+msgid "one submission"
+msgid_plural "{n} submissions"
+msgstr[0] "eine Sendung"
+msgstr[1] "{n} Sendungen"

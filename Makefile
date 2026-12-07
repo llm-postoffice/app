@@ -15,7 +15,7 @@ BUDGET ?=
 # Gleichzeitige Testdateien von node --test; die Vorgabe von node (Kerne minus 1) zählt die Chromium-Stufen nicht mit.
 TEST_JOBS ?= 2
 
-.PHONY: check stufen test fremdhost secrets render wege symbole
+.PHONY: check stufen test fremdhost secrets render wege symbole catalog
 
 # Die fünf Stufen teilen weder Ports (jede wählt einen freien) noch Dateien (Profile in eigenen Temp-Ordnern, Bilder nur in
 # BILDER), darum laufen sie gleichzeitig. -k lässt jede Stufe zu Ende laufen, damit alle Fehler auf einmal erscheinen;
@@ -56,3 +56,7 @@ wege:
 # Bilder des Symbols aus tools/symbol.svg; braucht rsvg-convert, gehört nicht zu make check
 symbole:
 	$(NODE) tools/symbole.mjs
+
+# js/catalog-*.js from po/*.po; commit both (tests/i18n.test.mjs checks that they match)
+catalog:
+	$(NODE) tools/catalog.mjs
