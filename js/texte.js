@@ -84,8 +84,8 @@ export function speicherAnzeige(speicher, art, schlange = []) {
 
 /** Die ruhige Zeile oben ohne Netz (UOF-4). */
 export const ohneNetzZeile = (stand) => (stand
-  ? t('Offline: as of {time}. News arrive once the network is back.', { time: uhrzeit(stand) })
-  : t('Offline: news arrive once the network is back.'));
+  ? t('Offline: as of {time}. New items arrive once the network is back.', { time: uhrzeit(stand) })
+  : t('Offline: new items arrive once the network is back.'));
 
 /**
  * Was Mehr zu einem Fehler des Abgleichs zeigt. ton: ruhig (ein Zustand wie ohne Netz), warnung oder fehler; aktion:

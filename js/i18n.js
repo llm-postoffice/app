@@ -15,7 +15,7 @@ export function pickLanguage(languages = []) {
 }
 
 // Fixed to German until every text of the app is in the catalogue, so that no screen mixes two languages
-// (docs/entwicklung/uebersetzen.md). APP_LANGUAGE lets a test pick the language before the first import.
+// (docs/entwicklung/translating.md). APP_LANGUAGE lets a test pick the language before the first import.
 export const LANGUAGE = globalThis.APP_LANGUAGE ?? 'de';
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => (Object.hasOwn(values, name) ? String(values[name]) : all));

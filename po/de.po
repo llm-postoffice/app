@@ -23,7 +23,7 @@ msgstr "{list} und {last}"
 msgid "The browser may clear the storage. Not sent yet: {waiting}. This could get lost."
 msgstr "Der Browser kann den Speicher räumen. Noch nicht gesendet: {waiting}. Das könnte verloren gehen."
 
-msgid "Offline: as of {time}. News arrive once the network is back."
+msgid "Offline: as of {time}. New items arrive once the network is back."
 msgstr "Ohne Netz: Stand von {time}. Neues kommt, sobald wieder Netz da ist."
 
 msgid "Your data as of {time} is kept."
@@ -98,7 +98,7 @@ msgstr "vom Browser verwaltet"
 msgid "not checked"
 msgstr "nicht geprüft"
 
-msgid "Offline: news arrive once the network is back."
+msgid "Offline: new items arrive once the network is back."
 msgstr "Ohne Netz: Neues kommt, sobald wieder Netz da ist."
 
 msgid "This device has no data yet."
