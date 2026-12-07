@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Rendert die Ansichten der App mit erfundenen Daten: startet die Vorschau (tools/vorschau.mjs) und lässt den Renderer
-// rendern-mobil.mjs aus dem p94-hig-Klon jedes Szenario in beiden Größen, hell, dunkel, Schrift 200 % und ohne Netz
+// render-mobile.mjs aus dem p94-hig-Klon jedes Szenario in beiden Größen, hell, dunkel, Schrift 200 % und ohne Netz
 // prüfen. Die Bilder liegen je Szenario in einem Ordner: ORDNER/SZENARIO/ADRESSE-GROESSE-MODUS.png.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ Beispiele:
     node tools/rendern.mjs --hig ../p94-hig -o bilder leer fehler
 
 Optionen:
-      --hig PFAD       Klon von p94-hig mit beispiele/rendern-mobil.mjs (Vorgabe: ../p94-hig)
+      --hig PFAD       Klon von p94-hig mit examples/render-mobile.mjs (Vorgabe: ../p94-hig)
   -o, --ausgabe ORDNER Zielordner (Vorgabe: bilder)
   -j, --jobs N         Szenarien gleichzeitig (Vorgabe: nach Kernen und freiem Speicher, höchstens ${MAX_JOBS})
       --liste          Szenarien und Adressen nennen und beenden
@@ -69,7 +69,7 @@ if (a.values.liste) {
 const szenarien = a.positionals.length ? a.positionals : Object.keys(ADRESSEN).filter((n) => !SZENARIEN[n]?.scroll);
 const unbekannt = szenarien.find((s) => !ADRESSEN[s]);
 if (unbekannt) { process.stderr.write(`${PROG}: Fehler: unbekanntes Szenario „${unbekannt}“\nMögliche: ${Object.keys(ADRESSEN).join(', ')}\n`); process.exit(2); }
-const renderer = join(a.values.hig, 'beispiele/rendern-mobil.mjs');
+const renderer = join(a.values.hig, 'examples/render-mobile.mjs');
 const fehler = (text) => { process.stderr.write(`${PROG}: Fehler: ${text}\nHilfe: node tools/rendern.mjs --help\n`); process.exit(2); };
 // Ein Renderer vor p94-hig 20261121.01 kennt --bereit nicht und lehnte den Aufruf mit Exit 2 ab: das melden wir vorher klar
 if (existsSync(renderer) && !readFileSync(renderer, 'utf8').includes('--bereit')) fehler(`${renderer} kennt --bereit nicht; der Klon von p94-hig muss mindestens Fassung 20261121.01 haben (git pull im Klon)`);

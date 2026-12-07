@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Wegetest der App in Chromium (headless, frisches Profil, nur Node ab 22): Anmeldung, Zurück, Blatt, Leiste, Alle, ein
 // Knopf je Handlung, eine linke Kante je Ansicht, Entwürfe, Statusleiste, Netzzeile, Start ohne Netz, neue Fassung,
-// Installation, Fassung in Mehr und eine fehlerfreie Konsole. Muster: beispiele/handy/wege.mjs im p94-hig-Klon. Ein Weg
+// Installation, Fassung in Mehr und eine fehlerfreie Konsole. Muster: examples/mobile/paths.mjs im p94-hig-Klon. Ein Weg
 // je Zeile: PASS, FAIL oder BLOCKED.
 // Dazu IndexedDB und der Abgleich gegen eine nachgebaute GitHub-API: Chromium fängt api.github.com ab, kein Paket
 // geht ins Netz.
