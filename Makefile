@@ -43,10 +43,10 @@ secrets:
 
 # Rendert jede Ansicht in jedem Zustand (Szenarien mit erfundenen Daten: tests/hilfen/beispieldaten.mjs) in beiden Größen,
 # hell, dunkel, Schrift 200 % und ohne Netz und prüft Manifest und Start ohne Netz. Verlangt PASS: auch ein WARN
-# lässt die Stufe scheitern. Der Renderer ist rendern-mobil.mjs aus p94-hig; tools/rendern.mjs startet ihn je Szenario.
+# lässt die Stufe scheitern. Der Renderer ist render-mobile.mjs aus p94-hig; tools/rendern.mjs startet ihn je Szenario.
 render:
-	@test -f "$(HIG)/beispiele/rendern-mobil.mjs" || { \
-	  echo "make: Fehler: $(HIG)/beispiele/rendern-mobil.mjs fehlt" >&2; \
+	@test -f "$(HIG)/examples/render-mobile.mjs" || { \
+	  echo "make: Fehler: $(HIG)/examples/render-mobile.mjs fehlt" >&2; \
 	  echo "Gib den Klon von p94-hig an: make check HIG=PFAD" >&2; exit 1; }
 	@mkdir -p "$(BILDER)"
 	$(NODE) tools/rendern.mjs --hig "$(HIG)" -o "$(BILDER)" $(if $(JOBS),--jobs $(JOBS),$(if $(BUDGET),--jobs $$(b=$(BUDGET); echo $$(( b > 2 ? b - 1 : 1 ))))) $(SZENARIEN)
