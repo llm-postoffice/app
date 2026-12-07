@@ -11,7 +11,7 @@ const DATEIEN = [
   './js/anhaenge.js', './js/anhaengeansicht.js', './js/anhangholer.js', './js/anhangwahl.js', './js/ansichten.js', './js/ansichtstexte.js', './js/anzeigen.js', './js/app.js', './js/bearbeiten.js', './js/catalog-de.js', './js/dateien.js', './js/dom.js', './js/eintrag.js',
   './js/entwuerfe.js', './js/erfassen.js', './js/erzeugen.js', './js/format.js', './js/frist.js', './js/hinweis.js', './js/i18n.js', './js/karten.js', './js/markdown.js',
   './js/mehr.js', './js/navigation.js', './js/netz.js', './js/netzprobe.js', './js/pruefen.js', './js/pushklick.js', './js/pytext.js', './js/schlange.js', './js/schreiben.js', './js/senden.js',
-  './js/speicher.js', './js/start.js', './js/statusleiste.js', './js/stelle.js',
+  './js/speicher.js', './js/start.js', './js/statusleiste.js', './js/resume.js',
   './js/steuerung.js', './js/swlogik.js', './js/texte.js', './js/uebersicht.js', './js/urteil.js', './js/verkleinern.js', './js/version.js', './js/webpush.js', './js/welt.js', './js/zustand.js',
   './symbole/symbol-192.png', './symbole/symbol-512.png', './symbole/maskierbar-512.png',
 ];
