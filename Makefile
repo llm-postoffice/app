@@ -29,8 +29,10 @@ check:
 # render und wege laufen am längsten, darum zuerst
 stufen: render wege test fremdhost secrets
 
+# Die Shell expandiert das Muster, node bekommt die Dateien einzeln: Node 20 kennt in --test keine Globs, und ab
+# Node 21 ist ein Verzeichnis kein Suchort mehr. Testdateien liegen direkt in tests/.
 test:
-	$(NODE) --test --test-concurrency=$(TEST_JOBS) 'tests/**/*.test.mjs'
+	$(NODE) --test --test-concurrency=$(TEST_JOBS) tests/*.test.mjs
 
 fremdhost:
 	$(NODE) tools/fremdhost.mjs
