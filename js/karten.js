@@ -4,12 +4,13 @@
 import { el, ico } from './dom.js';
 import { PRIO_WORTE, absenderText } from './ansichtstexte.js';
 import { fristKnoten } from './frist.js';
+import { t } from './i18n.js';
 
 /** Chip der Art: Symbol und Wort in der Farbe der Art. */
 export const chipArt = (art) => el('span', { class: `chip-art ${art.klasse}` }, ico(art.symbol), art.wort);
 
 /** Der rote Chip „Dringend“ mit Flagge; `text` kann „davon 1 dringend“ sein. */
-export const chipDringend = (text = 'Dringend') => el('span', { class: 'chip-dringend' }, ico('flag-f'), text);
+export const chipDringend = (text = t('Urgent')) => el('span', { class: 'chip-dringend' }, ico('flag-f'), text);
 
 /** Chip eines Zustands: Rolle s-ok, s-warn, s-fehler oder s-neutral, Symbol, Wort. */
 export const chipZustand = (z) => el('span', { class: `chip-zst ${z.rolle ?? 's-neutral'}` }, ico(z.symbol), el('span', {}, z.text, z.bis ? [' ', fristKnoten(z.bis, z.jetzt)] : null));
@@ -29,12 +30,13 @@ export function vonZeile(von, klasse = 'von') {
   const a = typeof von === 'string' || von == null ? absenderText(von) : von;
   if (!a) return null;
   const wer = a.wer.startsWith('session:') ? sitzungSpan(a.wer) : a.wer;
-  return el('span', { class: klasse }, 'von ', wer, a.wo ? `${a.trenner}${a.wo}` : '', a.wann ? ` • ${a.wann}` : '');
+  const [vorWer] = t('from {sender}').split('{sender}');
+  return el('span', { class: klasse }, vorWer, wer, a.wo ? `${a.trenner}${a.wo}` : '', a.wann ? ` • ${a.wann}` : '');
 }
 
 /** Projektname fett, Zusatz („an rechner-a“, „Niedrig“) leichter; ohne Projekt „ohne Projekt“ in Nebenfarbe. */
 export function projektSpan(projekt, rest = null) {
-  if (!projekt) return el('span', { class: 'projekt keins' }, 'ohne Projekt', rest ? ` · ${rest}` : '');
+  if (!projekt) return el('span', { class: 'projekt keins' }, t('no project'), rest ? ` · ${rest}` : '');
   return el('span', { class: 'projekt' }, projekt, rest ? el('span', { class: 'rest' }, ` · ${rest}`) : '');
 }
 
@@ -53,13 +55,13 @@ export function karte(m, href) {
  * gruppiert ist), Titel, Zustand, Priorität und Alter. Als Ganzes ein Ziel; ohne Karte, damit viele Einträge dicht stehen.
  */
 export function zeile(m, href, { mitProjekt = true } = {}) {
-  const prio = m.dringend ? el('span', { class: 'prio hoch' }, ico('flag-f'), 'Dringend') : el('span', { class: 'prio' }, PRIO_WORTE.find((o) => o.wert === m.stufe).text);
+  const prio = m.dringend ? el('span', { class: 'prio hoch' }, ico('flag-f'), t('Urgent')) : el('span', { class: 'prio' }, PRIO_WORTE.find((o) => o.wert === m.stufe).text);
   return el('li', {}, el('a', { class: `zeile ${m.art.klasse}${m.dringend ? ' dringend' : ''}`, href },
     el('span', { class: 'kopfz' }, chipArt(m.art), idSpan(m.idText),
       mitProjekt ? projektSpan(m.projekt, m.an) : (m.an ? el('span', { class: 'rest' }, m.an) : null)),
     el('span', { class: 't' }, m.titel),
     zustandsZeile(m.zustand),
-    el('span', { class: 'm' }, prio, m.bewegt ? ` · angelegt ${m.alter} · zuletzt bewegt ${m.bewegt}` : ` · ${m.alter}`)));
+    el('span', { class: 'm' }, prio, m.bewegt ? ` · ${t('created {age} · last moved {moved}', { age: m.alter, moved: m.bewegt })}` : ` · ${m.alter}`)));
 }
 
 /** Liste von Karten. */
@@ -81,7 +83,7 @@ export function kopfkarte(m, { rangText = null, weitere = [] } = {}) {
   return el('section', { class: `kopfkarte ${m.art.klasse}`, 'aria-labelledby': 'eintrag-titel' },
     el('div', { class: 'zeile1' }, el('span', { class: 'rund' }, ico(m.art.symbol)), el('span', { class: 'art' }, m.art.wort),
       m.dringend ? chipDringend() : null, idSpan(m.idText)),
-    el('div', { class: `projektzeile${m.projekt ? '' : ' keins'}` }, m.projekt ?? 'ohne Projekt',
+    el('div', { class: `projektzeile${m.projekt ? '' : ' keins'}` }, m.projekt ?? t('no project').replace(' ', '\u00a0'),
       ' · ', el('span', { class: 'rest' }, [m.an, rangText].filter(Boolean).join(' · '))),
     m.von ? vonZeile(m.von, 'meta') : null,
     el('h2', { id: 'eintrag-titel' }, m.titel),
@@ -118,7 +120,7 @@ export function platz({ bild = 'blau', symbol = null, titel, saetze = [], knoepf
     fortschritt ? [el('progress', { max: fortschritt.max ?? false, value: fortschritt.max ? fortschritt.wert : false, 'aria-label': fortschritt.beschriftung }), el('p', {}, fortschritt.text)] : null,
     knoepfe,
     neben.map((s) => el('p', { class: 'neben' }, s)),
-    einzelheiten ? el('details', {}, el('summary', {}, 'Einzelheiten'), el('pre', {}, einzelheiten)) : null);
+    einzelheiten ? el('details', {}, el('summary', {}, t('Details')), el('pre', {}, einzelheiten)) : null);
 }
 
 /** Übersicht oben: das Ergebnis zuerst, groß („5 für dich“), dazu Chips und Nebenzeilen (GRM-6). */

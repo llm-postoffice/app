@@ -1228,3 +1228,125 @@ msgstr "Projekte fehlen noch. Gleiche in Mehr ab."
 
 msgid "A sentence about it (optional)"
 msgstr "Satz dazu (freiwillig)"
+
+msgid "{steps} open"
+msgstr "{steps} offen"
+
+msgid "open, in your idea collection since {time}"
+msgstr "offen, in deiner Ideensammlung seit {time}"
+
+msgid "open, in the inbox without a target since {time}"
+msgstr "offen, im Eingang ohne Ziel seit {time}"
+
+msgid "waiting for your answer since {time}"
+msgstr "wartet auf deine Antwort seit {time}"
+
+msgid "waiting for your yes since {time}"
+msgstr "wartet auf dein Ja seit {time}"
+
+msgid "waiting for your verdict since {time}, {open}"
+msgstr "wartet auf dein Urteil seit {time}, {open}"
+
+msgid "open, for you since {time}"
+msgstr "offen, für dich seit {time}"
+
+msgid "open, for {target}"
+msgstr "offen, für {target}"
+
+msgid "everyone"
+msgstr "alle"
+
+msgid "in progress on {host}"
+msgstr "in Arbeit auf {host}"
+
+msgid "in progress with {holder}"
+msgstr "in Arbeit bei {holder}"
+
+msgid "{state} since {time}"
+msgstr "{state} seit {time}"
+
+msgid "waiting for your answer to {id}"
+msgstr "wartet auf deine Antwort zu {id}"
+
+msgid "waiting for {what}"
+msgstr "wartet auf {what}"
+
+msgid "waiting until {date}"
+msgstr "wartet bis {date}"
+
+msgid "waiting for confirmation: {what}"
+msgstr "wartet auf Bestätigung: {what}"
+
+msgid "condition met, waiting for you"
+msgstr "Bedingung erfüllt, wartet auf dich"
+
+msgid "waiting"
+msgstr "wartet"
+
+msgid "answered {when}: {answer}"
+msgstr "beantwortet {when}: {answer}"
+
+msgid "done {when}"
+msgstr "erledigt {when}"
+
+msgid "dropped {when}"
+msgstr "verworfen {when}"
+
+msgid "on {hosts}"
+msgstr "an {hosts}"
+
+msgid "(no title)"
+msgstr "(ohne Titel)"
+
+msgid "no project"
+msgstr "ohne Projekt"
+
+msgid "Readdressed to {target} (project {project})."
+msgstr "Neu adressiert an {target} (Projekt {project})."
+
+msgid "Readdressed to {target}."
+msgstr "Neu adressiert an {target}."
+
+msgid "Readdressed to you."
+msgstr "Neu adressiert an dich."
+
+msgid "Answer {key}"
+msgstr "Antwort {key}"
+
+msgid "Approval granted."
+msgstr "Freigabe erteilt."
+
+msgid "Approval refused."
+msgstr "Freigabe abgelehnt."
+
+msgid "Overall: {verdict}"
+msgstr "Gesamt: {verdict}"
+
+msgid "Addendum from {who}"
+msgstr "Nachtrag von {who}"
+
+msgid "Done by {who}"
+msgstr "Erledigt von {who}"
+
+msgid "Dropped by {who}"
+msgstr "Verworfen von {who}"
+
+msgid "Remark by {who}"
+msgstr "Vermerk von {who}"
+
+msgid "Follow-up task {id} from {who}"
+msgstr "Folgeauftrag {id} von {who}"
+
+msgid "from {sender}"
+msgstr "von {sender}"
+
+msgid "created {age} · last moved {moved}"
+msgstr "angelegt {age} · zuletzt bewegt {moved}"
+
+msgid "Details"
+msgstr "Einzelheiten"
+
+msgid "{open} of {n} step open"
+msgid_plural "{open} of {n} steps open"
+msgstr[0] "{open} von {n} Schritt offen"
+msgstr[1] "{open} von {n} Schritten offen"

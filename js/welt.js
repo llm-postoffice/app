@@ -4,6 +4,7 @@
 // ihnen. Text aus Einträgen ist fremder Text: Einzeiler laufen durch sichtbar(), die Anzeige setzt ihn nur als
 // textContent (USI-1).
 import { leseStand } from './abgleich.js';
+import { t, tn } from './i18n.js';
 import { absender, adressen, anDich, dateienNachId, finde, Hauptbuch, imEingang, istIdeeAnDich, ladeEintraege, ladeProjekte, projektDes, vergleiche, vertrauen, wartetAufDich } from './zustand.js';
 import { fruehereErgebnisse, leseSchritte, sichtbar } from './urteil.js';
 import { idMitStrich, normId, ulidZeit } from './format.js';
@@ -104,8 +105,8 @@ export function entwurfUrteile(w, id) {
 /** „8 von 9 Schritten offen“ in Runde 2 und später, sonst „12 Schritte offen“. */
 export function offenSatz(e) {
   const a = abnahmeSchritte(e);
-  if (a.runde > 1) return `${a.offen.length} von ${a.schritte.length} ${a.schritte.length === 1 ? 'Schritt' : 'Schritten'} offen`;
-  return `${schritteText(a.offen.length)} offen`;
+  if (a.runde > 1) return tn('{open} of {n} step open', '{open} of {n} steps open', a.schritte.length, { open: a.offen.length });
+  return t('{steps} open', { steps: schritteText(a.offen.length) });
 }
 
 function geschlossenAm(e, status) {
@@ -162,20 +163,20 @@ export function zustandVon(w, e, st, { ohneNetz = false } = {}) {
     }
   }
   if (st.status === 'open') {
-    if (istIdeeAnDich(e)) return { symbol: 'radio_button_unchecked-f', rolle: 's-neutral', text: `offen, in deiner Ideensammlung seit ${seit}` };
-    if (imEingang(e)) return { symbol: 'schedule', text: `offen, im Eingang ohne Ziel seit ${seit}` };
+    if (istIdeeAnDich(e)) return { symbol: 'radio_button_unchecked-f', rolle: 's-neutral', text: t('open, in your idea collection since {time}', { time: seit }) };
+    if (imEingang(e)) return { symbol: 'schedule', text: t('open, in the inbox without a target since {time}', { time: seit }) };
     if (anDich(e)) {
-      if (kind === 'question') return { symbol: 'schedule', stark: true, text: `wartet auf deine Antwort seit ${seit}` };
-      if (kind === 'approval') return { symbol: 'schedule', stark: true, text: `wartet auf dein Ja seit ${seit}` };
-      if (kind === 'test') return { symbol: 'schedule', stark: true, text: `wartet auf dein Urteil seit ${seit}, ${offenSatz(e)}` };
-      return { symbol: 'schedule', text: `offen, für dich seit ${seit}` };
+      if (kind === 'question') return { symbol: 'schedule', stark: true, text: t('waiting for your answer since {time}', { time: seit }) };
+      if (kind === 'approval') return { symbol: 'schedule', stark: true, text: t('waiting for your yes since {time}', { time: seit }) };
+      if (kind === 'test') return { symbol: 'schedule', stark: true, text: t('waiting for your verdict since {time}, {open}', { time: seit, open: offenSatz(e) }) };
+      return { symbol: 'schedule', text: t('open, for you since {time}', { time: seit }) };
     }
-    return { symbol: 'schedule', text: `offen, für ${adressText(adressen(e)) || 'alle'}` };
+    return { symbol: 'schedule', text: t('open, for {target}', { target: adressText(adressen(e)) || t('everyone') }) };
   }
   if (st.status === 'in_progress') {
     const arbeit = arbeitVon(e);
-    const wo = arbeit.rechner ? `auf ${sichtbar(arbeit.rechner, true)}` : `bei ${sichtbar(st.holder ?? '?', true)}`;
-    return { symbol: 'schedule', text: `in Arbeit ${wo}${arbeit.seit ? ` seit ${zeitpunkt(arbeit.seit, w.jetzt)}` : ''}` };
+    const wo = arbeit.rechner ? t('in progress on {host}', { host: sichtbar(arbeit.rechner, true) }) : t('in progress with {holder}', { holder: sichtbar(st.holder ?? '?', true) });
+    return { symbol: 'schedule', text: arbeit.seit ? t('{state} since {time}', { state: wo, time: zeitpunkt(arbeit.seit, w.jetzt) }) : wo };
   }
   if (st.status === 'waiting') {
     const offen = st.conditions.find((b) => !b.met);
@@ -183,21 +184,21 @@ export function zustandVon(w, e, st, { ohneNetz = false } = {}) {
     if (c?.kind === 'answered' || c?.kind === 'done') {
       const ziel = finde(w.eintraege, c.arg);
       const wer = ziel ? `${idMitStrich(ziel.id)}: ${sichtbar(ziel.head.title ?? '', true)}` : idMitStrich(c.arg);
-      return { symbol: 'schedule', text: c.kind === 'answered' && ziel && anDich(ziel) ? `wartet auf deine Antwort zu ${idMitStrich(ziel.id)}` : `wartet auf ${wer}` };
+      return { symbol: 'schedule', text: c.kind === 'answered' && ziel && anDich(ziel) ? t('waiting for your answer to {id}', { id: idMitStrich(ziel.id) }) : t('waiting for {what}', { what: wer }) };
     }
-    if (c?.kind === 'date') return { symbol: 'schedule', text: `wartet bis ${c.arg}` };
-    if (c?.kind === 'manual') return { symbol: 'schedule', text: `wartet auf Bestätigung: ${sichtbar(c.arg, true)}` };
-    if (!offen && st.ready) return { symbol: 'schedule', text: `Bedingung erfüllt, wartet auf ${anDich(e) ? 'dich' : 'die nächste Sitzung'}` };
-    return { symbol: 'schedule', text: 'wartet' };
+    if (c?.kind === 'date') return { symbol: 'schedule', text: t('waiting until {date}', { date: c.arg }) };
+    if (c?.kind === 'manual') return { symbol: 'schedule', text: t('waiting for confirmation: {what}', { what: sichtbar(c.arg, true) }) };
+    if (!offen && st.ready) return { symbol: 'schedule', text: anDich(e) ? t('condition met, waiting for you') : t('condition met, waiting for the next session') };
+    return { symbol: 'schedule', text: t('waiting') };
   }
   if (st.status === 'done') {
     const wann = geschlossenAm(e, 'done');
     const antwort = /^Antwort: (.*)$/s.exec(st.result ?? '')?.[1];
-    if (kind === 'question' && antwort) return { symbol: 'check_circle', rolle: 's-ok', text: `beantwortet ${wann ? um(wann, w.jetzt) : ''}: ${sichtbar(antwort, true)}`.replace('  ', ' ') };
-    return { symbol: 'check_circle', rolle: 's-ok', text: `erledigt ${wann ? um(wann, w.jetzt) : ''}`.trim() };
+    if (kind === 'question' && antwort) return { symbol: 'check_circle', rolle: 's-ok', text: t('answered {when}: {answer}', { when: wann ? um(wann, w.jetzt) : '', answer: sichtbar(antwort, true) }).replace('  ', ' ') };
+    return { symbol: 'check_circle', rolle: 's-ok', text: t('done {when}', { when: wann ? um(wann, w.jetzt) : '' }).trim() };
   }
   const wann = geschlossenAm(e, 'dropped');
-  return { symbol: 'cancel-f', rolle: 's-neutral', text: `verworfen ${wann ? um(wann, w.jetzt) : ''}`.trim() };
+  return { symbol: 'cancel-f', rolle: 's-neutral', text: t('dropped {when}', { when: wann ? um(wann, w.jetzt) : '' }).trim() };
 }
 
 /** Alles, was eine Karte der Liste und die Kopfkarte zeigen. */
@@ -208,8 +209,8 @@ export function karteVon(w, { e, st }, optionen = {}) {
   const hosts = hostsVon(e);
   return {
     id: e.id, idText: idMitStrich(e.id), kind, art: artVon(kind), dringend: st.urgent, rang: st.priority,
-    projekt: projektDes(e), an: kind === 'test' && hosts.length ? `an ${hosts.join(', ')}` : null,
-    titel: sichtbar(e.head.title ?? '(ohne Titel)', true), von, zustand: zustandVon(w, e, st, optionen), status: st.status,
+    projekt: projektDes(e), an: kind === 'test' && hosts.length ? t('on {hosts}', { hosts: hosts.join(', ') }) : null,
+    titel: sichtbar(e.head.title ?? t('(no title)'), true), von, zustand: zustandVon(w, e, st, optionen), status: st.status,
   };
 }
 
@@ -228,7 +229,7 @@ export function zaehler(w) {
 
 export const stufeVon = (st) => (st.priority <= 1 ? 'hoch' : st.priority === 2 ? 'normal' : 'niedrig');
 const statusVon = (e, st) => (wartetAufDich(e, st) ? 'dich' : st.status === 'in_progress' ? 'arbeit' : st.status === 'waiting' ? 'andere' : 'offen');
-const OHNE_PROJEKT = 'ohne Projekt';
+const OHNE_PROJEKT = t('no project');
 
 /**
  * Alle offenen Einträge für die Übersicht „Alle“, auch die, die nicht auf dich warten: je Eintrag die Karte (karteVon) mit
@@ -353,25 +354,26 @@ export function fadenVon(w, e) {
       const to = d.get('To');
       if (to && to.trim()) {
         const projekt = d.get('Project');
-        zeilen.push(`Neu adressiert an ${adressText(to.split(',').map((s) => s.trim()).filter(Boolean))}${projekt ? ` (Projekt ${projekt})` : ''}.`);
+        const target = adressText(to.split(',').map((s) => s.trim()).filter(Boolean));
+        zeilen.push(projekt ? t('Readdressed to {target} (project {project}).', { target, project: projekt }) : t('Readdressed to {target}.', { target }));
       }
-      if (d.get('Answer')) zeilen.push(`Antwort ${d.get('Answer')}`);
-      if (d.get('Approval')) zeilen.push(d.get('Approval') === 'granted' ? 'Freigabe erteilt.' : 'Freigabe abgelehnt.');
-      if (d.get('Verdict')) zeilen.push(`Gesamt: ${d.get('Verdict')}`);
-      posten.push({ zeit, kopf: `Nachtrag von ${wer}`, wer, zeilen, text: d.body, extern: vertrauen(d) === 'external' });
+      if (d.get('Answer')) zeilen.push(t('Answer {key}', { key: d.get('Answer') }));
+      if (d.get('Approval')) zeilen.push(d.get('Approval') === 'granted' ? t('Approval granted.') : t('Approval refused.'));
+      if (d.get('Verdict')) zeilen.push(t('Overall: {verdict}', { verdict: d.get('Verdict') }));
+      posten.push({ zeit, kopf: t('Addendum from {who}', { who: wer }), wer, zeilen, text: d.body, extern: vertrauen(d) === 'external' });
     } else {
       const status = d.get('Status');
       const text = [d.get('Result'), d.get('Reason'), d.get('Note')].filter(Boolean).join(' ');
       if (status === 'done' || status === 'dropped' || (text && status !== 'in_progress')) {
-        posten.push({ zeit, kopf: `${status === 'done' ? 'Erledigt' : status === 'dropped' ? 'Verworfen' : 'Vermerk'} von ${wer}`, wer, zeilen: text ? [text] : [], text: '', extern: false });
+        posten.push({ zeit, kopf: status === 'done' ? t('Done by {who}', { who: wer }) : status === 'dropped' ? t('Dropped by {who}', { who: wer }) : t('Remark by {who}', { who: wer }), wer, zeilen: text ? [text] : [], text: '', extern: false });
       }
     }
   }
   for (const k of w.kinder.get(e.id) ?? []) {
-    posten.push({ zeit: w.buch.zustand(k).created, kopf: `Folgeauftrag ${idMitStrich(k.id)} von ${absender(k.head) || '?'}`, wer: absender(k.head), zeilen: [], text: k.head.title ?? '', einzeilig: true, extern: false, ziel: k.id });
+    posten.push({ zeit: w.buch.zustand(k).created, kopf: t('Follow-up task {id} from {who}', { id: idMitStrich(k.id), who: absender(k.head) || '?' }), wer: absender(k.head), zeilen: [], text: k.head.title ?? '', einzeilig: true, extern: false, ziel: k.id });
   }
   for (const s of w.schlange.filter((x) => x.eintrag === e.id && x.zustand === 'gesendet')) {
-    posten.push({ zeit: s.zeit ?? w.jetzt, kopf: 'Nachtrag von user', wer: 'user', zeilen: s.art === 'einsortieren' ? [`Neu adressiert an ${s.ziel === 'user' ? 'dich' : s.ziel}.`] : [], text: s.satz ?? '', gesendet: schlangeZeile(s, { jetzt: w.jetzt }).text, extern: false });
+    posten.push({ zeit: s.zeit ?? w.jetzt, kopf: t('Addendum from {who}', { who: 'user' }), wer: 'user', zeilen: s.art === 'einsortieren' ? [s.ziel === 'user' ? t('Readdressed to you.') : t('Readdressed to {target}.', { target: s.ziel })] : [], text: s.satz ?? '', gesendet: schlangeZeile(s, { jetzt: w.jetzt }).text, extern: false });
   }
   return posten.sort((a, b) => a.zeit - b.zeit);
 }

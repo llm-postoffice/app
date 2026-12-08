@@ -110,3 +110,17 @@ test('English: the entry view and its sheets', async () => {
     aufraeumen();
   }
 });
+
+test('English: card states, thread heads and open steps', async () => {
+  const { JETZT, dateien } = await import('./hilfen/beispieldaten.mjs');
+  const { baueWelt, fadenVon, karteVon } = await import('../js/welt.js');
+  const welt = baueWelt({ pfade: dateien(), jetzt: JETZT });
+  const heads = new Set();
+  const states = [];
+  for (const e of welt.eintraege.values()) {
+    states.push(karteVon(welt, { e, st: welt.buch.zustand(e) }).zustand.text);
+    for (const p of fadenVon(welt, e)) heads.add(p.kopf.split(' ')[0]);
+  }
+  assert.ok(states.some((s) => s.startsWith('waiting for your answer since ')), states.join('\n'));
+  assert.deepEqual([...heads].filter((h) => !['Addendum', 'Done', 'Dropped', 'Remark', 'Follow-up'].includes(h)), []);
+});
