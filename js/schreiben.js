@@ -87,19 +87,19 @@ export function konfliktVon(welt, s) {
   const when = (ms) => (ms ? ` ${um(ms, welt.jetzt)}` : '');
   const entryClosed = (consequence) => {
     const g = geschlossenSeit(e, st);
-    const state = g.dropped ? t('The entry has been dropped{when}.', { when: when(g.ms) }) : t('The entry has been done{when}.', { when: when(g.ms) });
+    const state = g.dropped ? t('The entry was dropped{when}.', { when: when(g.ms) }) : t('The entry was marked done{when}.', { when: when(g.ms) });
     return { titel: t('Already done'), grund: `${state} ${consequence}` };
   };
   if (s.art === 'antwort' && kind === 'question' && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
     const values = { when: when(g.ms), result: st.result ? ` (${kurz(st.result, 80)})` : '' };
-    const state = g.dropped ? t('The question has been dropped{when}{result}.', values) : t('The question has been answered{when}{result}.', values);
+    const state = g.dropped ? t('The question was dropped{when}{result}.', values) : t('The question was answered{when}{result}.', values);
     return { titel: t('Already answered'), grund: `${state} ${t('Your answer was not sent.')}` };
   }
   if (s.art === 'urteil') {
     if (geschlossen(st)) {
       const g = geschlossenSeit(e, st);
-      const state = g.dropped ? t('The review has been dropped{when}.', { when: when(g.ms) }) : t('The review has been answered{when}.', { when: when(g.ms) });
+      const state = g.dropped ? t('The review was dropped{when}.', { when: when(g.ms) }) : t('The review was answered{when}.', { when: when(g.ms) });
       return { titel: t('Already answered'), grund: `${state} ${t('Your verdict was not sent.')}` };
     }
     if (s.runde && abnahmeSchritte(e).runde !== s.runde) {
@@ -116,7 +116,7 @@ export function konfliktVon(welt, s) {
     if (!imEingang(e)) {
       const letzte = umadressierungen(e).at(-1);
       const target = adressText(adressListe(wirksamerKopf(e))) || t('a new target');
-      const state = t('The entry has been addressed to {target}{when}.', { target, when: when(letzte ? ulidZeit(letzte.ulid) : null) });
+      const state = t('The entry was addressed to {target}{when}.', { target, when: when(letzte ? ulidZeit(letzte.ulid) : null) });
       return { titel: t('Already filed'), grund: `${state} ${t('Your addendum to {to} was not sent.', { to: s.ziel === 'user' ? t('you') : s.ziel })}` };
     }
   }

@@ -747,25 +747,25 @@ msgstr "Senden ist hier nicht eingerichtet."
 msgid "Your input stays on this device."
 msgstr "Deine Eingabe bleibt auf diesem Gerät."
 
-msgid "The entry has been dropped{when}."
+msgid "The entry was dropped{when}."
 msgstr "Der Eintrag ist{when} verworfen worden."
 
-msgid "The entry has been done{when}."
+msgid "The entry was marked done{when}."
 msgstr "Der Eintrag ist{when} erledigt worden."
 
-msgid "The question has been dropped{when}{result}."
+msgid "The question was dropped{when}{result}."
 msgstr "Die Frage ist{when} verworfen worden{result}."
 
-msgid "The question has been answered{when}{result}."
+msgid "The question was answered{when}{result}."
 msgstr "Die Frage ist{when} beantwortet worden{result}."
 
 msgid "Your answer was not sent."
 msgstr "Deine Antwort wurde nicht gesendet."
 
-msgid "The review has been dropped{when}."
+msgid "The review was dropped{when}."
 msgstr "Die Abnahme ist{when} verworfen worden."
 
-msgid "The review has been answered{when}."
+msgid "The review was answered{when}."
 msgstr "Die Abnahme ist{when} beantwortet worden."
 
 msgid "Your verdict was not sent."
@@ -786,7 +786,7 @@ msgstr "Dein Nachtrag wurde nicht gesendet."
 msgid "a new target"
 msgstr "ein neues Ziel"
 
-msgid "The entry has been addressed to {target}{when}."
+msgid "The entry was addressed to {target}{when}."
 msgstr "Der Eintrag ist{when} an {target} adressiert worden."
 
 msgid "Your addendum to {to} was not sent."
