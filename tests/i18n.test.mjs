@@ -124,3 +124,25 @@ test('English: card states, thread heads and open steps', async () => {
   assert.ok(states.some((s) => s.startsWith('waiting for your answer since ')), states.join('\n'));
   assert.deepEqual([...heads].filter((h) => !['Addendum', 'Done', 'Dropped', 'Remark', 'Follow-up'].includes(h)), []);
 });
+
+test('English: the lists, their empty states and the search', async () => {
+  const { installiereFakeDom, textVon } = await import('./hilfen/fakedom.mjs');
+  const aufraeumen = installiereFakeDom();
+  try {
+    const { JETZT, dateien } = await import('./hilfen/beispieldaten.mjs');
+    const { baueWelt } = await import('../js/welt.js');
+    const views = await import('../js/ansichten.js');
+    const welt = baueWelt({ pfade: dateien(), jetzt: JETZT });
+    const empty = baueWelt({ pfade: new Map([['projects.md', '# Projects\n']]), jetzt: JETZT });
+    const z = { phase: 'bereit', fehler: null, ohneNetz: false, letzter: { geprueft: JETZT - 5 * 60000 }, naechster: null };
+    const text = (nodes) => nodes.filter(Boolean).map((n) => textVon(n)).join(' ');
+    assert.match(text(views.wartet(welt, z, {})), /for you.*Synced at 14:02.*Inbox.*2 entries to file/s);
+    assert.match(text(views.wartet(empty, z, {})), /Nothing for you.*New questions, approvals/s);
+    assert.match(text(views.abnahmen(welt, z, {})), /acceptance test.*open, the oldest waiting since/s);
+    assert.match(text(views.eingang(welt, z, {})), /to file.*Tap an entry to read and file it\./s);
+    assert.match(text(views.ideen(empty, z, {})), /No ideas.*Capture an idea/s);
+    assert.match(text(views.sucheAnsicht(welt, z, {}, 'zzzzzz')), /Nothing found.*No entry with “zzzzzz”/s);
+  } finally {
+    aufraeumen();
+  }
+});

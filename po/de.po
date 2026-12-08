@@ -1350,3 +1350,164 @@ msgid "{open} of {n} step open"
 msgid_plural "{open} of {n} steps open"
 msgstr[0] "{open} von {n} Schritt offen"
 msgstr[1] "{open} von {n} Schritten offen"
+
+msgid "Syncing now …"
+msgstr "Gleicht gerade ab …"
+
+msgid "Last synced {when}"
+msgstr "Zuletzt abgeglichen {when}"
+
+msgid "The app syncs when the network is back."
+msgstr "Beim nächsten Netz gleicht die App ab."
+
+msgid "Data as of {time}, not synced since"
+msgstr "Stand von {time}, seitdem nicht abgeglichen"
+
+msgid "Synced {when}"
+msgstr "Abgeglichen {when}"
+
+msgid "Next sync"
+msgstr "Nächster Abgleich"
+
+msgid "The next sync only runs when you start it."
+msgstr "Der nächste Abgleich läuft nur von Hand."
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "This device has not stored any entries yet. As soon as GitHub answers again, the app loads them."
+msgstr "Dieses Gerät hat noch keine Einträge gespeichert. Sobald GitHub wieder antwortet, lädt die App sie."
+
+msgid "The first time, the app loads all entries onto this device. After that it fetches the new entries."
+msgstr "Beim ersten Mal lädt die App alle Einträge auf dieses Gerät. Danach holt sie die neuen Einträge."
+
+msgid "You can close the app. The next time you open it, the sync continues where it stopped."
+msgstr "Du kannst die App schließen. Beim nächsten Öffnen geht der Abgleich dort weiter, wo er stand."
+
+msgid "Inbox"
+msgstr "Eingang"
+
+msgid "1 entry to file"
+msgid_plural "{n} entries to file"
+msgstr[0] "1 Eintrag zum Einsortieren"
+msgstr[1] "{n} Einträge zum Einsortieren"
+
+msgid "Two of them are not sent yet."
+msgstr "Zwei davon sind noch nicht gesendet."
+
+msgid "{n} of them are not sent yet."
+msgstr "{n} davon sind noch nicht gesendet."
+
+msgid "One of them is not sent yet."
+msgstr "Einer davon ist noch nicht gesendet."
+
+msgid "Loading entries"
+msgstr "Einträge werden geladen"
+
+msgid "Entries not loaded"
+msgstr "Einträge nicht geladen"
+
+msgid "Nothing for you"
+msgstr "Nichts für dich"
+
+msgid "New questions, approvals and acceptance tests appear here. You set up notifications about new items in More under Notifications."
+msgstr "Neue Fragen, Freigaben und Abnahmen erscheinen hier. Hinweise auf Neues richtest du in Mehr unter Mitteilungen ein."
+
+msgid "Capture something"
+msgstr "Etwas erfassen"
+
+msgid "for you"
+msgstr "für dich"
+
+msgid "{n} of them urgent"
+msgstr "davon {n} dringend"
+
+msgid "Loading acceptance tests"
+msgstr "Abnahmen werden geladen"
+
+msgid "Acceptance tests not loaded"
+msgstr "Abnahmen nicht geladen"
+
+msgid "No acceptance tests"
+msgstr "Keine Abnahmen"
+
+msgid "Acceptance tests waiting for your verdict appear here. You judge each step on its own."
+msgstr "Abnahmen, die auf dein Urteil warten, erscheinen hier. Du beurteilst jeden Schritt einzeln."
+
+msgid "acceptance test"
+msgid_plural "acceptance tests"
+msgstr[0] "Abnahme"
+msgstr[1] "Abnahmen"
+
+msgid "{host} · {tests} · {steps} open, the oldest waiting since {time}"
+msgstr "{host} · {tests} · {steps} offen, die älteste wartet seit {time}"
+
+msgid "no computer"
+msgstr "ohne Rechner"
+
+msgid "Loading inbox"
+msgstr "Eingang wird geladen"
+
+msgid "Inbox not loaded"
+msgstr "Eingang nicht geladen"
+
+msgid "Everything filed"
+msgstr "Alles einsortiert"
+
+msgid "Entries without a target appear here until you file them."
+msgstr "Einträge ohne Ziel erscheinen hier, bis du sie einsortierst."
+
+msgid "to file"
+msgstr "zum Einsortieren"
+
+msgid "Entries without a target. Filing gives them a project, or they go to you."
+msgstr "Einträge ohne Ziel. Mit Einsortieren bekommen sie ein Projekt, oder sie gehen an dich."
+
+msgid "Tap an entry to read and file it."
+msgstr "Tippe auf einen Eintrag, um ihn zu lesen und einzusortieren."
+
+msgid "Loading ideas"
+msgstr "Ideen werden geladen"
+
+msgid "Ideas not loaded"
+msgstr "Ideen nicht geladen"
+
+msgid "No ideas"
+msgstr "Keine Ideen"
+
+msgid "Ideas that sessions note down for you appear here. They are not waiting for you."
+msgstr "Ideen, die Sitzungen für dich festhalten, erscheinen hier. Sie warten nicht auf dich."
+
+msgid "Capture an idea"
+msgstr "Idee erfassen"
+
+msgid "idea"
+msgid_plural "ideas"
+msgstr[0] "Idee"
+msgstr[1] "Ideen"
+
+msgid "Ideas that sessions note down for you. They are not waiting for you."
+msgstr "Ideen, die Sitzungen für dich festhalten. Sie warten nicht auf dich."
+
+msgid "Newest first."
+msgstr "Neueste zuerst."
+
+msgid "Search by title or ID, also in done and dropped entries. The ID works with or without the hyphen."
+msgstr "Suche nach Titel oder ID, auch in erledigten und verworfenen Einträgen. Die ID gilt mit oder ohne Strich."
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "No entry with “{q}” in the title or ID. Check the ID or sync in More."
+msgstr "Kein Eintrag mit „{q}“ in Titel oder ID. Prüfe die ID oder gleiche in Mehr ab."
+
+msgid "1 result"
+msgid_plural "{n} results"
+msgstr[0] "1 Treffer"
+msgstr[1] "{n} Treffer"
+
+msgid "The first {n} are shown here; narrow your search."
+msgstr "Die ersten {n} stehen hier; verfeinere die Eingabe."
+
+msgid "{hits} for “{q}”. Search understands an ID with and without the hyphen."
+msgstr "{hits} für „{q}“. Die Suche versteht eine ID mit und ohne Strich."
