@@ -357,3 +357,386 @@ msgstr "Das Datum muss nach heute liegen"
 
 msgid "A session is working on the entry; postpone it afterwards"
 msgstr "Eine Sitzung bearbeitet den Eintrag gerade; stelle ihn danach zurück"
+
+msgid "at {time}"
+msgstr "um {time}"
+
+msgid "on {date}"
+msgstr "am {date}"
+
+msgid "just now"
+msgstr "gerade eben"
+
+msgid "{n} min ago"
+msgstr "vor {n} min"
+
+msgid "{n} h ago"
+msgstr "vor {n} Std."
+
+msgid "{n} mo ago"
+msgstr "vor {n} Mon."
+
+msgid "queued for {host}"
+msgstr "eingereiht für {host}"
+
+msgid "queued for claude-afk"
+msgstr "eingereiht für claude-afk"
+
+msgid "condition met, waiting for the next session"
+msgstr "Bedingung erfüllt, wartet auf die nächste Sitzung"
+
+msgid "waiting for your answer on {id}"
+msgstr "wartet auf deine Antwort zu {id}"
+
+msgid "waiting for your approval on {id}"
+msgstr "wartet auf deine Freigabe zu {id}"
+
+msgid "waiting for your verdict on {id}"
+msgstr "wartet auf dein Urteil zu {id}"
+
+msgid "claude-afk is blocked, waiting for you"
+msgstr "claude-afk ist blockiert, wartet auf dich"
+
+msgid "finished and checked, waiting for the merge"
+msgstr "fertig und geprüft, wartet auf Merge"
+
+msgid "checked, waiting for your review"
+msgstr "geprüft, wartet auf deine Durchsicht"
+
+msgid "approved with defects, waiting for your review"
+msgstr "freigegeben mit Mängeln, wartet auf deine Durchsicht"
+
+msgid "rejected by the reviewer, waiting for you"
+msgstr "vom Wächter abgelehnt, wartet auf dich"
+
+msgid "assessed, waiting for your yes"
+msgstr "bewertet, wartet auf dein Ja"
+
+msgid "worked on, waiting for your review"
+msgstr "bearbeitet, wartet auf deine Durchsicht"
+
+msgid "applied on {branch}, waiting for your review"
+msgstr "auf {branch} übernommen, wartet auf deine Durchsicht"
+
+msgid "Run on {host} aborted, waiting for a new run"
+msgstr "Lauf auf {host} abgebrochen, wartet auf einen neuen Lauf"
+
+msgid "Run aborted, waiting for a new run"
+msgstr "Lauf abgebrochen, wartet auf einen neuen Lauf"
+
+msgid "Question"
+msgstr "Frage"
+
+msgid "Approval"
+msgstr "Freigabe"
+
+msgid "Acceptance test"
+msgstr "Abnahme"
+
+msgid "Bug"
+msgstr "Bug"
+
+msgid "Task"
+msgstr "Auftrag"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Message"
+msgstr "Nachricht"
+
+msgid "Idea"
+msgstr "Idee"
+
+msgid "Note"
+msgstr "Notiz"
+
+msgid "Entry"
+msgstr "Eintrag"
+
+msgid "passed"
+msgstr "bestanden"
+
+msgid "failed"
+msgstr "nicht bestanden"
+
+msgid "cannot run"
+msgstr "nicht ausführbar"
+
+msgid "skipped on purpose"
+msgstr "absichtlich ausgelassen"
+
+msgid "Waiting for you"
+msgstr "Wartet auf dich"
+
+msgid "Waiting for something else"
+msgstr "Wartet auf anderes"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Urgent"
+msgstr "Dringend"
+
+msgid "High"
+msgstr "Hoch"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Low"
+msgstr "Niedrig"
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Grouped by project"
+msgstr "Nach Projekt gruppiert"
+
+msgid "Priority"
+msgstr "Priorität"
+
+msgid "Grouped by priority"
+msgstr "Nach Priorität gruppiert"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Grouped by kind"
+msgstr "Nach Art gruppiert"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Grouped by status"
+msgstr "Nach Status gruppiert"
+
+msgid "Age, newest first"
+msgstr "Alter, neue zuerst"
+
+msgid "By age, newest first"
+msgstr "Nach Alter, neue zuerst"
+
+msgid "Age, oldest first"
+msgstr "Alter, alte zuerst"
+
+msgid "By age, oldest first"
+msgstr "Nach Alter, alte zuerst"
+
+msgid "on"
+msgstr "auf"
+
+msgid "to {name}"
+msgstr "an {name}"
+
+msgid "you"
+msgstr "dich"
+
+msgid "Reply “{choice}”"
+msgstr "Antwort „{choice}“"
+
+msgid "Reply"
+msgstr "Antwort"
+
+msgid "Reply {verdict}"
+msgstr "Antwort {verdict}"
+
+msgid "Filing to you"
+msgstr "Einsortieren an dich"
+
+msgid "Filing to {name}"
+msgstr "Einsortieren an {name}"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Change priority"
+msgstr "Priorität ändern"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Readdress"
+msgstr "Neu adressieren"
+
+msgid "Addendum"
+msgstr "Nachtrag"
+
+msgid "New entry"
+msgstr "Neuer Eintrag"
+
+msgid "Already answered"
+msgstr "Schon beantwortet"
+
+msgid "already answered"
+msgstr "schon beantwortet"
+
+msgid "Already filed"
+msgstr "Schon einsortiert"
+
+msgid "already filed"
+msgstr "schon einsortiert"
+
+msgid "Already done"
+msgstr "Schon erledigt"
+
+msgid "already done"
+msgstr "schon erledigt"
+
+msgid "{what}: sending …"
+msgstr "{what}: wird gesendet …"
+
+msgid "sent {time}"
+msgstr "gesendet {time}"
+
+msgid "not sent: GitHub rejects the token"
+msgstr "nicht gesendet: GitHub lehnt das Token ab"
+
+msgid "Not sent: GitHub rejects the token"
+msgstr "Nicht gesendet: GitHub lehnt das Token ab"
+
+msgid "not sent: the token lacks write permission"
+msgstr "nicht gesendet: dem Token fehlt das Recht zum Schreiben"
+
+msgid "Not sent: the token lacks write permission"
+msgstr "Nicht gesendet: dem Token fehlt das Recht zum Schreiben"
+
+msgid "not sent: GitHub does not accept the submission"
+msgstr "nicht gesendet: GitHub nimmt die Sendung nicht an"
+
+msgid "Not sent: GitHub does not accept the submission"
+msgstr "Nicht gesendet: GitHub nimmt die Sendung nicht an"
+
+msgid "already handled"
+msgstr "schon bearbeitet"
+
+msgid "not sent: {reason}"
+msgstr "nicht gesendet: {reason}"
+
+msgid "Not sent: {reason}"
+msgstr "Nicht gesendet: {reason}"
+
+msgid "not sent yet, next attempt at {time}"
+msgstr "noch nicht gesendet, nächster Versuch um {time}"
+
+msgid "not sent yet, waiting for the network"
+msgstr "noch nicht gesendet, wartet auf Netz"
+
+msgid "not sent yet"
+msgstr "noch nicht gesendet"
+
+msgid "Sending …"
+msgstr "Wird gesendet …"
+
+msgid "Waiting for the network, goes out once you are online"
+msgstr "Wartet auf Netz, geht raus, sobald du online bist"
+
+msgid "Goes out in a moment"
+msgstr "Geht gleich raus"
+
+msgid "Waiting for a new attempt"
+msgstr "Wartet auf einen neuen Versuch"
+
+msgid "Sent at {time}"
+msgstr "Gesendet um {time}"
+
+msgid "Next attempt"
+msgstr "Nächster Versuch"
+
+msgid "Enter a new token, then it goes out. Your input stays on this device."
+msgstr "Trage ein neues Token ein, dann geht sie raus. Deine Eingabe bleibt auf diesem Gerät."
+
+msgid "Enter a token with the Contents permission set to read and write. Your input stays on this device."
+msgstr "Trage ein Token mit dem Recht Contents mit Lesen und Schreiben ein. Deine Eingabe bleibt auf diesem Gerät."
+
+msgid "GitHub did not accept the submission."
+msgstr "GitHub hat die Sendung nicht angenommen."
+
+msgid "{reason} Your input stays on this device."
+msgstr "{reason} Deine Eingabe bleibt auf diesem Gerät."
+
+msgid "Another device was faster. Your input was not sent."
+msgstr "Ein anderes Gerät war schneller. Deine Eingabe wurde nicht gesendet."
+
+msgid "The app syncs once more."
+msgstr "Die App gleicht noch einmal ab."
+
+msgid "1 hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "vor 1 Stunde"
+msgstr[1] "vor {n} Stunden"
+
+msgid "1 day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "vor 1 Tag"
+msgstr[1] "vor {n} Tagen"
+
+msgid "1 week ago"
+msgid_plural "{n} weeks ago"
+msgstr[0] "vor 1 Woche"
+msgstr[1] "vor {n} Wochen"
+
+msgid "1 step"
+msgid_plural "{n} steps"
+msgstr[0] "1 Schritt"
+msgstr[1] "{n} Schritte"
+
+msgid "1 entry"
+msgid_plural "{n} entries"
+msgstr[0] "1 Eintrag"
+msgstr[1] "{n} Einträge"
+
+msgid "1 acceptance test"
+msgid_plural "{n} acceptance tests"
+msgstr[0] "1 Abnahme"
+msgstr[1] "{n} Abnahmen"
+
+msgid "1 idea"
+msgid_plural "{n} ideas"
+msgstr[0] "1 Idee"
+msgstr[1] "{n} Ideen"
+
+msgid "1 submission sent at {time}"
+msgid_plural "{n} submissions sent at {time}"
+msgstr[0] "Gesendet um {time}"
+msgstr[1] "{n} Sendungen gesendet um {time}"
+
+msgid "One submission not sent yet"
+msgid_plural "{n} submissions not sent yet"
+msgstr[0] "Eine Sendung noch nicht gesendet"
+msgstr[1] "{n} Sendungen noch nicht gesendet"
+
+msgid "One is being sent …"
+msgid_plural "{n} are being sent …"
+msgstr[0] "Eine wird gerade gesendet …"
+msgstr[1] "{n} werden gerade gesendet …"
+
+msgid "One goes out in a moment."
+msgid_plural "{n} go out in a moment."
+msgstr[0] "Eine geht gleich raus."
+msgstr[1] "{n} gehen gleich raus."
+
+msgid "One is waiting for the network and goes out once you are online."
+msgid_plural "{n} are waiting for the network and go out once you are online."
+msgstr[0] "Eine wartet auf Netz und geht raus, sobald du online bist."
+msgstr[1] "{n} warten auf Netz und gehen raus, sobald du online bist."
+
+msgid "One is waiting for a new attempt."
+msgid_plural "{n} are waiting for a new attempt."
+msgstr[0] "Eine wartet auf einen neuen Versuch."
+msgstr[1] "{n} warten auf einen neuen Versuch."
+
+msgid "One is stuck and needs you."
+msgid_plural "{n} are stuck and need you."
+msgstr[0] "Eine hängt und braucht dich."
+msgstr[1] "{n} hängen und brauchen dich."
+
+msgid "One was sent at {time}."
+msgid_plural "{n} were sent at {time}."
+msgstr[0] "Eine ist um {time} gesendet."
+msgstr[1] "{n} sind um {time} gesendet."
+
+msgid "Draft: {done} of {n} step judged, not sent yet"
+msgid_plural "Draft: {done} of {n} steps judged, not sent yet"
+msgstr[0] "Entwurf: {done} von {n} Schritt beurteilt, noch nicht gesendet"
+msgstr[1] "Entwurf: {done} von {n} Schritten beurteilt, noch nicht gesendet"
