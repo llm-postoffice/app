@@ -22,24 +22,25 @@ import { liesEntwurf, schluessel, speichereEntwurf } from './entwuerfe.js';
 import { naechsterOffen } from './abnahme.js';
 import { anhaengeAbschnitt } from './anhaengeansicht.js';
 import { anhangWahl } from './anhangwahl.js';
+import { t } from './i18n.js';
 
 /** Die ID im Wortlaut der Ansicht: „Abnahme k7m-2qa“. */
 export const eintragsZeile = (art, id) => el('p', { class: 'eintragszeile' }, `${art} `, idSpan(idMitStrich(id)));
 
 /** Der Eintrag liegt auch nach dem Abgleich nicht vor: sagt warum und führt zurück (ein Tipp auf eine Mitteilung endet hier, wenn der Eintrag fehlt). */
 const fehltEintrag = (welt, id, z) => platz({
-  bild: 'blau', symbol: 'search_off-f', titel: 'Eintrag nicht gefunden',
+  bild: 'blau', symbol: 'search_off-f', titel: t('Entry not found'),
   saetze: z.fehler || z.ohneNetz
-    ? [`Der Eintrag ${idMitStrich(id)} liegt noch nicht auf diesem Gerät. Der letzte Abgleich ist gescheitert.`, 'Gleiche in Mehr ab, sobald du Netz hast.']
-    : [`Auch nach dem Abgleich liegt kein Eintrag ${idMitStrich(id)} auf diesem Gerät.`, 'Er wurde vielleicht verschoben oder gelöscht.'],
-  knoepfe: [linkKnopf('Zu Wartet', '#wartet', { klasse: 'gefuellt', symbol: 'inbox' }), linkKnopf('Suchen', '#suche', { symbol: 'search' })],
+    ? [t('Entry {id} is not on this device yet. The last sync failed.', { id: idMitStrich(id) }), t('Sync under More once you are online.')]
+    : [t('Even after the sync there is no entry {id} on this device.', { id: idMitStrich(id) }), t('It may have been moved or deleted.')],
+  knoepfe: [linkKnopf(t('Go to Waiting'), '#wartet', { klasse: 'gefuellt', symbol: 'inbox' }), linkKnopf(t('Search'), '#suche', { symbol: 'search' })],
 });
 
 /** Ein Link auf einen Eintrag, den dieses Gerät noch nicht kennt, während der erste Abgleich dieser Sitzung läuft. */
 const ladeEintrag = () => platz({
-  bild: 'blau', titel: 'Eintrag wird geladen',
-  saetze: ['Die App gleicht gerade ab und sucht den Eintrag.'],
-  fortschritt: { max: null, wert: 0, text: 'Abgleich läuft …', beschriftung: 'Eintrag wird geladen' },
+  bild: 'blau', titel: t('Loading entry'),
+  saetze: [t('The app is syncing and looking for the entry.')],
+  fortschritt: { max: null, wert: 0, text: t('Syncing …'), beschriftung: t('Loading entry') },
 });
 
 /** Text eines Eintrags oder Nachtrags als Markdown ohne HTML; von außen kommender Text steht als Zitat (USI-1). */
@@ -48,7 +49,7 @@ export function textBlock(text, extern = false) {
   const inhalt = markdown(sichtbar(text, false));
   if (!extern) return el('div', { class: 'text-block' }, inhalt);
   return el('div', { class: 'text-block' },
-    el('p', { class: 'fremd-hinweis' }, 'Dieser Text stammt von außen und steht als Zitat. Links darin öffnest du auf eigene Verantwortung.'),
+    el('p', { class: 'fremd-hinweis' }, t('This text comes from outside and is shown as a quote. Open links in it at your own risk.')),
     el('blockquote', { class: 'zitat' }, inhalt));
 }
 
@@ -61,22 +62,22 @@ export function planAbschnitt(e, extern = false) {
   if (!text.trim()) return [];
   const zeilen = text.replace(/\n+$/, '').split('\n').length;
   const inhalt = textBlock(text, extern);
-  if (zeilen <= PLAN_LANG) return [el('h2', {}, 'Plandokument'), inhalt];
-  return [el('h2', {}, 'Plandokument'), el('details', { class: 'plandokument' }, el('summary', {}, `${zeilen} Zeilen anzeigen`), inhalt)];
+  if (zeilen <= PLAN_LANG) return [el('h2', {}, t('Plan document')), inhalt];
+  return [el('h2', {}, t('Plan document')), el('details', { class: 'plandokument' }, el('summary', {}, t('Show {n} lines', { n: zeilen })), inhalt)];
 }
 
 function moeglichkeitenListe(e) {
   const liste = moeglichkeiten(e);
   if (!liste.length) return [];
-  return [el('h2', {}, 'Möglichkeiten'), el('ul', { class: 'moeglichkeiten' }, liste.map((m) => el('li', {},
+  return [el('h2', {}, t('Options')), el('ul', { class: 'moeglichkeiten' }, liste.map((m) => el('li', {},
     el('span', { class: 'buchstabe' }, m.schluessel),
-    el('span', { class: 'was' }, m.text, m.empfehlung ? el('span', { class: 'chip-rat' }, ico('check_circle-f'), 'Empfehlung') : null))))];
+    el('span', { class: 'was' }, m.text, m.empfehlung ? el('span', { class: 'chip-rat' }, ico('check_circle-f'), t('Recommendation')) : null))))];
 }
 
 function fadenListe(welt, e) {
   const posten = fadenVon(welt, e);
   if (!posten.length) return [];
-  return [el('h2', {}, 'Faden'), el('ul', { class: 'faden' }, posten.map((p) => {
+  return [el('h2', {}, t('Thread')), el('ul', { class: 'faden' }, posten.map((p) => {
     const kopf = el('span', { class: 'kopf-zeile' }, `${zeitpunkt(p.zeit, welt.jetzt)} · ${p.kopf}`);
     if (p.ziel) return el('li', {}, el('a', { class: 'folge', href: `#eintrag/${p.ziel}` }, kopf, el('span', {}, sichtbar(p.text, true))));
     return el('li', {}, kopf, ...p.zeilen.map((z) => el('p', { class: 'satz' }, sichtbar(z, true))), textBlock(p.text, p.extern),
@@ -90,33 +91,35 @@ function sendungBand(welt, e, k, z) {
   if (!s) return null;
   if (sendungWartet(welt, s, z.ohneNetz)) {
     const w = sendungZustand(s, { ohneNetz: z.ohneNetz });
-    const satz = s.art === 'anlegen' ? 'Der Eintrag liegt auf diesem Gerät und geht raus, sobald du online bist.' : `${sendungText(s)} geht raus, sobald du online bist.`;
-    return band({ ton: 'warn', symbol: w.symbol, titel: 'Noch nicht gesendet', satz: s.warteArt === 'netz' || z.ohneNetz ? satz : [[...(w.satz ? [`${w.satz} `] : []), ...(w.bis ? ['Nächster Versuch ', fristKnoten(w.bis, welt.jetzt), '.'] : ['Ein neuer Versuch folgt.'])]],
+    const satz = s.art === 'anlegen' ? t('The entry is on this device and goes out once you are online.') : t('{what} goes out once you are online.', { what: sendungText(s) });
+    const [vorFrist, nachFrist] = t('Next attempt {when}.').split('{when}');
+    return band({ ton: 'warn', symbol: w.symbol, titel: t('Not sent yet'), satz: s.warteArt === 'netz' || z.ohneNetz ? satz : [[...(w.satz ? [`${w.satz} `] : []), ...(w.bis ? [vorFrist, fristKnoten(w.bis, welt.jetzt), nachFrist] : [t('A new attempt will follow.')])]],
       knoepfe: [verwerfenKnopf(s, k, { ziel: s.art === 'anlegen' ? '#wartet' : null })] });
   }
   if (!sendungHaengt(s)) return null;
   const verwerfen = verwerfenKnopf(s, k, { ziel: s.art === 'anlegen' ? '#wartet' : null });
   if (s.zustand === 'token') {
-    return band({ ton: 'warn', symbol: 'key-f', titel: 'Token abgelaufen oder widerrufen', satz: 'GitHub lehnt das Token ab. Deine Eingabe bleibt auf diesem Gerät in der Schlange und geht mit einem neuen Token raus.', knoepfe: [linkKnopf('Neues Token eintragen', '#anmelden')] });
+    return band({ ton: 'warn', symbol: 'key-f', titel: t('Token expired or revoked'), satz: t('GitHub rejects the token. Your input stays in the queue on this device and goes out with a new token.'), knoepfe: [linkKnopf(t('Enter a new token'), '#anmelden')] });
   }
   if (s.zustand === 'verboten') {
-    return band({ ton: 'warn', symbol: 'key-f', titel: 'Token darf nicht schreiben', satz: 'GitHub erlaubt diesem Token nur das Lesen. Trage ein Token mit dem Recht Contents mit Lesen und Schreiben ein. Deine Eingabe bleibt in der Schlange.', knoepfe: [linkKnopf('Neues Token eintragen', '#anmelden'), verwerfen] });
+    return band({ ton: 'warn', symbol: 'key-f', titel: t('Token may not write'), satz: t('GitHub only lets this token read. Enter a token with the Contents permission set to read and write. Your input stays in the queue.'), knoepfe: [linkKnopf(t('Enter a new token'), '#anmelden'), verwerfen] });
   }
   if (s.zustand === 'fehler') {
-    return band({ ton: 'fehler', symbol: 'error-f', titel: 'Nicht gesendet', satz: `${s.grund ?? 'GitHub hat die Sendung nicht angenommen.'} Deine Eingabe bleibt auf diesem Gerät.`,
-      knoepfe: [knopf('Erneut senden', { gesperrt: !kannSenden(k), an: async () => { await k.schreiben.erneut(s.id); k.neuZeichnen(); } }), verwerfen] });
+    return band({ ton: 'fehler', symbol: 'error-f', titel: t('Not sent'), satz: t('{reason} Your input stays on this device.', { reason: s.grund ?? t('GitHub did not accept the submission.') }),
+      knoepfe: [knopf(t('Send again'), { gesperrt: !kannSenden(k), an: async () => { await k.schreiben.erneut(s.id); k.neuZeichnen(); } }), verwerfen] });
   }
-  const text = s.art === 'einsortieren' ? `Trotzdem an ${s.ziel === 'user' ? 'dich' : s.ziel} senden` : 'Als Nachtrag senden';
+  const anZiel = () => (s.ziel === 'user' ? t('Send to you anyway') : t('Send to {target} anyway', { target: s.ziel }));
+  const text = s.art === 'einsortieren' ? anZiel() : t('Send as addendum');
   return band({
-    ton: 'warn', symbol: 'warning-f', titel: s.titel ?? 'Schon bearbeitet', satz: s.grund ?? 'Ein anderes Gerät war schneller. Deine Eingabe wurde nicht gesendet.',
+    ton: 'warn', symbol: 'warning-f', titel: s.titel ?? t('Already handled'), satz: s.grund ?? t('Another device was faster. Your input was not sent.'),
     knoepfe: [maySendAnyway(s) ? knopf(text, { gesperrt: !kannSenden(k), an: async () => { await k.schreiben.senden(s.id); k.neuZeichnen(); } }) : null, verwerfen].filter(Boolean),
   });
 }
 
 const HANDLUNG = {
-  antworten: (id) => linkKnopf('Antworten', `#eintrag/${id}/antworten`, { klasse: 'gefuellt' }),
-  einsortieren: (id) => linkKnopf('Einsortieren', `#eintrag/${id}/einsortieren`, { klasse: 'gefuellt' }),
-  bearbeiten: (id) => linkKnopf('Bearbeiten', `#eintrag/${id}/bearbeiten`, { klasse: 'text' }),
+  antworten: (id) => linkKnopf(t('Answer'), `#eintrag/${id}/antworten`, { klasse: 'gefuellt' }),
+  einsortieren: (id) => linkKnopf(t('File'), `#eintrag/${id}/einsortieren`, { klasse: 'gefuellt' }),
+  bearbeiten: (id) => linkKnopf(t('Edit'), `#eintrag/${id}/bearbeiten`, { klasse: 'text' }),
 };
 
 /** Ein Knopf je Handlung der Art; Senden gesperrt, solange es keine Schreibschicht gibt. Erledigt geht über `erledigen` (absenden.js). */
@@ -127,7 +130,7 @@ function aktionsLeiste(welt, eintrag, k, extra = [], erledigen = null) {
   for (const h of liste) {
     let b;
     if (h === 'antworten' || h === 'einsortieren' || h === 'bearbeiten') b = HANDLUNG[h](id);
-    else if (h === 'erledigt') b = knopf('Erledigt', { klasse: 'tonal', gesperrt: !kannSenden(k), an: (ev) => erledigen?.los(false, ev.currentTarget) });
+    else if (h === 'erledigt') b = knopf(t('Done'), { klasse: 'tonal', gesperrt: !kannSenden(k), an: (ev) => erledigen?.los(false, ev.currentTarget) });
     else if (h === 'abnahme') { b = extra[0]; }
     if (b) { b.dataset.handlung = h; knoepfe.push(b); }
   }
@@ -142,14 +145,14 @@ function abnahmeInhalt(welt, e, k) {
   const entw = welt.entwuerfe.get(`urteil/${e.id}`)?.schritte ?? {};
   const nachste = naechsterOffen(a.offen, entw, 0);
   const erste = a.offen[0];
-  const gesamt = el('p', { class: 'neben' }, a.offen.some((s) => !entw[s.n]) ? 'Gesamt wird FAIL, solange ein Schritt ohne Urteil bleibt.' : 'Alle Schritte haben ein Urteil. Sieh dir das Ergebnis an, ehe du sendest.');
+  const gesamt = el('p', { class: 'neben' }, a.offen.some((s) => !entw[s.n]) ? t('The overall result is FAIL while a step has no verdict.') : t('Every step has a verdict. Look at the result before you send it.'));
   return { a, entw, nachste, erste, gesamt };
 }
 
 /** Der Inhalt der Ansicht Eintrag und ihre Aktionsleiste. */
 export function eintragAnsicht(welt, z, k, o) {
   const e = welt.eintraege.get(o.id);
-  const platzhalter = ohneStand(welt, z, k, { geladen: 'Eintrag wird geladen', nichtGeladen: 'Eintrag nicht geladen' });
+  const platzhalter = ohneStand(welt, z, k, { geladen: t('Loading entry'), nichtGeladen: t('Entry not loaded') });
   if (platzhalter) return { inhalt: platzhalter };
   if (!e) return { inhalt: [z.fertig === false ? ladeEintrag() : fehltEintrag(welt, o.id, z)] };
   const st = welt.buch.zustand(e);
@@ -157,27 +160,28 @@ export function eintragAnsicht(welt, z, k, o) {
   const m = karteVon(welt, eintrag, { ohneNetz: z.ohneNetz });
   const kind = e.head.get('Kind');
   const extern = vertrauen(e.head) === 'external';
-  const teile = [fehlerBand(welt, z, k), kopfkarte(m, { rangText: `Priorität ${PRIO_WORTE.find((p) => p.wert === stufeVon(st)).text}` })];
+  const teile = [fehlerBand(welt, z, k), kopfkarte(m, { rangText: t('Priority {rank}', { rank: PRIO_WORTE.find((p) => p.wert === stufeVon(st)).text }) })];
   teile.push(sendungBand(welt, e, k, z));
   const erledigen = handlungenVon(welt, eintrag).includes('erledigt') ? absender(() => k.schreiben.erledigen(e.id), () => k.ersetze('#wartet')) : null;
   if (erledigen) teile.push(erledigen.platz);
   const wartetFrage = kind === 'question' && handlungenVon(welt, eintrag).includes('antworten');
   const annahme = wartetFrage ? annahmeVon(e) : null;
-  if (annahme) teile.push(el('p', {}, `Ohne deine Antwort arbeitet die Sitzung mit Annahme ${annahme} weiter.`));
-  if (ortVon(welt, e.id) === 'eingang') teile.push(el('p', {}, 'Der Eintrag hat kein Ziel. Er bleibt im Eingang, bis du ihn einsortierst.'));
+  if (annahme) teile.push(el('p', {}, t('Without your answer the session continues with assumption {assumption}.', { assumption: annahme })));
+  if (ortVon(welt, e.id) === 'eingang') teile.push(el('p', {}, t('The entry has no target. It stays in the inbox until you file it.')));
   if (kind === 'approval' && st.status === 'open') {
-    teile.push(band({ ton: 'info', symbol: 'lock-f', titel: 'Freigeben gibt es noch nicht', satz: 'Freigeben und Ablehnen gehen in der App noch nicht. Gib am Rechner frei.' }));
+    teile.push(band({ ton: 'info', symbol: 'lock-f', titel: t('Approving is not available yet'), satz: t('The app cannot approve or reject yet. Approve on the computer.') }));
   }
   teile.push(textBlock(e.head.body, extern));
   let extra = [];
   if (kind === 'test') {
-    const t = abnahmeInhalt(welt, e, k);
-    const weiter = t.nachste
-      ? linkKnopf(`${Object.keys(t.entw).length ? 'Weiter mit' : 'Beginnen mit'} Schritt ${t.nachste.n}`, `#eintrag/${e.id}/schritt/${t.nachste.n}`, { klasse: 'gefuellt' })
-      : linkKnopf('Ergebnis ansehen', `#eintrag/${e.id}/ergebnis`, { klasse: 'gefuellt' });
+    const a = abnahmeInhalt(welt, e, k);
+    const begonnen = Object.keys(a.entw).length;
+    const weiter = a.nachste
+      ? linkKnopf(begonnen ? t('Continue with step {n}', { n: a.nachste.n }) : t('Start with step {n}', { n: a.nachste.n }), `#eintrag/${e.id}/schritt/${a.nachste.n}`, { klasse: 'gefuellt' })
+      : linkKnopf(t('View result'), `#eintrag/${e.id}/ergebnis`, { klasse: 'gefuellt' });
     extra = [weiter];
-    teile.push(el('h2', {}, 'Schritte'), el('ul', { class: 'schritte' }, abnahmeSchritte(e).schritte.map((s) => schrittZeile(welt, e, s, t.entw))), t.gesamt);
-    if (t.a.runde > 1) teile.push(el('p', { class: 'neben' }, `Runde ${t.a.runde}: ${offenSatz(e)}. Schritte mit PASS oder SKIP aus früheren Runden zählen nicht mehr.`));
+    teile.push(el('h2', {}, t('Steps')), el('ul', { class: 'schritte' }, abnahmeSchritte(e).schritte.map((s) => schrittZeile(welt, e, s, a.entw))), a.gesamt);
+    if (a.a.runde > 1) teile.push(el('p', { class: 'neben' }, t('Round {round}: {open}. Steps with PASS or SKIP from earlier rounds no longer count.', { round: a.a.runde, open: offenSatz(e) })));
   } else {
     teile.push(...moeglichkeitenListe(e));
   }
@@ -185,7 +189,7 @@ export function eintragAnsicht(welt, z, k, o) {
   teile.push(...planAbschnitt(e, extern));
   teile.push(...anhaengeAbschnitt(welt, e, k));
   const quelle = e.head.get('Source');
-  if (quelle) teile.push(el('h2', {}, 'Quelle'), el('p', { class: 'quelle' }, el('code', {}, sichtbar(quelle, true))));
+  if (quelle) teile.push(el('h2', {}, t('Source')), el('p', { class: 'quelle' }, el('code', {}, sichtbar(quelle, true))));
   return { inhalt: teile, aktion: aktionsLeiste(welt, eintrag, k, extra, erledigen), titel: m.art.wort };
 }
 
@@ -198,7 +202,7 @@ function schrittZeile(welt, e, s, entw) {
   return el('li', {}, el('a', { class: 'schritt', href: `#eintrag/${e.id}/schritt/${s.n}` },
     el('span', { class: 'nr' }, String(s.n)), el('span', { class: 'was' }, sichtbar(s.title, true)),
     u ? el('span', { class: `urteil ${u.rolle}` }, ico(u.symbol), urteil)
-      : el('span', { class: 'urteil offen s-neutral' }, ico('schedule'), 'offen')));
+      : el('span', { class: 'urteil offen s-neutral' }, ico('schedule'), t('open'))));
 }
 
 // ---- Blätter
@@ -213,7 +217,7 @@ async function textFeld(k, entwurf, name, beschriftung, bei) {
 /** Blatt Deine Antwort: die Möglichkeiten als Auswahl, darunter ein freier Text; Senden schickt die gewählte Möglichkeit und den Text. Gesperrt ohne Schreibschicht. */
 export async function antwortBlatt(welt, k, o, schliessen) {
   const e = welt.eintraege.get(o.id);
-  if (!e) return { koerper: [el('p', {}, 'Der Eintrag liegt nicht auf diesem Gerät.')], knoepfe: [knopf('Schließen', { klasse: 'text', an: schliessen })] };
+  if (!e) return { koerper: [el('p', {}, t('The entry is not on this device.'))], knoepfe: [knopf(t('Close'), { klasse: 'text', an: schliessen })] };
   const gesperrt = !kannSenden(k);
   const liste = moeglichkeiten(e);
   const key = schluessel.antwort(e.id);
@@ -223,7 +227,7 @@ export async function antwortBlatt(welt, k, o, schliessen) {
   let wahl = liste.some((m) => m.schluessel === entwurf?.wahl) ? entwurf.wahl : null;
   let text = null;
   const wert = () => ({ text: text.t.value, ...(wahl ? { wahl } : {}) });
-  const fehlt = el('p', { class: 'neben satz', hidden: gesperrt }, liste.length ? 'Wähle eine Möglichkeit oder schreibe eine eigene Antwort.' : 'Schreibe eine Antwort.');
+  const fehlt = el('p', { class: 'neben satz', hidden: gesperrt }, liste.length ? t('Choose an option or write your own answer.') : t('Write an answer.'));
   let senden = null;
   const merken = () => {
     const leer = !text.t.value.trim() && !wahl;
@@ -241,7 +245,7 @@ export async function antwortBlatt(welt, k, o, schliessen) {
     // (sonst die erste) Zeile, Pfeile wählen die nächste, Leertaste und Eingabe wählen die Zeile im Fokus.
     const zeilen = liste.map((m) => el('div', { class: 'wahl', role: 'radio', 'data-wahl': m.schluessel, 'aria-checked': 'false', 'aria-disabled': gesperrt ? 'true' : false, tabindex: '-1' },
       el('span', { class: 'buchstabe' }, m.schluessel),
-      el('span', { class: 'was' }, m.text, m.empfehlung ? el('span', { class: 'chip-rat' }, ico('check_circle-f'), 'Empfehlung') : null),
+      el('span', { class: 'was' }, m.text, m.empfehlung ? el('span', { class: 'chip-rat' }, ico('check_circle-f'), t('Recommendation')) : null),
       ico('check_circle-f', 'an')));
     const zeigeWahl = () => {
       const eine = zeilen.some((z) => z.getAttribute('data-wahl') === wahl) ? wahl : zeilen[0].getAttribute('data-wahl');
@@ -266,31 +270,31 @@ export async function antwortBlatt(welt, k, o, schliessen) {
         ev.preventDefault();
       });
     });
-    const gruppe = el('div', { class: 'antworten', role: 'radiogroup', 'aria-label': 'Möglichkeiten' }, zeilen);
+    const gruppe = el('div', { class: 'antworten', role: 'radiogroup', 'aria-label': t('Options') }, zeilen);
     zeigeWahl();
     koerper.push(gruppe);
   }
-  text = await textFeld(k, entwurf, 'antwort', liste.length ? 'Eigene Antwort' : 'Deine Antwort', merken);
+  text = await textFeld(k, entwurf, 'antwort', liste.length ? t('Own answer') : t('Your answer'), merken);
   koerper.push(text.feld, anhang.platz, fehlt, ablehnung);
-  senden = knopf('Senden', { klasse: 'gefuellt', gesperrt: gesperrt || (!wahl && !text.t.value.trim()), an: async (ev) => {
+  senden = knopf(t('Send'), { klasse: 'gefuellt', gesperrt: gesperrt || (!wahl && !text.t.value.trim()), an: async (ev) => {
     if (!wahl && !text.t.value.trim()) return;
     await los(false, ev.currentTarget);
   } });
   fehlt.className = senden.disabled ? 'neben satz' : 'neben satz still';
-  return { koerper, knoepfe: [knopf('Abbrechen', { klasse: 'text', an: schliessen }), senden] };
+  return { koerper, knoepfe: [knopf(t('Cancel'), { klasse: 'text', an: schliessen }), senden] };
 }
 
 /** Blatt Einsortieren: Ziel (An dich oder ein Projekt) und ein freiwilliger Satz; Senden wartet auf ein Ziel. */
 export async function einsortierenBlatt(welt, k, o, schliessen) {
   const e = welt.eintraege.get(o.id);
-  if (!e) return { koerper: [el('p', {}, 'Der Eintrag liegt nicht auf diesem Gerät.')], knoepfe: [knopf('Schließen', { klasse: 'text', an: schliessen })] };
+  if (!e) return { koerper: [el('p', {}, t('The entry is not on this device.'))], knoepfe: [knopf(t('Close'), { klasse: 'text', an: schliessen })] };
   const gesperrt = !kannSenden(k);
   const art = karteVon(welt, { e, st: welt.buch.zustand(e) }).art;
   const entwurf = await liesEntwurf(k.db, schluessel.einsortieren(e.id));
   const ziel = auswahl({
-    name: 'ziel', wert: entwurf?.ziel ?? '', platzhalter: 'Ziel wählen',
-    gruppen: [{ titel: 'An dich', optionen: [{ wert: 'user', text: 'An dich' }] },
-      ...(welt.projektNamen.length ? [{ titel: `Projekte (${welt.projektNamen.length})`, optionen: welt.projektNamen.map((p) => ({ wert: p, text: p })) }] : [])],
+    name: 'ziel', wert: entwurf?.ziel ?? '', platzhalter: t('Choose a target'),
+    gruppen: [{ titel: t('For you'), optionen: [{ wert: 'user', text: t('For you') }] },
+      ...(welt.projektNamen.length ? [{ titel: t('Projects ({n})', { n: welt.projektNamen.length }), optionen: welt.projektNamen.map((p) => ({ wert: p, text: p })) }] : [])],
   });
   const satz = el('textarea', { name: 'satz', rows: 1, autocapitalize: 'sentences' });
   satz.value = entwurf?.satz ?? '';
@@ -298,13 +302,13 @@ export async function einsortierenBlatt(welt, k, o, schliessen) {
   const { platz: ablehnung, los } = absender(
     (opt) => k.schreiben.einsortieren(e.id, { ziel: ziel.value, satz: satz.value.trim(), entwurf: { schluessel: schluessel.einsortieren(e.id), wert: { ziel: ziel.value, satz: satz.value } }, ...opt }),
     () => schliessen());
-  const senden = knopf('Senden', { klasse: 'gefuellt', gesperrt: gesperrt || !ziel.value, an: (ev) => (ziel.value ? los(false, ev.currentTarget) : undefined) });
+  const senden = knopf(t('Send'), { klasse: 'gefuellt', gesperrt: gesperrt || !ziel.value, an: (ev) => (ziel.value ? los(false, ev.currentTarget) : undefined) });
   ziel.addEventListener('change', () => { senden.disabled = gesperrt || !ziel.value; sichern(); });
   satz.addEventListener('input', sichern);
   const koerper = [eintragsZeile(art.wort, e.id)];
   if (gesperrt) koerper.push(band({ ton: 'info', symbol: 'info-f', satz: SENDEN_FEHLT }));
-  koerper.push(feld({ beschriftung: 'Wohin gehört der Eintrag?', steuerung: ziel }));
-  if (!welt.projektNamen.length) koerper.push(el('p', { class: 'neben' }, 'Projekte fehlen noch. Gleiche in Mehr ab.'));
-  koerper.push(feld({ beschriftung: 'Satz dazu (freiwillig)', steuerung: satz }), ablehnung);
-  return { koerper, knoepfe: [knopf('Abbrechen', { klasse: 'text', an: schliessen }), senden], klasse: art.klasse };
+  koerper.push(feld({ beschriftung: t('Where does the entry belong?'), steuerung: ziel }));
+  if (!welt.projektNamen.length) koerper.push(el('p', { class: 'neben' }, t('No projects yet. Sync under More.')));
+  koerper.push(feld({ beschriftung: t('A sentence about it (optional)'), steuerung: satz }), ablehnung);
+  return { koerper, knoepfe: [knopf(t('Cancel'), { klasse: 'text', an: schliessen }), senden], klasse: art.klasse };
 }

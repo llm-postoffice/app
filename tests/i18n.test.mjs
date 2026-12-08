@@ -91,3 +91,22 @@ test('English: rejections of the write layer and of the checks', async () => {
   assert.equal(pruefungSatz({ geheimnisse: [hit, hit] }).satz,
     'The app finds two secrets: in the text, line 2 (x); in the text, line 2 (x). It does not send them. Remove them and send again.');
 });
+
+test('English: the entry view and its sheets', async () => {
+  const { installiereFakeDom, suche, textVon } = await import('./hilfen/fakedom.mjs');
+  const { JETZT, dateien } = await import('./hilfen/beispieldaten.mjs');
+  const aufraeumen = installiereFakeDom();
+  try {
+    const { baueWelt } = await import('../js/welt.js');
+    const { antwortBlatt, eintragAnsicht, planAbschnitt } = await import('../js/eintrag.js');
+    const welt = baueWelt({ pfade: dateien(), jetzt: JETZT });
+    const k = { db: null, schreiben: null, jetzt: () => JETZT };
+    const missing = await antwortBlatt(welt, k, { id: 'zzzzzz' }, () => {});
+    assert.deepEqual([...missing.koerper, ...missing.knoepfe].map((n) => textVon(n)), ['The entry is not on this device.', 'Close']);
+    const gone = eintragAnsicht(welt, { fertig: true }, k, { id: 'zzzzzz' }).inhalt.map((n) => textVon(n)).join(' ');
+    assert.match(gone, /Entry not found.*Even after the sync there is no entry .*It may have been moved or deleted\..*Go to Waiting/s);
+    assert.equal(textVon(suche(planAbschnitt({ plan: 'a\n'.repeat(31) }), 'summary')[0]), 'Show 31 lines');
+  } finally {
+    aufraeumen();
+  }
+});

@@ -1048,3 +1048,183 @@ msgid "The app finds a secret: {where}. It does not send it. Remove it and send 
 msgid_plural "The app finds {count} secrets: {where}. It does not send them. Remove them and send again."
 msgstr[0] "Die App findet ein Geheimnis: {where}. Sie sendet es nicht. Entferne es und sende noch einmal."
 msgstr[1] "Die App findet {count} Geheimnisse: {where}. Sie sendet es nicht. Entferne es und sende noch einmal."
+
+msgid "Entry not found"
+msgstr "Eintrag nicht gefunden"
+
+msgid "Entry {id} is not on this device yet. The last sync failed."
+msgstr "Der Eintrag {id} liegt noch nicht auf diesem Gerät. Der letzte Abgleich ist gescheitert."
+
+msgid "Sync under More once you are online."
+msgstr "Gleiche in Mehr ab, sobald du Netz hast."
+
+msgid "Even after the sync there is no entry {id} on this device."
+msgstr "Auch nach dem Abgleich liegt kein Eintrag {id} auf diesem Gerät."
+
+msgid "It may have been moved or deleted."
+msgstr "Er wurde vielleicht verschoben oder gelöscht."
+
+msgid "Go to Waiting"
+msgstr "Zu Wartet"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Loading entry"
+msgstr "Eintrag wird geladen"
+
+msgid "The app is syncing and looking for the entry."
+msgstr "Die App gleicht gerade ab und sucht den Eintrag."
+
+msgid "Syncing …"
+msgstr "Abgleich läuft …"
+
+msgid "This text comes from outside and is shown as a quote. Open links in it at your own risk."
+msgstr "Dieser Text stammt von außen und steht als Zitat. Links darin öffnest du auf eigene Verantwortung."
+
+msgid "Plan document"
+msgstr "Plandokument"
+
+msgid "Show {n} lines"
+msgstr "{n} Zeilen anzeigen"
+
+msgid "Options"
+msgstr "Möglichkeiten"
+
+msgid "Recommendation"
+msgstr "Empfehlung"
+
+msgid "Thread"
+msgstr "Faden"
+
+msgid "The entry is on this device and goes out once you are online."
+msgstr "Der Eintrag liegt auf diesem Gerät und geht raus, sobald du online bist."
+
+msgid "{what} goes out once you are online."
+msgstr "{what} geht raus, sobald du online bist."
+
+msgid "Next attempt {when}."
+msgstr "Nächster Versuch {when}."
+
+msgid "Not sent yet"
+msgstr "Noch nicht gesendet"
+
+msgid "A new attempt will follow."
+msgstr "Ein neuer Versuch folgt."
+
+msgid "GitHub rejects the token. Your input stays in the queue on this device and goes out with a new token."
+msgstr "GitHub lehnt das Token ab. Deine Eingabe bleibt auf diesem Gerät in der Schlange und geht mit einem neuen Token raus."
+
+msgid "Enter a new token"
+msgstr "Neues Token eintragen"
+
+msgid "Token may not write"
+msgstr "Token darf nicht schreiben"
+
+msgid "GitHub only lets this token read. Enter a token with the Contents permission set to read and write. Your input stays in the queue."
+msgstr "GitHub erlaubt diesem Token nur das Lesen. Trage ein Token mit dem Recht Contents mit Lesen und Schreiben ein. Deine Eingabe bleibt in der Schlange."
+
+msgid "Not sent"
+msgstr "Nicht gesendet"
+
+msgid "Send again"
+msgstr "Erneut senden"
+
+msgid "Send to you anyway"
+msgstr "Trotzdem an dich senden"
+
+msgid "Send to {target} anyway"
+msgstr "Trotzdem an {target} senden"
+
+msgid "Send as addendum"
+msgstr "Als Nachtrag senden"
+
+msgid "Already handled"
+msgstr "Schon bearbeitet"
+
+msgid "Answer"
+msgstr "Antworten"
+
+msgid "File"
+msgstr "Einsortieren"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "The overall result is FAIL while a step has no verdict."
+msgstr "Gesamt wird FAIL, solange ein Schritt ohne Urteil bleibt."
+
+msgid "Every step has a verdict. Look at the result before you send it."
+msgstr "Alle Schritte haben ein Urteil. Sieh dir das Ergebnis an, ehe du sendest."
+
+msgid "Entry not loaded"
+msgstr "Eintrag nicht geladen"
+
+msgid "Priority {rank}"
+msgstr "Priorität {rank}"
+
+msgid "Without your answer the session continues with assumption {assumption}."
+msgstr "Ohne deine Antwort arbeitet die Sitzung mit Annahme {assumption} weiter."
+
+msgid "The entry has no target. It stays in the inbox until you file it."
+msgstr "Der Eintrag hat kein Ziel. Er bleibt im Eingang, bis du ihn einsortierst."
+
+msgid "Approving is not available yet"
+msgstr "Freigeben gibt es noch nicht"
+
+msgid "The app cannot approve or reject yet. Approve on the computer."
+msgstr "Freigeben und Ablehnen gehen in der App noch nicht. Gib am Rechner frei."
+
+msgid "Continue with step {n}"
+msgstr "Weiter mit Schritt {n}"
+
+msgid "Start with step {n}"
+msgstr "Beginnen mit Schritt {n}"
+
+msgid "View result"
+msgstr "Ergebnis ansehen"
+
+msgid "Steps"
+msgstr "Schritte"
+
+msgid "Round {round}: {open}. Steps with PASS or SKIP from earlier rounds no longer count."
+msgstr "Runde {round}: {open}. Schritte mit PASS oder SKIP aus früheren Runden zählen nicht mehr."
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "open"
+msgstr "offen"
+
+msgid "Choose an option or write your own answer."
+msgstr "Wähle eine Möglichkeit oder schreibe eine eigene Antwort."
+
+msgid "Write an answer."
+msgstr "Schreibe eine Antwort."
+
+msgid "Own answer"
+msgstr "Eigene Antwort"
+
+msgid "Your answer"
+msgstr "Deine Antwort"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Choose a target"
+msgstr "Ziel wählen"
+
+msgid "For you"
+msgstr "An dich"
+
+msgid "Projects ({n})"
+msgstr "Projekte ({n})"
+
+msgid "Where does the entry belong?"
+msgstr "Wohin gehört der Eintrag?"
+
+msgid "No projects yet. Sync under More."
+msgstr "Projekte fehlen noch. Gleiche in Mehr ab."
+
+msgid "A sentence about it (optional)"
+msgstr "Satz dazu (freiwillig)"
