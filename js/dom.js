@@ -14,6 +14,14 @@ export function el(tag, attr = {}, ...kinder) {
   return e;
 }
 
+/** Replaces the children and reopens the sections (<details>) whose summary was open before; sections are matched by title. */
+export function replaceKeepingOpen(box, children) {
+  const title = (d) => d.querySelector('summary')?.textContent;
+  const open = new Set([...box.querySelectorAll('details')].filter((d) => d.open).map(title));
+  box.replaceChildren(...children);
+  for (const d of box.querySelectorAll('details')) if (open.has(title(d))) d.open = true;
+}
+
 /** Ein Symbol aus dem Sprite, 24 px; `klasse` hängt weitere Klassen an. Das Wort daneben trägt die Bedeutung (UFA-2). */
 export function ico(name, klasse = '') {
   const s = document.createElementNS(svgRaum(), 'svg');

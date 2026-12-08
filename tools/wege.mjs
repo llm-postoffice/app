@@ -641,6 +641,26 @@ try {
   melde(/Die Ausgabe bricht in der Pipe um\./.test(await p.werte('document.getElementById("inhalt").innerText')), 'das Ergebnis zeigt nach Neuladen das gesicherte Urteil mit seinem Satz', await p.stand());
   await p.werte(`(async () => { const { oeffneDatenbank } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); await db.entferne('entwuerfe', 'urteil/${ABNAHME}'); db.schliesse(); })()`);
 
+  // Bearbeiten: ein Abgleich zeichnet das offene Blatt neu; offene Abschnitte bleiben offen, geschlossene zu
+  p = await seite(t('#eintrag/x9k3ft/bearbeiten'));
+  await p.ruhig();
+  const abschnitte = () => p.werte(`[...document.querySelectorAll('#blatt-koerper details')].map((d) => d.querySelector('summary').textContent + (d.open ? ' offen' : ' zu')).join(', ')`);
+  const zeichneNeu = async () => {
+    await p.werte('document.querySelector("#blatt-koerper details").__alt = true; dispatchEvent(new Event("online"))');
+    const neu = await p.warte('document.querySelector("#blatt-koerper details")?.__alt === undefined', 8000);
+    await p.ruhig();
+    return neu;
+  };
+  const erster = '#blatt-koerper details:first-of-type summary';
+  await p.tippe(erster);
+  melde(await zeichneNeu() && /^[^,]+ offen(, [^,]+ zu)+$/.test(await abschnitte()), 'Bearbeiten: nach dem Neuzeichnen ist der geöffnete Abschnitt noch offen, die anderen zu', await abschnitte());
+  await p.tippe(erster);
+  melde(await zeichneNeu() && !(await abschnitte()).includes(' offen'), 'Bearbeiten: ein wieder geschlossener Abschnitt bleibt beim Neuzeichnen zu', await abschnitte());
+  await p.tippe(erster);
+  await p.navigiere('#eintrag/x9k3ft');
+  await p.navigiere('#eintrag/x9k3ft/bearbeiten');
+  melde((await abschnitte()).includes(' zu') && !(await abschnitte()).includes(' offen'), 'Bearbeiten: neu geöffnet sind alle Abschnitte zu', await abschnitte());
+
   // 6f. Teil E, Schreiben: ein Mock-GitHub nimmt die Commits an (Kopf, Blob, Baum, Commit, Zweig). Die Wege laufen in Echtzeit:
   //     zehn Sekunden Rückgängig, mindestens eine Sekunde zwischen schreibenden Anfragen. Es geht nichts nach GitHub.
   const geheim = ERFUNDENES_TOKEN;
