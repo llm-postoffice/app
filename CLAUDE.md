@@ -5,6 +5,8 @@ beantwortet Fragen, beurteilt Abnahmen Schritt für Schritt, erfasst Einträge u
 in einem privaten GitHub-Repo; die App liest und schreibt sie mit einem Token des Nutzers über die GitHub-API und
 arbeitet offline mit einer Warteschlange.
 
+- Git (Nutzer 2026-12-08): Direkt auf `main` pushen ist erlaubt, kein PR nötig. Was heikel ist und erst probiert werden
+  muss, entsteht in einem Worktree und kommt nach grünem `make check` auf `main`.
 - p94-hig: es gelten die Teile mobile, text und doku; vom Teil gui nichts. Doku für vier Leser: README für alle (höchstens
   100 Zeilen), `docs/` für Nutzer (eine Seite je Aufgabe), `docs/entwicklung/` für Entwickler, diese Datei für Sitzungen;
   README plus `docs/` bleiben kurz (Entwurfsdateien unter `docs/entwicklung/ansichten/` zählen nicht). Prüfung:
