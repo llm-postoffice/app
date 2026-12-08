@@ -48,6 +48,18 @@ test('eine neue Fassung wartet, sobald der neue Worker fertig installiert ist (u
   assert.deepEqual(verlauf, [true]);
 });
 
+test('a new version that is already installing when the app starts watching still shows once it is installed', () => {
+  const { reg, a, verlauf } = aufbau();
+  const neu = worker();
+  reg.installing = neu;   // updatefound fired before the app had registered its listener
+  a.beobachte(reg);
+  assert.equal(a.wartet, false);
+  reg.installing = null; reg.waiting = neu; neu.state = 'installed';
+  neu.sende('statechange');
+  assert.equal(a.wartet, true);
+  assert.deepEqual(verlauf, [true]);
+});
+
 test('ein schon wartender Worker beim Start wird angezeigt', () => {
   const { reg, a } = aufbau();
   reg.waiting = worker();

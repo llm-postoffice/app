@@ -45,10 +45,9 @@ export class Aktualisierung {
   /** Beobachtet die Registrierung: eine neue Fassung wartet, sobald sie fertig installiert ist. */
   beobachte(registrierung) {
     this.registrierung = registrierung;
-    registrierung.addEventListener?.('updatefound', () => {
-      const neu = registrierung.installing;
-      neu?.addEventListener('statechange', () => this.#pruefeWartet());
-    });
+    const watch = (worker) => worker?.addEventListener('statechange', () => this.#pruefeWartet());
+    registrierung.addEventListener?.('updatefound', () => watch(registrierung.installing));
+    watch(registrierung.installing);   // already installing: updatefound fired before this listener was there
     this.#pruefeWartet();
   }
 
