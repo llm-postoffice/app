@@ -80,15 +80,20 @@ export function fehlerInhalt(fehler, neuLaden = () => globalThis.location?.reloa
   })];
 }
 
+let sheetMemory = {};   // belongs to the sheet on screen and survives its redraws
+
 async function blatt(o, welt, mein) {
   const b = $('blatt');
   const titel = blattTitelVon(o);
   if (!titel) { if (b.open) b.close(); return; }
   const schliessen = () => b.close();
+  const sheet = `${o.blatt}/${o.id ?? ''}`;
+  const onScreen = () => b.open && b.dataset.sheet === sheet;
+  const memory = onScreen() ? sheetMemory : {};
   let r;
   if (o.blatt === 'antworten') r = await antwortBlatt(welt, k, o, schliessen);
   else if (o.blatt === 'einsortieren') r = await einsortierenBlatt(welt, k, o, schliessen);
-  else if (o.blatt === 'bearbeiten') r = await bearbeitenBlatt(welt, k, o, schliessen);
+  else if (o.blatt === 'bearbeiten') r = await bearbeitenBlatt(welt, k, o, schliessen, memory);
   else if (o.blatt === 'satz') r = await satzBlatt(welt, k, o, schliessen);
   else if (o.blatt === 'auswahl') r = auswahlBlatt(welt, k, o, schliessen);
   else r = await geraetBlatt(k, schliessen);
@@ -96,12 +101,13 @@ async function blatt(o, welt, mein) {
   $('blatt-titel').replaceChildren(...(r.symbol ? [el('span', { class: r.rolle }, ico(r.symbol))] : []), titel);
   // A redraw of the sheet on screen keeps its sections as the user left them; a newly opened sheet starts closed. Bearbeiten
   // keeps unsaved input too; the sheets with drafts (Antworten, Einsortieren) restore theirs from the database.
-  const sheet = `${o.blatt}/${o.id ?? ''}`;
   const body = $('blatt-koerper');
   const children = r.koerper.filter(Boolean);
   const keep = o.blatt === 'bearbeiten' ? replaceKeepingInput : replaceKeepingOpen;
-  if (b.open && b.dataset.sheet === sheet) keep(body, children); else { body.replaceChildren(...children); noteDrawn(body); }
+  if (onScreen()) keep(body, children); else { body.replaceChildren(...children); noteDrawn(body); }
   b.dataset.sheet = sheet;
+  sheetMemory = memory;
+  r.onShown?.();
   $('blatt-knoepfe').replaceChildren(...r.knoepfe);
   b.className = `blatt ${r.klasse ?? ''}`.trim();
   if (!b.open) b.showModal();   // Fokus auf das erste bedienbare Feld, keine Tastatur ohne Berührung (UEI-4)
