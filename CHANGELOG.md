@@ -4,6 +4,7 @@
 
 - **Neue Fassung**: Die Zeile **Neue Fassung geladen.** erscheint auch, wenn das Update schon beim Öffnen der App lädt.
 - **Bearbeiten**: Geöffnete Abschnitte und ungespeicherte Eingaben bleiben, wenn die App neu zeichnet, etwa nach einem Abgleich. Auch eine abgelehnte Adresse bleibt sichtbar, und die schon gespeicherte Priorität geht nicht noch einmal raus.
+- **Eingaben**: Tippst du in ein Feld, während die App gerade neu zeichnet, bleiben das Feld und dein Text stehen.
 - **Zurückstellen**: In Bearbeiten stellst du einen Eintrag an dich bis zu einem Tag zurück.
 - **Start**: Die App öffnet die zuletzt gezeigte Ansicht mit Filter und Rollstand. Eine installierte App übernimmt das erst, wenn der Browser ihr Manifest erneuert hat.
 - **Mitteilungen**: Folgen zwei Hinweise innerhalb einer Minute, meldet sich nur der erste.
