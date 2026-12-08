@@ -870,7 +870,8 @@ try {
   const vpnUm = Date.now();
   melde(await p.werte('navigator.onLine') === true, 'der Browser meldet weiter online (wie unter einem VPN im Flugmodus)', 'onLine false');
   const wartetV = await bis(async () => (await schlangeJetzt(p))[0], (z) => z?.zustand === 'liegt' && z.warteArt === 'netz', 60000);
-  melde(wartetV?.warteArt === 'netz' && commitsV() === 0,
+  // Upper bound as in the offline case: a probe that comes late would only show with the second attempt
+  melde(wartetV?.warteArt === 'netz' && Date.now() - vpnUm < RUECKGAENGIG_MS + NETZ_WIEDER_MS && commitsV() === 0,
     `ohne antwortenden Ursprung wartet die Sendung auf Netz, obwohl onLine true ist (nach ${Math.round((Date.now() - vpnUm) / 100) / 10} s)`, `${commitsV()} Commits, ${JSON.stringify(wartetV)}`);
   probeAus = false;
   for (const a of haengende) a.destroy();
