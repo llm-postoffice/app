@@ -20,6 +20,7 @@ const $ = (id) => document.getElementById(id);
 // Datenbank, Steuerung und Navigation setzt app.js, ehe die erste Ansicht erscheint.
 let k = null;
 let nummer = 0;
+let shown = '';   // the address whose view is in #inhalt
 let sucheText = '';
 export const setzeKontext = (kontext) => { k = kontext; };
 export const suchText = () => sucheText;
@@ -82,7 +83,7 @@ export function fehlerInhalt(fehler, neuLaden = () => globalThis.location?.reloa
 
 let sheetMemory = {};   // belongs to the sheet on screen and survives its redraws
 
-async function blatt(o, welt, mein) {
+async function blatt(o, welt, mein, automatic) {
   const b = $('blatt');
   const titel = blattTitelVon(o);
   if (!titel) { if (b.open) b.close(); return; }
@@ -98,6 +99,7 @@ async function blatt(o, welt, mein) {
   else if (o.blatt === 'auswahl') r = auswahlBlatt(welt, k, o, schliessen);
   else r = await geraetBlatt(k, schliessen);
   if (mein !== nummer) return;   // inzwischen hat eine neuere Anzeige begonnen
+  if (automatic && onScreen() && tippt()) return;   // a field of this sheet got the focus while it was being built
   $('blatt-titel').replaceChildren(...(r.symbol ? [el('span', { class: r.rolle }, ico(r.symbol))] : []), titel);
   // A redraw of the sheet on screen keeps its sections as the user left them; a newly opened sheet starts closed. Bearbeiten
   // keeps unsaved input too; the sheets with drafts (Antworten, Einsortieren) restore theirs from the database.
@@ -117,6 +119,10 @@ async function blatt(o, welt, mein) {
 export async function anzeigen(o, { automatisch = false } = {}) {
   if (automatisch && tippt()) return;
   const mein = ++nummer;
+  const view = JSON.stringify(o);
+  // A field may get the focus while this redraw waits. Only the view on screen is left alone: a navigation that an automatic
+  // redraw has overtaken still has to appear.
+  const keepsField = () => automatisch && shown === view && tippt();
   const angemeldet = Boolean(await k.steuerung.anmeldung());
   if (mein !== nummer) return;
   if (!angemeldet && o.ansicht !== 'anmelden') { k.ersetze('#anmelden'); return; }
@@ -129,13 +135,16 @@ export async function anzeigen(o, { automatisch = false } = {}) {
     document.title = 'LLM-Post';
     if (r.titel) $('titel').textContent = r.titel;
     plakette(welt);
+    if (keepsField()) return;
     $('inhalt').replaceChildren(...r.inhalt.flat().filter(Boolean));
+    shown = view;
     const aktion = $('aktion');
     aktion.hidden = !r.aktion;
     aktion.replaceChildren(...(r.aktion ?? []));
-    await blatt(o, welt, mein);
+    await blatt(o, welt, mein, automatisch);
   } catch (e) {
-    if (mein !== nummer) return;
+    if (mein !== nummer || keepsField()) return;
+    shown = '';
     $('inhalt').replaceChildren(...fehlerInhalt(e));
     $('aktion').hidden = true;
     $('aktion').replaceChildren();
