@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- **Bearbeiten**: Ein geöffneter Abschnitt bleibt offen, wenn die App neu zeichnet, etwa nach einem Abgleich.
+- **Bearbeiten**: Geöffnete Abschnitte und ungespeicherte Eingaben bleiben, wenn die App neu zeichnet, etwa nach einem Abgleich.
 - **Zurückstellen**: In Bearbeiten stellst du einen Eintrag an dich bis zu einem Tag zurück.
 - **Start**: Die App öffnet die zuletzt gezeigte Ansicht mit Filter und Rollstand. Eine installierte App übernimmt das erst, wenn der Browser ihr Manifest erneuert hat.
 - **Mitteilungen**: Folgen zwei Hinweise innerhalb einer Minute, meldet sich nur der erste.

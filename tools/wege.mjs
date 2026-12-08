@@ -661,6 +661,24 @@ try {
   await p.navigiere('#eintrag/x9k3ft/bearbeiten');
   melde((await abschnitte()).includes(' zu') && !(await abschnitte()).includes(' offen'), 'Bearbeiten: neu geöffnet sind alle Abschnitte zu', await abschnitte());
 
+  // Unsaved input survives the redraw, focused or not (priority, urgent, address, sentence, addendum); nothing is sent
+  const fields = () => p.werte(`(() => { const box = document.getElementById('blatt-koerper'); const f = (s) => box.querySelector(s);
+    const button = (text) => [...document.querySelectorAll('#blatt button')].find((b) => b.textContent === text)?.disabled;
+    return JSON.stringify({ rank: f('[name=rang]:checked')?.value, urgent: f('[name=dringend]').checked, to: f('[name=an]:checked')?.value ?? null,
+      sentence: f('[name=satz]').value, addendum: f('[name=nachtrag]').value, saveLocked: button('Speichern'), sendLocked: button('Nachtrag senden') }); })()`);
+  const untouched = await fields();
+  await p.werte(`(() => { const box = document.getElementById('blatt-koerper');
+    box.querySelector('[name=rang]:not(:checked)').click(); box.querySelector('[name=dringend]').click(); box.querySelector('[name=an]:not(:checked)').click();
+    for (const [name, text] of [['satz', 'Satz im Entwurf'], ['nachtrag', 'Nachtrag im Entwurf']]) { const t = box.querySelector('[name=' + name + ']'); t.value = text; t.dispatchEvent(new Event('input')); }
+    document.activeElement.blur(); })()`);
+  const typed = await fields();
+  melde(typed !== untouched && JSON.parse(typed).saveLocked === false && JSON.parse(typed).sendLocked === false, 'Bearbeiten: Eingaben schalten Speichern und Nachtrag senden frei', typed);
+  melde(await zeichneNeu() && await fields() === typed, 'Bearbeiten: ungespeicherte Eingaben überstehen das Neuzeichnen', `${typed} / ${await fields()}`);
+  melde(await zeichneNeu() && await fields() === typed, 'Bearbeiten: ungespeicherte Eingaben überstehen auch das zweite Neuzeichnen', `${typed} / ${await fields()}`);
+  await p.navigiere('#eintrag/x9k3ft');
+  await p.navigiere('#eintrag/x9k3ft/bearbeiten');
+  melde(await fields() === untouched, 'Bearbeiten: neu geöffnet zeigt das Blatt wieder den Stand des Eintrags', `${untouched} / ${await fields()}`);
+
   // 6f. Teil E, Schreiben: ein Mock-GitHub nimmt die Commits an (Kopf, Blob, Baum, Commit, Zweig). Die Wege laufen in Echtzeit:
   //     zehn Sekunden Rückgängig, mindestens eine Sekunde zwischen schreibenden Anfragen. Es geht nichts nach GitHub.
   const geheim = ERFUNDENES_TOKEN;
