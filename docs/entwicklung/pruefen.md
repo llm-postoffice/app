@@ -16,7 +16,9 @@ ein kurzes, etwa `TMPDIR=/tmp make wege`.
 Der Wegetest wartet auf Zustände, nicht auf feste Zeiten: `tippe` wartet, bis das Ziel an stabiler Stelle steht, `neuLaden` und `navigiere`
 bis die neue Ansicht steht, `warte` gilt das Dreifache der genannten Zeit (mindestens 15 s), weil `make check` die Stufen gleichzeitig
 laufen lässt. Ein neuer Weg setzt keine Pause vor eine Prüfung, sondern wartet mit `warte` oder `bis` auf das, was er prüft; fest bleibt
-nur, was beweist, dass nichts passiert.
+nur, was beweist, dass nichts passiert. Ein Weg, der nach `seite` tippt, Text schreibt oder Dateien wählt, ruft zuerst `p.synced()`:
+sonst ersetzt das Neuzeichnen nach dem ersten Abgleich das Feld unter dem Test. Ausgenommen sind Seiten, bei denen absichtlich kein
+Abgleich ankommt.
 
 ## Schnell iterieren
 

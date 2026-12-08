@@ -201,7 +201,9 @@ test('der Plan eines Tipps: ein Fenster bekommt die Nachricht, ein neues eine ab
   assert.equal(klickPlan([f], { ziel: 'http://127.0.0.1:1/' }, basis).nachricht.ziel, '#wartet');
 });
 
-test('sw.js: push zeigt den Hinweis, notificationclick schließt ihn und holt oder öffnet das Fenster; das Ziel öffnet die App nach dem Abgleich', async () => {
+test('sw.js: push zeigt den Hinweis, notificationclick schließt ihn und holt oder öffnet das Fenster; das Ziel öffnet die App nach dem Abgleich', async (t) => {
+  // A fixed clock: sw.js and the expected options below both read Date.now(), a millisecond apart on a real one.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 1, 12) });
   const handler = {};
   const hinweise = [];
   let fenster = [];

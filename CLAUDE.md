@@ -8,7 +8,7 @@ arbeitet offline mit einer Warteschlange.
 - p94-hig: es gelten die Teile mobile, text und doku; vom Teil gui nichts. Doku für vier Leser: README für alle (höchstens
   100 Zeilen), `docs/` für Nutzer (eine Seite je Aufgabe), `docs/entwicklung/` für Entwickler, diese Datei für Sitzungen;
   README plus `docs/` bleiben kurz (Entwurfsdateien unter `docs/entwicklung/ansichten/` zählen nicht). Prüfung:
-  `python3 -I PFAD/beispiele/abnahme.py .` im p94-hig-Klon.
+  `python3 -I PFAD/examples/acceptance.py .` im p94-hig-Klon.
 - Sprachregel (2026-11-26): Code und neue Dateinamen englisch; Texte für Menschen mit englischer Quelle über `t()` und `tn()` aus `js/i18n.js`, Deutsch in `po/de.po` (`make catalog`). Die Umstellung läuft: bis alle Texte im Katalog sind, bleibt die App deutsch; Stand und Ablauf: `docs/entwicklung/translating.md`.
 - Stack ohne Build: HTML, CSS, ES-Module, Tests mit `node --test` (Node ab 22). Keine npm-Pakete, keine Bibliothek,
   keine Fremdskripte. Die CSP steht als `<meta http-equiv>`, weil Pages keine Kopfzeilen setzt; darum kein Inline-Skript,
