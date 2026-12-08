@@ -2,7 +2,7 @@
 // aus der Welt (welt.js, aus den Dateien auf dem Gerät) und dem Zustand des Abgleichs; geladen wird bei jedem Zeichnen neu, weil
 // die Datenbank die Quelle der Wahrheit ist. Ein Zeichnen, das ein neueres überholt, wird verworfen.
 import { BEREICHE, blattTitelVon, hatZurueck, titelVon } from './adressen.js';
-import { el, ico } from './dom.js';
+import { el, ico, replaceKeepingOpen } from './dom.js';
 import { abnahmen, eingang, ideen, sucheAnsicht, wartet } from './ansichten.js';
 import { bearbeitenBlatt } from './bearbeiten.js';
 import { antwortBlatt, einsortierenBlatt, eintragAnsicht } from './eintrag.js';
@@ -94,7 +94,12 @@ async function blatt(o, welt, mein) {
   else r = await geraetBlatt(k, schliessen);
   if (mein !== nummer) return;   // inzwischen hat eine neuere Anzeige begonnen
   $('blatt-titel').replaceChildren(...(r.symbol ? [el('span', { class: r.rolle }, ico(r.symbol))] : []), titel);
-  $('blatt-koerper').replaceChildren(...r.koerper.filter(Boolean));
+  // A redraw of the sheet on screen keeps its sections as the user left them; a newly opened sheet starts closed
+  const sheet = `${o.blatt}/${o.id ?? ''}`;
+  const body = $('blatt-koerper');
+  const children = r.koerper.filter(Boolean);
+  if (b.open && b.dataset.sheet === sheet) replaceKeepingOpen(body, children); else body.replaceChildren(...children);
+  b.dataset.sheet = sheet;
   $('blatt-knoepfe').replaceChildren(...r.knoepfe);
   b.className = `blatt ${r.klasse ?? ''}`.trim();
   if (!b.open) b.showModal();   // Fokus auf das erste bedienbare Feld, keine Tastatur ohne Berührung (UEI-4)
