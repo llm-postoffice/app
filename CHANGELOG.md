@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- **Bearbeiten**: Geöffnete Abschnitte und ungespeicherte Eingaben bleiben, wenn die App neu zeichnet, etwa nach einem Abgleich.
+- **Bearbeiten**: Geöffnete Abschnitte und ungespeicherte Eingaben bleiben, wenn die App neu zeichnet, etwa nach einem Abgleich. Auch eine abgelehnte Adresse bleibt sichtbar, und die schon gespeicherte Priorität geht nicht noch einmal raus.
 - **Zurückstellen**: In Bearbeiten stellst du einen Eintrag an dich bis zu einem Tag zurück.
 - **Start**: Die App öffnet die zuletzt gezeigte Ansicht mit Filter und Rollstand. Eine installierte App übernimmt das erst, wenn der Browser ihr Manifest erneuert hat.
 - **Mitteilungen**: Folgen zwei Hinweise innerhalb einer Minute, meldet sich nur der erste.

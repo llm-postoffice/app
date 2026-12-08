@@ -525,6 +525,31 @@ test('Bearbeiten: scheitert die Adresse und ändert der Nutzer die Priorität no
   assert.equal(schliessen.n, 1);
 });
 
+test('Bearbeiten: a redraw between the sends keeps the refusal and what is queued; Trotzdem senden reads the draw on screen', async () => {
+  const s = attrappe((name, id, opt) => (name === 'neuAdressieren' && !opt.personenErlaubt
+    ? { ok: false, pruefung: { personen: [{ wo: 'Satz', art: 'E-Mail' }] } } : { ok: true, id: 's1' }));
+  const k = await kontext(s);
+  schliessen.n = 0;
+  const memory = {};
+  const draw = async (sentence) => {
+    const r = await M.bearbeiten.bearbeitenBlatt(welt(), k, { id: 'm7q2ke' }, schliessen, memory);
+    waehleInput(r.koerper, 'rang', '1');
+    waehleInput(r.koerper, 'an', 'host:rechner-a');
+    finde(r.koerper, 'textarea[name="satz"]')[0].value = sentence;
+    r.onShown();
+    return r;
+  };
+  const first = await draw('erster Satz');
+  await knopfMit(first.knoepfe, 'Speichern').klick();
+  const second = await draw('zweiter Satz');
+  assert.match(t(second.koerper), /Persönliche Angaben gefunden/, 'the refusal is on the new draw');
+  await knopfMit(second.koerper, 'Trotzdem senden').klick();
+  assert.equal(s.aufrufe.at(-1)[2].satz, 'zweiter Satz');
+  await knopfMit((await draw('zweiter Satz')).knoepfe, 'Speichern').klick();
+  assert.deepEqual(s.aufrufe.map((a) => a[0]), ['rangAendern', 'neuAdressieren', 'neuAdressieren'], 'nothing queued twice');
+  assert.equal(schliessen.n, 1);
+});
+
 test('Bearbeiten: Nachtrag, Erledigen mit Ergebnis und Verwerfen mit Grund; Verwerfen und Nachtrag brauchen Text', async () => {
   const s = attrappe();
   const k = await kontext(s);

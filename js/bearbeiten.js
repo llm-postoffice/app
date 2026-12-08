@@ -45,8 +45,11 @@ function postponeSection({ now, disabled, send, after }) {
   return aufklappbar(t('Postpone'), feld({ beschriftung: t('Show again on'), steuerung: day, hinweis: t('Until then the entry does not wait for you.') }), platz, button);
 }
 
-/** Das Blatt; gesperrt ohne Schreibschicht, wie die anderen Blätter. */
-export async function bearbeitenBlatt(welt, k, o, schliessen) {
+/**
+ * Das Blatt; gesperrt ohne Schreibschicht, wie die anderen Blätter. `memory` lives as long as the sheet is on screen
+ * (anzeigen.js passes the same object to every redraw): what is already queued, and the places of the refusals.
+ */
+export async function bearbeitenBlatt(welt, k, o, schliessen, memory = {}) {
   const e = welt.eintraege.get(o.id);
   if (!e) return { koerper: [el('p', {}, 'Der Eintrag liegt nicht auf diesem Gerät.')], knoepfe: [knopf('Schließen', { klasse: 'text', an: schliessen })] };
   const st = welt.buch.zustand(e);
@@ -81,7 +84,7 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
   };
 
   // Was schon raus ist, geht bei einem zweiten Tipp nach einem gescheiterten Teil nicht noch einmal raus
-  const gesendet = { rang: null, adresse: null };
+  const gesendet = memory.sent ??= { rang: null, adresse: null };
   const speichern = knopf('Speichern', { klasse: 'gefuellt', gesperrt: true, an: async () => {
     const a = aenderung();
     const w = lies();
@@ -91,12 +94,10 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
     if (a.rang && gesendet.rang !== rangJetzt) {
       const r = await rangPlatz.los(false);
       if (!r.ok) { speichern.disabled = false; return; }
-      gesendet.rang = rangJetzt;
     }
     if (a.adresse && gesendet.adresse !== adresseJetzt) {
       const r = await adressPlatz.los(false);
       if (!r.ok) { speichern.disabled = false; return; }
-      gesendet.adresse = adresseJetzt;
     }
     schliessen();
   } });
@@ -106,8 +107,21 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
     hinweis.className = a.rang || a.adresse ? 'neben satz still' : 'neben satz';
   };
   const hinweis = el('p', { class: 'neben satz', hidden: gesperrt }, 'Ändere die Priorität oder die Adresse, dann kannst du speichern.');
-  const rangPlatz = absender((opt) => k.schreiben.rangAendern(e.id, { rang: lies().rang, dringend: lies().dringend, ...opt }), () => {});
-  const adressPlatz = absender((opt) => k.schreiben.neuAdressieren(e.id, { an: [lies().an], satz: satz.value.trim(), ...opt }), () => {});
+  // The senders outlive this draw, so they read the draw on screen (`memory.read`), also for Trotzdem senden
+  const read = () => ({ ...lies(), satz: satz.value.trim() });
+  memory.read ??= read;
+  const rangPlatz = memory.rank ??= absender(async (opt) => {
+    const w = memory.read();
+    const r = await k.schreiben.rangAendern(e.id, { rang: w.rang, dringend: w.dringend, ...opt });
+    if (r.ok) gesendet.rang = `${w.rang}/${w.dringend}`;
+    return r;
+  }, () => {});
+  const adressPlatz = memory.address ??= absender(async (opt) => {
+    const w = memory.read();
+    const r = await k.schreiben.neuAdressieren(e.id, { an: [w.an], satz: w.satz, ...opt });
+    if (r.ok) gesendet.adresse = `${w.an}`;
+    return r;
+  }, () => {});
   for (const x of [rang, ...gruppen]) x.addEventListener('change', zeigeSpeichern);
   dringend.addEventListener('change', zeigeSpeichern);
 
@@ -127,5 +141,6 @@ export async function bearbeitenBlatt(welt, k, o, schliessen) {
     aktionsAbschnitt(k, { titel: 'Verwerfen', beschriftung: 'Grund', knopfText: 'Verwerfen senden', gesperrt, pflicht: true,
       senden: (grund, opt) => k.schreiben.eintragVerwerfen(e.id, { grund, ...opt }), danach: fertig }),
   );
-  return { koerper, knoepfe: [knopf('Abbrechen', { klasse: 'text', an: schliessen }), speichern], klasse: art.klasse };
+  return { koerper, knoepfe: [knopf('Abbrechen', { klasse: 'text', an: schliessen }), speichern], klasse: art.klasse,
+    onShown: () => { memory.read = read; } };
 }
