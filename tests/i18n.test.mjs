@@ -69,3 +69,13 @@ test('German is the translation of the same call', async () => {
   assert.equal(MESSAGES['Turn on'], 'Einschalten');
   assert.deepEqual(MESSAGES['1 file'], ['1 Datei', '{n} Dateien']);
 });
+
+test('English: view texts, plural forms and ages', async () => {
+  const views = await import('../js/ansichtstexte.js');
+  const now = Date.UTC(2026, 11, 8, 12);
+  assert.deepEqual([1, 2].map(views.eintraege), ['1 entry', '2 entries']);
+  assert.equal(views.vor(now - 3 * 3600000, now), '3 hours ago');
+  assert.equal(views.kurz(now - 21 * 86400000, now), '3 weeks ago');
+  assert.equal(views.sendungText({ art: 'antwort', wahl: 'A' }), 'Reply “A”');
+  assert.equal(views.schlangeBand({ netz: 2 }).titel, '2 submissions not sent yet');
+});

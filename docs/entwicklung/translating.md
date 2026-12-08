@@ -1,7 +1,7 @@
 # Translating the app
 
-English is the source language, German comes from `po/de.po`. The move is not finished: only `js/texte.js` uses the
-catalogue, and `js/i18n.js` keeps the app German until all texts do.
+English is the source language, German comes from `po/de.po`. The move is not finished: `js/texte.js` and `js/ansichtstexte.js` are in
+the catalogue, other modules only partly, and `js/i18n.js` keeps the app German until all texts are.
 
 ## Add or change a text
 
@@ -15,7 +15,8 @@ Commands, options and keys stay English in every language.
 ## Remaining work
 
 1. Move the texts of the other modules, `index.html`, `manifest.webmanifest` and the push notification in `js/swlogik.js`.
-   `js/ansichtstexte.js` is the next largest block. Decimal numbers, dates and plural words belong to this step.
+   `js/schreiben.js` is next: its conflict titles must be `t('Already answered')`, `t('Already filed')` and
+   `t('Already done')`, which `js/ansichtstexte.js` looks up. Decimal numbers, dates and plural words belong to this step.
 2. Switch `LANGUAGE` in `js/i18n.js` to `pickLanguage(globalThis.navigator?.languages)`, set `lang` on the page
    to match, and set `APP_LANGUAGE = 'de'` in the tests, the preview and the path test that expect German.
 3. Translate `README.md` and `docs/` to English and keep the German pages as `README.de.md` and `docs/de/`.
