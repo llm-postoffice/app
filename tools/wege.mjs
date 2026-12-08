@@ -704,6 +704,23 @@ try {
   await p.navigiere('#eintrag/x9k3ft/bearbeiten');
   melde(await fields() === untouched, 'Bearbeiten: neu geöffnet zeigt das Blatt wieder den Stand des Eintrags', `${untouched} / ${await fields()}`);
 
+  // Priority queued, address refused: the redraw that queueing causes keeps the refusal, and Speichern does not queue again
+  const queued = () => p.werte(`(async () => { const { oeffneDatenbank } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); const n = await db.zaehle('schlange'); db.schliesse(); return n; })()`);
+  const save = () => p.werte(`[...document.querySelectorAll('#blatt button')].find((b) => b.textContent === 'Speichern').click()`);
+  await p.werte(`(() => { const box = document.getElementById('blatt-koerper');
+    box.querySelector('[name=rang]:not(:checked)').click(); box.querySelector('[name=an]:not(:checked)').click();
+    box.querySelector('[name=satz]').value = ['jemand', 'beispiel.de'].join('@'); box.querySelector('details').__alt = true; })()`);
+  const before = await queued();
+  await save();
+  const redrawn = await p.warte('document.querySelector("#blatt-koerper details")?.__alt === undefined', 8000);
+  await p.ruhig();
+  const refusal = () => p.werte(`document.getElementById('blatt-koerper').innerText.includes('Persönliche Angaben gefunden')`);
+  melde(redrawn && await refusal(), 'Bearbeiten: die Ablehnung der Adresse ist nach dem Neuzeichnen noch zu sehen');
+  await save();
+  await p.ruhig();
+  melde(await queued() === before + 1, 'Bearbeiten: ein zweiter Tipp auf Speichern reiht die Priorität nicht noch einmal ein', `${before} → ${await queued()}`);
+  await p.werte(`(async () => { const { oeffneDatenbank } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); for (const k of await db.schluessel('schlange')) await db.entferne('schlange', k); db.schliesse(); })()`);
+
   // 6f. Teil E, Schreiben: ein Mock-GitHub nimmt die Commits an (Kopf, Blob, Baum, Commit, Zweig). Die Wege laufen in Echtzeit:
   //     zehn Sekunden Rückgängig, mindestens eine Sekunde zwischen schreibenden Anfragen. Es geht nichts nach GitHub.
   const geheim = ERFUNDENES_TOKEN;
