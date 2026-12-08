@@ -22,6 +22,35 @@ export function replaceKeepingOpen(box, children) {
   for (const d of box.querySelectorAll('details')) if (open.has(title(d))) d.open = true;
 }
 
+const ticks = (c) => c.type === 'checkbox' || c.type === 'radio';
+const holds = (c) => (ticks(c) ? c.checked : c.value);
+const controlKey = (c) => JSON.stringify([c.getAttribute('name'), ticks(c) ? c.value : '']);
+const controls = (box) => [...box.querySelectorAll('input, textarea, select')];
+const drawn = new WeakMap();   // what a control held when it was drawn, before anybody touched it
+
+/** Notes what the controls in `box` show now; `replaceKeepingInput` takes every later difference as the user's input. */
+export function noteDrawn(box) {
+  for (const c of controls(box)) drawn.set(c, holds(c));
+}
+
+/**
+ * Like `replaceKeepingOpen`, and unsaved input survives too: a control the user changed gets that value again, matched by
+ * name (ticks and radios also by value). Untouched controls show the new data. `input` and `change` fire for each restored
+ * control, so buttons that depend on it follow.
+ */
+export function replaceKeepingInput(box, children) {
+  const edited = new Map(controls(box).filter((c) => drawn.has(c) && drawn.get(c) !== holds(c)).map((c) => [controlKey(c), holds(c)]));
+  replaceKeepingOpen(box, children);
+  noteDrawn(box);
+  for (const c of controls(box)) {
+    const value = edited.get(controlKey(c));
+    // A radio that lost its tick needs nothing: ticking the chosen one clears the group
+    if (value === undefined || (c.type === 'radio' && !value)) continue;
+    if (ticks(c)) c.checked = value; else c.value = value;
+    for (const type of ['input', 'change']) c.dispatchEvent(new Event(type, { bubbles: true }));
+  }
+}
+
 /** Ein Symbol aus dem Sprite, 24 px; `klasse` hängt weitere Klassen an. Das Wort daneben trägt die Bedeutung (UFA-2). */
 export function ico(name, klasse = '') {
   const s = document.createElementNS(svgRaum(), 'svg');

@@ -2,7 +2,7 @@
 // aus der Welt (welt.js, aus den Dateien auf dem Gerät) und dem Zustand des Abgleichs; geladen wird bei jedem Zeichnen neu, weil
 // die Datenbank die Quelle der Wahrheit ist. Ein Zeichnen, das ein neueres überholt, wird verworfen.
 import { BEREICHE, blattTitelVon, hatZurueck, titelVon } from './adressen.js';
-import { el, ico, replaceKeepingOpen } from './dom.js';
+import { el, ico, noteDrawn, replaceKeepingInput, replaceKeepingOpen } from './dom.js';
 import { abnahmen, eingang, ideen, sucheAnsicht, wartet } from './ansichten.js';
 import { bearbeitenBlatt } from './bearbeiten.js';
 import { antwortBlatt, einsortierenBlatt, eintragAnsicht } from './eintrag.js';
@@ -94,11 +94,13 @@ async function blatt(o, welt, mein) {
   else r = await geraetBlatt(k, schliessen);
   if (mein !== nummer) return;   // inzwischen hat eine neuere Anzeige begonnen
   $('blatt-titel').replaceChildren(...(r.symbol ? [el('span', { class: r.rolle }, ico(r.symbol))] : []), titel);
-  // A redraw of the sheet on screen keeps its sections as the user left them; a newly opened sheet starts closed
+  // A redraw of the sheet on screen keeps its sections as the user left them; a newly opened sheet starts closed. Bearbeiten
+  // keeps unsaved input too; the sheets with drafts (Antworten, Einsortieren) restore theirs from the database.
   const sheet = `${o.blatt}/${o.id ?? ''}`;
   const body = $('blatt-koerper');
   const children = r.koerper.filter(Boolean);
-  if (b.open && b.dataset.sheet === sheet) replaceKeepingOpen(body, children); else body.replaceChildren(...children);
+  const keep = o.blatt === 'bearbeiten' ? replaceKeepingInput : replaceKeepingOpen;
+  if (b.open && b.dataset.sheet === sheet) keep(body, children); else { body.replaceChildren(...children); noteDrawn(body); }
   b.dataset.sheet = sheet;
   $('blatt-knoepfe').replaceChildren(...r.knoepfe);
   b.className = `blatt ${r.klasse ?? ''}`.trim();
