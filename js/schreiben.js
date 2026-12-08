@@ -28,7 +28,7 @@
 // Pfade mit demselben Inhalt, ist also harmlos, falls der erste ankam und die App vor der Antwort endete.
 import { adressText, sendungText, um } from './ansichtstexte.js';
 import { anhangPfadVon } from './anhaenge.js';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from './dateien.js';
 import { korrigierteZeit, merkeUhr, stempel, ulidErzeuger, zufallsbytes } from './erzeugen.js';
 import { idMitStrich, ulidZeit, lokalesDatum } from './format.js';
@@ -41,7 +41,7 @@ import { abnahmeSchritte, ladeWelt } from './welt.js';
 import { absender, adressListe, finde, imEingang, umadressierungen, wirksamerKopf } from './zustand.js';
 
 /** Der Satz, den Ansichten neben einen gesperrten Knopf stellen, wenn kein Schreiber da ist (nur in Tests; die App baut ihn immer). */
-export const SENDEN_FEHLT = 'Senden ist hier nicht eingerichtet. Deine Eingabe bleibt auf diesem Gerät.';
+export const SENDEN_FEHLT = `${t('Sending is not set up here.')} ${t('Your input stays on this device.')}`;
 
 /** Kann diese Fassung senden? */
 export const kannSenden = (kontext) => Boolean(kontext?.schreiben);
@@ -62,15 +62,15 @@ export const maySendAnyway = (s) => !SETS_STATUS.includes(s.art);
 
 const geschlossen = (st) => st.status === 'done' || st.status === 'dropped';
 
-/** Wann und von wem wurde der Eintrag zuletzt geschlossen? { ms, wort, von } oder null. */
+/** Wann und von wem wurde der Eintrag zuletzt geschlossen? { ms, dropped, von } oder null. */
 function geschlossenSeit(e, st) {
   for (let i = e.events.length - 1; i >= 0; i--) {
     const ev = e.events[i];
     if (ev.type === 'status' && ['done', 'dropped'].includes(ev.doc.get('Status'))) {
-      return { ms: ulidZeit(ev.ulid), wort: ev.doc.get('Status') === 'done' ? 'erledigt' : 'verworfen', von: absender(ev.doc) };
+      return { ms: ulidZeit(ev.ulid), dropped: ev.doc.get('Status') !== 'done', von: absender(ev.doc) };
     }
   }
-  return geschlossen(st) ? { ms: null, wort: st.status === 'done' ? 'erledigt' : 'verworfen', von: null } : null;
+  return geschlossen(st) ? { ms: null, dropped: st.status !== 'done', von: null } : null;
 }
 
 /**
@@ -83,41 +83,41 @@ export function konfliktVon(welt, s) {
   if (!e) return null;
   const st = welt.buch.zustand(e);
   const kind = e.head.get('Kind');
-  const seit = (g) => (g.ms ? `${um(g.ms, welt.jetzt)} ` : '');
+  // Texts are whole sentences: first what happened to the entry, then what did not go out.
+  const when = (ms) => (ms ? ` ${um(ms, welt.jetzt)}` : '');
+  const entryClosed = (consequence) => {
+    const g = geschlossenSeit(e, st);
+    const state = g.dropped ? t('The entry has been dropped{when}.', { when: when(g.ms) }) : t('The entry has been done{when}.', { when: when(g.ms) });
+    return { titel: t('Already done'), grund: `${state} ${consequence}` };
+  };
   if (s.art === 'antwort' && kind === 'question' && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
-    return { titel: 'Schon beantwortet', grund: `Die Frage ist ${seit(g)}${g.wort === 'verworfen' ? 'verworfen' : 'beantwortet'} worden${st.result ? ` (${kurz(st.result, 80)})` : ''}. Deine Antwort wurde nicht gesendet.` };
+    const values = { when: when(g.ms), result: st.result ? ` (${kurz(st.result, 80)})` : '' };
+    const state = g.dropped ? t('The question has been dropped{when}{result}.', values) : t('The question has been answered{when}{result}.', values);
+    return { titel: t('Already answered'), grund: `${state} ${t('Your answer was not sent.')}` };
   }
   if (s.art === 'urteil') {
     if (geschlossen(st)) {
       const g = geschlossenSeit(e, st);
-      return { titel: 'Schon beantwortet', grund: `Die Abnahme ist ${seit(g)}${g.wort === 'verworfen' ? 'verworfen' : 'beantwortet'} worden. Dein Urteil wurde nicht gesendet.` };
+      const state = g.dropped ? t('The review has been dropped{when}.', { when: when(g.ms) }) : t('The review has been answered{when}.', { when: when(g.ms) });
+      return { titel: t('Already answered'), grund: `${state} ${t('Your verdict was not sent.')}` };
     }
     if (s.runde && abnahmeSchritte(e).runde !== s.runde) {
-      return { titel: 'Schon beantwortet', grund: `Zu dieser Abnahme gibt es eine neue Runde. Dein Urteil gehörte zu Runde ${s.runde} und wurde nicht gesendet.` };
+      return { titel: t('Already answered'), grund: t('This review has a new round. Your verdict belonged to round {round} and was not sent.', { round: s.runde }) };
     }
   }
-  if (['rang', 'verwerfen', 'adressieren', 'nachtrag', 'postpone'].includes(s.art) && geschlossen(st)) {
-    const g = geschlossenSeit(e, st);
-    return { titel: 'Schon erledigt', grund: `Der Eintrag ist ${seit(g)}${g.wort} worden. Deine Änderung wurde nicht gesendet.` };
-  }
+  if (['rang', 'verwerfen', 'adressieren', 'nachtrag', 'postpone'].includes(s.art) && geschlossen(st)) return entryClosed(t('Your change was not sent.'));
   if (s.art === 'postpone' && st.status === 'in_progress') {
     return { titel: t('In progress'), grund: t('A session is working on the entry by now. Your postponement was not sent.') };
   }
-  if (s.art === 'erledigt' && geschlossen(st)) {
-    const g = geschlossenSeit(e, st);
-    return { titel: 'Schon erledigt', grund: `Der Eintrag ist ${seit(g)}${g.wort} worden. Dein Erledigt wurde nicht gesendet.` };
-  }
+  if (s.art === 'erledigt' && geschlossen(st)) return entryClosed(t('Your “Done” was not sent.'));
   if (s.art === 'einsortieren') {
-    if (geschlossen(st)) {
-      const g = geschlossenSeit(e, st);
-      return { titel: 'Schon erledigt', grund: `Der Eintrag ist ${seit(g)}${g.wort} worden. Dein Nachtrag wurde nicht gesendet.` };
-    }
+    if (geschlossen(st)) return entryClosed(t('Your addendum was not sent.'));
     if (!imEingang(e)) {
       const letzte = umadressierungen(e).at(-1);
-      const wohin = adressText(adressListe(wirksamerKopf(e))) || 'ein neues Ziel';
-      const zeit = letzte ? `${um(ulidZeit(letzte.ulid), welt.jetzt)} ` : '';
-      return { titel: 'Schon einsortiert', grund: `Der Eintrag ist ${zeit}an ${wohin} adressiert worden. Dein Nachtrag an ${s.ziel === 'user' ? 'dich' : s.ziel} wurde nicht gesendet.` };
+      const target = adressText(adressListe(wirksamerKopf(e))) || t('a new target');
+      const state = t('The entry has been addressed to {target}{when}.', { target, when: when(letzte ? ulidZeit(letzte.ulid) : null) });
+      return { titel: t('Already filed'), grund: `${state} ${t('Your addendum to {to} was not sent.', { to: s.ziel === 'user' ? t('you') : s.ziel })}` };
     }
   }
   return null;
@@ -187,7 +187,7 @@ export class Schreiber {
   async vorbereiten(id) {
     const welt = await ladeWelt(this.db, this.jetzt());
     const e = id ? finde(welt.eintraege, id) : null;
-    if (id && !e) throw new Fehler(`Ein Eintrag mit der ID ${idMitStrich(id)} liegt nicht auf diesem Gerät`, 1);
+    if (id && !e) throw new Fehler(t('An entry with the ID {id} is not on this device', { id: idMitStrich(id) }), 1);
     return { welt, e, st: e ? welt.buch.zustand(e) : null, ctx: await this.kontext(welt, await this.zeit()) };
   }
 
@@ -203,11 +203,15 @@ export class Schreiber {
       const { e, ctx } = await this.vorbereiten(id);
       const sendung = antwortDateien(ctx, e, { wahl, text, anhaenge });
       const roh = wahl ? moeglichkeitenRoh(e).find((m) => m.wahl.toLowerCase() === String(wahl).toLowerCase()) : null;
-      const bild = roh ? ` „${roh.wahl}“` : '';
+      const choice = roh ? ` ${t('“{name}”', { name: roh.wahl })}` : '';
       const n = anhaenge.length;
-      const dazu = [String(text ?? '').trim() ? 'Text' : null, n ? `${n} ${n === 1 ? 'Anhang' : 'Anhängen'}` : null].filter(Boolean).join(' und ');
+      const withText = Boolean(String(text ?? '').trim());
+      let saved;
+      if (n && withText) saved = tn('Answer{choice} with text and 1 attachment saved', 'Answer{choice} with text and {n} attachments saved', n, { choice });
+      else if (n) saved = tn('Answer{choice} with 1 attachment saved', 'Answer{choice} with {n} attachments saved', n, { choice });
+      else saved = withText ? t('Answer{choice} with text saved', { choice }) : t('Answer{choice} saved', { choice });
       return this.einreihen({ eintrag: e.id, art: 'antwort', wahl: roh?.wahl ?? null, text: String(text ?? '').trim(), anhaenge, von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: `Antwort${bild}${dazu ? ` mit ${dazu}` : ''} gespeichert` });
+        sendung, { entwurf, personenErlaubt, hinweisText: saved });
     });
   }
 
@@ -216,14 +220,14 @@ export class Schreiber {
       const { e, st, ctx } = await this.vorbereiten(id);
       const sendung = urteilDateien(ctx, e, st, text);
       return this.einreihen({ eintrag: e.id, art: 'urteil', verdict: sendung.verdict, runde: sendung.runde, antwort: text, von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: `Antwort zur Abnahme ${idMitStrich(e.id)} gespeichert` });
+        sendung, { entwurf, personenErlaubt, hinweisText: t('Answer to review {id} saved', { id: idMitStrich(e.id) }) });
     });
   }
 
   erledigen(id, { entwurf = null, ergebnis = undefined } = {}) {
     return this.versuche(async () => {
       const { e, ctx } = await this.vorbereiten(id);
-      return this.einreihen({ eintrag: e.id, art: 'erledigt', von: ctx.geraet }, erledigtDateien(ctx, e, ergebnis), { entwurf, hinweisText: `Eintrag ${idMitStrich(e.id)} als erledigt gespeichert` });
+      return this.einreihen({ eintrag: e.id, art: 'erledigt', von: ctx.geraet }, erledigtDateien(ctx, e, ergebnis), { entwurf, hinweisText: t('Entry {id} saved as done', { id: idMitStrich(e.id) }) });
     });
   }
 
@@ -233,7 +237,7 @@ export class Schreiber {
       const { e, st, ctx } = await this.vorbereiten(id);
       const sendung = rangDateien(ctx, e, st, { rang, dringend });
       if (sendung.unveraendert) return { ok: true, id: null, unveraendert: true };
-      return this.einreihen({ eintrag: e.id, art: 'rang', rang, dringend, von: ctx.geraet }, sendung, { hinweisText: `Priorität von ${idMitStrich(e.id)} gespeichert` });
+      return this.einreihen({ eintrag: e.id, art: 'rang', rang, dringend, von: ctx.geraet }, sendung, { hinweisText: t('Priority of {id} saved', { id: idMitStrich(e.id) }) });
     });
   }
 
@@ -251,7 +255,7 @@ export class Schreiber {
     return this.versuche(async () => {
       const { e, ctx } = await this.vorbereiten(id);
       return this.einreihen({ eintrag: e.id, art: 'verwerfen', satz: String(grund ?? '').trim(), von: ctx.geraet }, verwerfenDateien(ctx, e, grund),
-        { entwurf, personenErlaubt, hinweisText: `Eintrag ${idMitStrich(e.id)} als verworfen gespeichert` });
+        { entwurf, personenErlaubt, hinweisText: t('Entry {id} saved as dropped', { id: idMitStrich(e.id) }) });
     });
   }
 
@@ -262,7 +266,7 @@ export class Schreiber {
       const sendung = routeDateien(ctx, e, { to: an, project: projekt, reason: satz });
       if (sendung.unveraendert) return { ok: true, id: null, unveraendert: true };
       return this.einreihen({ eintrag: e.id, art: 'adressieren', an, satz: String(satz ?? '').trim(), von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: `Eintrag ${idMitStrich(e.id)} neu adressiert` });
+        sendung, { entwurf, personenErlaubt, hinweisText: t('Entry {id} addressed anew', { id: idMitStrich(e.id) }) });
     });
   }
 
@@ -272,7 +276,7 @@ export class Schreiber {
       const { e, ctx } = await this.vorbereiten(id);
       const sendung = antwortDateien(ctx, e, { text, anhaenge, nachtrag: true });
       return this.einreihen({ eintrag: e.id, art: 'nachtrag', text: String(text ?? '').trim(), anhaenge, von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: `Nachtrag zu ${idMitStrich(e.id)} gespeichert` });
+        sendung, { entwurf, personenErlaubt, hinweisText: t('Addendum to {id} saved', { id: idMitStrich(e.id) }) });
     });
   }
 
@@ -281,7 +285,7 @@ export class Schreiber {
       const { e, ctx } = await this.vorbereiten(id);
       const sendung = routeDateien(ctx, e, ziel === 'user' ? { to: ['user'], reason: satz } : { to: [`project:${ziel}`], project: ziel, reason: satz });
       return this.einreihen({ eintrag: e.id, art: 'einsortieren', ziel, satz: String(satz ?? '').trim(), von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: `Eintrag ${idMitStrich(e.id)} ${ziel === 'user' ? 'an dich' : `an ${ziel}`} einsortiert.` });
+        sendung, { entwurf, personenErlaubt, hinweisText: ziel === 'user' ? t('Entry {id} filed to you.', { id: idMitStrich(e.id) }) : t('Entry {id} filed to {target}.', { id: idMitStrich(e.id), target: ziel }) });
     });
   }
 
@@ -290,7 +294,7 @@ export class Schreiber {
       const { ctx } = await this.vorbereiten(null);
       const sendung = anlegenDateien(ctx, { art, titel, an, text, rang, dringend, anhaenge });
       return this.einreihen({ eintrag: sendung.id, art: 'anlegen', neueArt: art, eintragTitel: String(titel).trim(), anhaenge, von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: `Eintrag ${idMitStrich(sendung.id)} gespeichert` });
+        sendung, { entwurf, personenErlaubt, hinweisText: t('Entry {id} saved', { id: idMitStrich(sendung.id) }) });
     });
   }
 
@@ -326,8 +330,8 @@ export class Schreiber {
     await this.db.entferne('entwuerfe', anhangKey);
     this.beiAenderung();
     this.hinweis({
-      text: 'Entwurf verworfen',
-      nicht: 'Seitdem steht wieder etwas im Entwurf. Er bleibt, wie er ist.',
+      text: t('Draft discarded'),
+      nicht: t('There is something in the draft again. It stays as it is.'),
       rueckgaengig: async () => {
         if ((await this.db.lies('entwuerfe', schluessel)) || (await this.db.lies('entwuerfe', anhangKey))) return false;
         if (text) await this.db.schreibe('entwuerfe', text);
@@ -427,7 +431,7 @@ export class Schreiber {
       try { wie = await this.sendeEine(liste[0]); } catch (e) {
         // Ein Fehler im eigenen Code darf die Sendung nicht auf „wird gesendet“ stehen lassen
         const s = await this.sendung(liste[0].id);
-        if (s) await this.setze(s, { zustand: 'fehler', grund: `Beim Senden ist ein Fehler aufgetreten (${String(e?.message ?? e)}).` });
+        if (s) await this.setze(s, { zustand: 'fehler', grund: t('Sending failed ({error}).', { error: String(e?.message ?? e) }) });
         wie = 'halt';
       }
       if (wie === 'halt') return;
@@ -444,22 +448,22 @@ export class Schreiber {
     const behandle = async (f) => {
       if (f.art === 'netz' || f.art === 'abgebrochen') {
         // Einmal je Sendung sagen, dass sie auf Netz wartet: nach Ablauf von Rückgängig verschwindet sonst jedes Zeichen von ihr
-        const wer = sendungText(s) || 'Die Sendung';
-        const gesagt = s.netzGemeldet || this.meldung(`${wer} wartet auf Netz und geht raus, sobald du online bist.`) !== false;
+        const wer = sendungText(s) || t('The submission');
+        const gesagt = s.netzGemeldet || this.meldung(t('{what} is waiting for the network and goes out as soon as you are online.', { what: wer })) !== false;
         return liegen({ nichtVor: this.jetzt() + NETZ_WIEDER_MS, warteArt: 'netz', netzGemeldet: gesagt });
       }
       if (f.art === 'limit') return liegen({ nichtVor: f.bis ?? this.jetzt() + WIEDER_MS });
       if (f.art === 'token') { await this.setze(s, { zustand: 'token' }); return 'halt'; }
       if (f.art === 'verboten') { await this.setze(s, { zustand: 'verboten' }); return 'halt'; }
-      if (f.art === 'nicht-gefunden') { await this.setze(s, { zustand: 'fehler', grund: 'GitHub findet das Repo nicht. Prüfe in Mehr, ob Repo und Token zusammenpassen.' }); return 'halt'; }
-      if ((f.status ?? 0) >= 500 || f.art === 'intern') return liegen({ nichtVor: this.jetzt() + WIEDER_MS, grund: `GitHub antwortet mit Status ${f.status ?? '?'}.` });
-      if (f.art === 'ungueltig') { await this.setze(s, { zustand: 'fehler', grund: `Die Sendung geht nicht raus, weil die App sie für ungültig hält (${f.message}). Verwirf sie und gib sie neu ein.` }); return 'halt'; }
-      await this.setze(s, { zustand: 'fehler', grund: `GitHub lehnt die Sendung ab (${f.message ?? f.art}).` });
+      if (f.art === 'nicht-gefunden') { await this.setze(s, { zustand: 'fehler', grund: t('GitHub does not find the repository. Check under More that repository and token belong together.') }); return 'halt'; }
+      if ((f.status ?? 0) >= 500 || f.art === 'intern') return liegen({ nichtVor: this.jetzt() + WIEDER_MS, grund: t('GitHub answers with status {status}.', { status: f.status ?? '?' }) });
+      if (f.art === 'ungueltig') { await this.setze(s, { zustand: 'fehler', grund: t('The submission does not go out because the app considers it invalid ({reason}). Discard it and enter it again.', { reason: f.message }) }); return 'halt'; }
+      await this.setze(s, { zustand: 'fehler', grund: t('GitHub rejects the submission ({reason}).', { reason: f.message ?? f.art }) });
       return 'halt';
     };
     // Meldet das Gerät kein Netz, wartet die Sendung gleich, ohne je „wird gesendet“ zu zeigen
     await this.pruefeNetz();   // Probe: ein VPN hält navigator.onLine im Flugmodus auf true
-    if (!this.amNetz()) return behandle(new AbgleichFehler('netz', 'Das Gerät meldet kein Netz'));
+    if (!this.amNetz()) return behandle(new AbgleichFehler('netz', t('The device reports no network')));
     s = await this.setze(s0, { zustand: 'sendet' });
     let dateien = s.dateien;
     let nachricht = s.nachricht;
@@ -508,7 +512,7 @@ export class Schreiber {
     const fertig = this.nachgeholt.splice(0);
     if (!fertig.length) return;
     const um = uhrzeit(fertig.at(-1).zeit);
-    this.meldung(fertig.length === 1 ? `${fertig[0].wer || 'Die Sendung'} gesendet um ${um}.` : `${fertig.length} Sendungen gesendet um ${um}.`);
+    this.meldung(fertig.length === 1 ? t('{what} sent at {time}.', { what: fertig[0].wer || t('The submission'), time: um }) : tn('1 submission sent at {time}.', '{n} submissions sent at {time}.', fertig.length, { time: um }));
   }
 
   /** Entfernt gesendete Sendungen, deren Dateien der Abgleich schon kennt. */

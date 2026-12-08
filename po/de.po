@@ -740,3 +740,311 @@ msgid "Draft: {done} of {n} step judged, not sent yet"
 msgid_plural "Draft: {done} of {n} steps judged, not sent yet"
 msgstr[0] "Entwurf: {done} von {n} Schritt beurteilt, noch nicht gesendet"
 msgstr[1] "Entwurf: {done} von {n} Schritten beurteilt, noch nicht gesendet"
+
+msgid "Sending is not set up here."
+msgstr "Senden ist hier nicht eingerichtet."
+
+msgid "Your input stays on this device."
+msgstr "Deine Eingabe bleibt auf diesem Gerät."
+
+msgid "The entry has been dropped{when}."
+msgstr "Der Eintrag ist{when} verworfen worden."
+
+msgid "The entry has been done{when}."
+msgstr "Der Eintrag ist{when} erledigt worden."
+
+msgid "The question has been dropped{when}{result}."
+msgstr "Die Frage ist{when} verworfen worden{result}."
+
+msgid "The question has been answered{when}{result}."
+msgstr "Die Frage ist{when} beantwortet worden{result}."
+
+msgid "Your answer was not sent."
+msgstr "Deine Antwort wurde nicht gesendet."
+
+msgid "The review has been dropped{when}."
+msgstr "Die Abnahme ist{when} verworfen worden."
+
+msgid "The review has been answered{when}."
+msgstr "Die Abnahme ist{when} beantwortet worden."
+
+msgid "Your verdict was not sent."
+msgstr "Dein Urteil wurde nicht gesendet."
+
+msgid "This review has a new round. Your verdict belonged to round {round} and was not sent."
+msgstr "Zu dieser Abnahme gibt es eine neue Runde. Dein Urteil gehörte zu Runde {round} und wurde nicht gesendet."
+
+msgid "Your change was not sent."
+msgstr "Deine Änderung wurde nicht gesendet."
+
+msgid "Your “Done” was not sent."
+msgstr "Dein Erledigt wurde nicht gesendet."
+
+msgid "Your addendum was not sent."
+msgstr "Dein Nachtrag wurde nicht gesendet."
+
+msgid "a new target"
+msgstr "ein neues Ziel"
+
+msgid "The entry has been addressed to {target}{when}."
+msgstr "Der Eintrag ist{when} an {target} adressiert worden."
+
+msgid "Your addendum to {to} was not sent."
+msgstr "Dein Nachtrag an {to} wurde nicht gesendet."
+
+msgid "An entry with the ID {id} is not on this device"
+msgstr "Ein Eintrag mit der ID {id} liegt nicht auf diesem Gerät"
+
+msgid "“{name}”"
+msgstr "„{name}“"
+
+msgid "Answer{choice} with text saved"
+msgstr "Antwort{choice} mit Text gespeichert"
+
+msgid "Answer{choice} saved"
+msgstr "Antwort{choice} gespeichert"
+
+msgid "Answer to review {id} saved"
+msgstr "Antwort zur Abnahme {id} gespeichert"
+
+msgid "Entry {id} saved as done"
+msgstr "Eintrag {id} als erledigt gespeichert"
+
+msgid "Priority of {id} saved"
+msgstr "Priorität von {id} gespeichert"
+
+msgid "Entry {id} saved as dropped"
+msgstr "Eintrag {id} als verworfen gespeichert"
+
+msgid "Entry {id} addressed anew"
+msgstr "Eintrag {id} neu adressiert"
+
+msgid "Addendum to {id} saved"
+msgstr "Nachtrag zu {id} gespeichert"
+
+msgid "Entry {id} filed to you."
+msgstr "Eintrag {id} an dich einsortiert."
+
+msgid "Entry {id} filed to {target}."
+msgstr "Eintrag {id} an {target} einsortiert."
+
+msgid "Entry {id} saved"
+msgstr "Eintrag {id} gespeichert"
+
+msgid "Draft discarded"
+msgstr "Entwurf verworfen"
+
+msgid "There is something in the draft again. It stays as it is."
+msgstr "Seitdem steht wieder etwas im Entwurf. Er bleibt, wie er ist."
+
+msgid "Sending failed ({error})."
+msgstr "Beim Senden ist ein Fehler aufgetreten ({error})."
+
+msgid "The submission"
+msgstr "Die Sendung"
+
+msgid "{what} is waiting for the network and goes out as soon as you are online."
+msgstr "{what} wartet auf Netz und geht raus, sobald du online bist."
+
+msgid "GitHub does not find the repository. Check under More that repository and token belong together."
+msgstr "GitHub findet das Repo nicht. Prüfe in Mehr, ob Repo und Token zusammenpassen."
+
+msgid "GitHub answers with status {status}."
+msgstr "GitHub antwortet mit Status {status}."
+
+msgid "The submission does not go out because the app considers it invalid ({reason}). Discard it and enter it again."
+msgstr "Die Sendung geht nicht raus, weil die App sie für ungültig hält ({reason}). Verwirf sie und gib sie neu ein."
+
+msgid "GitHub rejects the submission ({reason})."
+msgstr "GitHub lehnt die Sendung ab ({reason})."
+
+msgid "The device reports no network"
+msgstr "Das Gerät meldet kein Netz"
+
+msgid "{what} sent at {time}."
+msgstr "{what} gesendet um {time}."
+
+msgid "Attachment {name}: the file name is not allowed"
+msgstr "Anhang {name}: der Dateiname ist nicht zulässig"
+
+msgid "Attachment {name} appears twice"
+msgstr "Anhang {name} kommt zweimal vor"
+
+msgid "Attachment {name} has {size}; at most {max} is allowed"
+msgstr "Anhang {name} ist {size} groß; erlaubt sind höchstens {max}"
+
+msgid "“{choice}” is not an option of {id}"
+msgstr "„{choice}“ ist keine Möglichkeit von {id}"
+
+msgid "The addendum needs text"
+msgstr "Der Nachtrag braucht Text"
+
+msgid "The answer needs an option or a text"
+msgstr "Die Antwort braucht eine Möglichkeit oder einen Text"
+
+msgid "rank needs a priority or the urgency"
+msgstr "rank braucht eine Priorität oder die Dringlichkeit"
+
+msgid "The priority is 1 (High), 2 (Normal) or 3 (Low)"
+msgstr "Die Priorität ist 1 (Hoch), 2 (Normal) oder 3 (Niedrig)"
+
+msgid "The reason is missing"
+msgstr "Der Grund fehlt"
+
+msgid "route needs an address"
+msgstr "route braucht eine Adresse"
+
+msgid "An entry cannot be addressed anew to all"
+msgstr "Neu adressieren geht nicht an all"
+
+msgid "Enter a title."
+msgstr "Gib einen Titel ein."
+
+msgid "The title has {n} characters; at most 120 are allowed."
+msgstr "Der Titel hat {n} Zeichen; erlaubt sind höchstens 120."
+
+msgid "The title is a single line."
+msgstr "Der Titel steht in einer Zeile."
+
+msgid "This kind needs a text."
+msgstr "Diese Art braucht einen Text."
+
+msgid "in the title"
+msgstr "im Titel"
+
+msgid "in the text"
+msgstr "im Text"
+
+msgid "in your sentence"
+msgstr "in deinem Satz"
+
+msgid "in the note"
+msgstr "in der Anmerkung"
+
+msgid "in the reason"
+msgstr "im Grund"
+
+msgid "in the name of an attachment"
+msgstr "im Namen eines Anhangs"
+
+msgid "in attachment {name}"
+msgstr "im Anhang {name}"
+
+msgid "in step {n}"
+msgstr "in Schritt {n}"
+
+msgid "in the answer"
+msgstr "in der Antwort"
+
+msgid "You"
+msgstr "Du"
+
+msgid "To you"
+msgstr "An dich"
+
+msgid "Projects"
+msgstr "Projekte"
+
+msgid "Computers"
+msgstr "Rechner"
+
+msgid "The entry is not on this device."
+msgstr "Der Eintrag liegt nicht auf diesem Gerät."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "The entry is already closed. You can no longer change it."
+msgstr "Der Eintrag ist schon abgeschlossen. Du kannst ihn nicht mehr ändern."
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Change the priority or the address, then you can save."
+msgstr "Ändere die Priorität oder die Adresse, dann kannst du speichern."
+
+msgid "Urgent: also notifies between 22:00 and 07:00"
+msgstr "Dringend: meldet auch zwischen 22 und 7 Uhr"
+
+msgid "Where does the entry go?"
+msgstr "Wohin geht der Eintrag?"
+
+msgid "Sentence on the new address (optional)"
+msgstr "Satz zur neuen Adresse (freiwillig)"
+
+msgid "Your addendum"
+msgstr "Dein Nachtrag"
+
+msgid "Send addendum"
+msgstr "Nachtrag senden"
+
+msgid "Mark done"
+msgstr "Erledigen"
+
+msgid "Result (optional)"
+msgstr "Ergebnis (freiwillig)"
+
+msgid "Send done"
+msgstr "Erledigt senden"
+
+msgid "Drop"
+msgstr "Verwerfen"
+
+msgid "Reason"
+msgstr "Grund"
+
+msgid "Send drop"
+msgstr "Verwerfen senden"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "two"
+msgstr "zwei"
+
+msgid "three"
+msgstr "drei"
+
+msgid ", line {line}"
+msgstr ", Zeile {line}"
+
+msgid "Secret found"
+msgstr "Geheimnis gefunden"
+
+msgid "Personal details found"
+msgstr "Persönliche Angaben gefunden"
+
+msgid "The app finds personal details: {where}. Remove them, or send anyway if you need them here."
+msgstr "Die App findet persönliche Angaben: {where}. Entferne sie, oder sende trotzdem, wenn du sie hier brauchst."
+
+msgid "Send anyway"
+msgstr "Trotzdem senden"
+
+msgid "Not saved"
+msgstr "Nicht gespeichert"
+
+msgid "The app could not save your input."
+msgstr "Die App konnte die Eingabe nicht speichern."
+
+msgid "Saving failed ({error})."
+msgstr "Beim Speichern ist ein Fehler aufgetreten ({error})."
+
+msgid "Answer{choice} with text and 1 attachment saved"
+msgid_plural "Answer{choice} with text and {n} attachments saved"
+msgstr[0] "Antwort{choice} mit Text und 1 Anhang gespeichert"
+msgstr[1] "Antwort{choice} mit Text und {n} Anhängen gespeichert"
+
+msgid "Answer{choice} with 1 attachment saved"
+msgid_plural "Answer{choice} with {n} attachments saved"
+msgstr[0] "Antwort{choice} mit 1 Anhang gespeichert"
+msgstr[1] "Antwort{choice} mit {n} Anhängen gespeichert"
+
+msgid "1 submission sent at {time}."
+msgid_plural "{n} submissions sent at {time}."
+msgstr[0] "1 Sendung gesendet um {time}."
+msgstr[1] "{n} Sendungen gesendet um {time}."
+
+msgid "The app finds a secret: {where}. It does not send it. Remove it and send again."
+msgid_plural "The app finds {count} secrets: {where}. It does not send them. Remove them and send again."
+msgstr[0] "Die App findet ein Geheimnis: {where}. Sie sendet es nicht. Entferne es und sende noch einmal."
+msgstr[1] "Die App findet {count} Geheimnisse: {where}. Sie sendet es nicht. Entferne es und sende noch einmal."

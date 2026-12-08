@@ -14,6 +14,7 @@ import { t } from './i18n.js';
 import { adressListe, projektDes, wirksamerKopf, absender } from './zustand.js';
 import { ANHANG_MAX, anhangTexte, basisGroesse, groessenWort, nameGueltig } from './anhaenge.js';
 
+// Text written into the data files ("Antwort …", "Abnahme Runde …") is data like the post tool writes it and is not translated.
 const PROSA = ['Options', 'Blocking', 'Result', 'Reason', 'Note'];
 /** Wie lang eine Zeile im Feld Result höchstens wird (_short im Werkzeug). */
 const KURZ = 200;
@@ -36,11 +37,11 @@ const doc = (felder, text = '', titel = null) => new Doc(titel, felder, text);
 function anhaengeGeprueft(anhaenge) {
   const gesehen = new Set();
   for (const a of anhaenge ?? []) {
-    if (!nameGueltig(a.name)) throw new Fehler(`Anhang ${sichtbar(a.name, true)}: der Dateiname ist nicht zulässig`, 2);
-    if (gesehen.has(a.name)) throw new Fehler(`Anhang ${sichtbar(a.name, true)} kommt zweimal vor`, 2);
+    if (!nameGueltig(a.name)) throw new Fehler(t('Attachment {name}: the file name is not allowed', { name: sichtbar(a.name, true) }), 2);
+    if (gesehen.has(a.name)) throw new Fehler(t('Attachment {name} appears twice', { name: sichtbar(a.name, true) }), 2);
     gesehen.add(a.name);
     const n = basisGroesse(a.daten);
-    if (n > ANHANG_MAX) throw new Fehler(`Anhang ${sichtbar(a.name, true)} ist ${groessenWort(n)} groß; erlaubt sind höchstens ${groessenWort(ANHANG_MAX)}`, 2);
+    if (n > ANHANG_MAX) throw new Fehler(t('Attachment {name} has {size}; at most {max} is allowed', { name: sichtbar(a.name, true), size: groessenWort(n), max: groessenWort(ANHANG_MAX) }), 2);
   }
   return anhaenge ?? [];
 }
@@ -83,28 +84,28 @@ export function moeglichkeitenRoh(e) {
 export function antwortDateien(ctx, e, { wahl = null, text = '', nachtrag = false, anhaenge: roh = [] } = {}) {
   const anhaenge = anhaengeGeprueft(roh);
   const kind = e.head.get('Kind');
-  const t = normText(text);
+  const body = normText(text);
   const gewaehlt = wahl ? moeglichkeitenRoh(e).find((m) => m.wahl.toLowerCase() === String(wahl).toLowerCase())?.text ?? null : null;
-  if (wahl && gewaehlt === null) throw new Fehler(`„${sichtbar(wahl, true)}“ ist keine Möglichkeit von ${idMitStrich(e.id)}`, 2);
+  if (wahl && gewaehlt === null) throw new Fehler(t('“{choice}” is not an option of {id}', { choice: sichtbar(wahl, true), id: idMitStrich(e.id) }), 2);
   if (kind !== 'question' || nachtrag) {
-    const koerper = kind === 'question' && gewaehlt ? `Antwort ${gewaehlt}${t ? `\n\n${t}` : ''}` : t;
-    if (!koerper) throw new Fehler('Der Nachtrag braucht Text', 2);
+    const koerper = kind === 'question' && gewaehlt ? `Antwort ${gewaehlt}${body ? `\n\n${body}` : ''}` : body;
+    if (!koerper) throw new Fehler(t('The addendum needs text'), 2);
     const u = ctx.ulid();
     const d = doc(mitAnhangFeld([['By', ctx.stempel]], anhaenge), koerper);
     return {
       dateien: [datei(ereignis(e.id, u, 'addendum'), d), ...anhangDateien(`${pfadEintrag(e.id)}/attachments/${u}`, anhaenge)],
-      nachricht: `post: addendum ${e.id}`, eingaben: [{ wo: 'Text', text: t }, ...anhangTexte(anhaenge)], pruef: d,
+      nachricht: `post: addendum ${e.id}`, eingaben: [{ wo: 'Text', text: body }, ...anhangTexte(anhaenge)], pruef: d,
     };
   }
-  if (!gewaehlt && !t) throw new Fehler('Die Antwort braucht eine Möglichkeit oder einen Text', 2);
+  if (!gewaehlt && !body) throw new Fehler(t('The answer needs an option or a text'), 2);
   // Die Anhänge gehören zum Nachtrag mit der Antwort, nicht zur Statusdatei: ihre ULID ist die des Nachtrags (answer im Werkzeug)
   const u = ctx.ulid();
-  const d = doc(mitAnhangFeld([['By', ctx.stempel], ...(gewaehlt ? [['Answer', gewaehlt]] : [])], anhaenge), t);
-  const gegeben = gewaehlt ?? kurz(t.split('\n')[0], KURZ);
+  const d = doc(mitAnhangFeld([['By', ctx.stempel], ...(gewaehlt ? [['Answer', gewaehlt]] : [])], anhaenge), body);
+  const gegeben = gewaehlt ?? kurz(body.split('\n')[0], KURZ);
   const status = doc([['By', ctx.stempel], ['Status', 'done'], ['Result', `Antwort: ${gegeben}`]]);
   return {
     dateien: [datei(ereignis(e.id, u, 'addendum'), d), ...anhangDateien(`${pfadEintrag(e.id)}/attachments/${u}`, anhaenge), datei(ereignis(e.id, ctx.ulid(), 'status'), status)],
-    nachricht: `post: answer ${e.id}`, eingaben: [{ wo: 'Text', text: t }, ...anhangTexte(anhaenge)], pruef: d,
+    nachricht: `post: answer ${e.id}`, eingaben: [{ wo: 'Text', text: body }, ...anhangTexte(anhaenge)], pruef: d,
   };
 }
 
@@ -119,8 +120,8 @@ export function erledigtDateien(ctx, e, ergebnis = 'Erledigt in der App') {
  * den Feldern, die sich ändern. `st` ist der Zustand des Eintrags; ändert sich nichts, gibt es keine Datei.
  */
 export function rangDateien(ctx, e, st, { rang = null, dringend = null } = {}) {
-  if (rang === null && dringend === null) throw new Fehler('rank braucht eine Priorität oder die Dringlichkeit', 2);
-  if (rang !== null && ![1, 2, 3].includes(Number(rang))) throw new Fehler('Die Priorität ist 1 (Hoch), 2 (Normal) oder 3 (Niedrig)', 2);
+  if (rang === null && dringend === null) throw new Fehler(t('rank needs a priority or the urgency'), 2);
+  if (rang !== null && ![1, 2, 3].includes(Number(rang))) throw new Fehler(t('The priority is 1 (High), 2 (Normal) or 3 (Low)'), 2);
   const felder = [['By', ctx.stempel]];
   if (rang !== null && Number(rang) !== st.priority) felder.push(['Priority', String(Number(rang))]);
   if (dringend !== null && Boolean(dringend) !== st.urgent) felder.push(['Urgent', dringend ? 'yes' : 'no']);
@@ -131,11 +132,11 @@ export function rangDateien(ctx, e, st, { rang = null, dringend = null } = {}) {
 
 /** Verwerfen (`drop ID GRUND`): die Statusdatei `dropped` mit Grund (erste Zeile) und dem Rest als Text. Ohne Grund Fehler. */
 export function verwerfenDateien(ctx, e, grund) {
-  const t = normText(grund).trim();
-  if (!t) throw new Fehler('Der Grund fehlt', 2);
-  const [erste, ...rest] = t.split('\n');
+  const reason = normText(grund).trim();
+  if (!reason) throw new Fehler(t('The reason is missing'), 2);
+  const [erste, ...rest] = reason.split('\n');
   const d = doc([['By', ctx.stempel], ['Status', 'dropped'], ['Reason', erste.trim()]], rest.join('\n').replace(/^\n+|\n+$/g, ''));
-  return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: drop ${e.id}`, eingaben: [{ wo: 'Grund', text: t }], pruef: d };
+  return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'status'), d)], nachricht: `post: drop ${e.id}`, eingaben: [{ wo: 'Grund', text: reason }], pruef: d };
 }
 
 /**
@@ -197,7 +198,7 @@ function folgeKoerper(e, a, runde, schritte) {
 export function urteilDateien(ctx, e, st, antwortText, { nachtrag = false } = {}) {
   const text = normText(antwortText);
   if (nachtrag) {
-    if (!text) throw new Fehler('Der Nachtrag braucht Text', 2);
+    if (!text) throw new Fehler(t('The addendum needs text'), 2);
     const d = doc([['By', ctx.stempel]], text);
     return { dateien: [datei(ereignis(e.id, ctx.ulid(), 'addendum'), d)], nachricht: `post: addendum ${e.id}`, eingaben: [{ wo: 'Anmerkung', text }], pruef: d };
   }
@@ -257,8 +258,8 @@ function projektNach(alt, to, genannt) {
  * [--reason TEXT]`). Wirksam ist der letzte Nachtrag mit `To` (wirksamerKopf). Ist nichts neu, gibt es keine Datei.
  */
 export function routeDateien(ctx, e, { to, project = null, reason = '' }) {
-  if (!to?.length) throw new Fehler('route braucht eine Adresse', 2);
-  if (to.includes('all')) throw new Fehler('Neu adressieren geht nicht an all', 2);
+  if (!to?.length) throw new Fehler(t('route needs an address'), 2);
+  if (to.includes('all')) throw new Fehler(t('An entry cannot be addressed anew to all'), 2);
   const vorher = wirksamerKopf(e);
   const altTo = adressListe(vorher);
   const altProjekt = vorher.get('Project') || (altTo.find((a) => a.startsWith('project:')) ?? '').slice(8).split('/')[0] || null;
@@ -279,11 +280,11 @@ const BRAUCHT_TEXT = ['question', 'approval', 'test', 'message', 'plan'];
 
 /** Die Prüfung vor dem Anlegen (nicht die auf Geheimnisse): Titel und Text wie das Werkzeug sie verlangt. */
 export function pruefeNeu({ art, titel, text }) {
-  const t = String(titel ?? '').trim();
-  if (!t) return { titel: 'Gib einen Titel ein.' };
-  if (Array.from(t).length > 120) return { titel: `Der Titel hat ${Array.from(t).length} Zeichen; erlaubt sind höchstens 120.` };
-  if (/[\r\n]/.test(t)) return { titel: 'Der Titel steht in einer Zeile.' };
-  if (BRAUCHT_TEXT.includes(art) && !normText(text)) return { text: 'Diese Art braucht einen Text.' };
+  const title = String(titel ?? '').trim();
+  if (!title) return { titel: t('Enter a title.') };
+  if (Array.from(title).length > 120) return { titel: t('The title has {n} characters; at most 120 are allowed.', { n: Array.from(title).length }) };
+  if (/[\r\n]/.test(title)) return { titel: t('The title is a single line.') };
+  if (BRAUCHT_TEXT.includes(art) && !normText(text)) return { text: t('This kind needs a text.') };
   return null;
 }
 
@@ -314,8 +315,17 @@ export function anlegenDateien(ctx, { art, titel, an = null, text = '', rang = 2
 // ---- Prüfung auf Geheimnisse und Personendaten
 
 /** Welche Teile der Datei sind Eingaben des Nutzers? Der Hinweis nennt „im Titel“ statt einer Zeile der Datei. */
-const WO = (wo) => (wo === 'Titel' ? 'im Titel' : wo === 'Text' ? 'im Text' : wo === 'Satz' ? 'in deinem Satz' : wo === 'Anmerkung' ? 'in der Anmerkung' : wo === 'Grund' ? 'im Grund'
-  : wo === 'Name des Anhangs' ? 'im Namen eines Anhangs' : wo.startsWith('Anhang ') ? `im ${wo}` : `in ${wo}`);
+// `wo` is an internal key (also from anhangTexte): a fixed word, "Anhang NAME" or "Schritt N".
+function WO(wo) {
+  if (wo === 'Titel') return t('in the title');
+  if (wo === 'Text') return t('in the text');
+  if (wo === 'Satz') return t('in your sentence');
+  if (wo === 'Anmerkung') return t('in the note');
+  if (wo === 'Grund') return t('in the reason');
+  if (wo === 'Name des Anhangs') return t('in the name of an attachment');
+  if (wo.startsWith('Anhang ')) return t('in attachment {name}', { name: wo.slice('Anhang '.length) });
+  return t('in step {n}', { n: wo.slice('Schritt '.length) });
+}
 
 /**
  * Prüft eine Sendung vor dem Senden: Geheimnisse blockieren immer, Personendaten nur, solange der Nutzer sie nicht freigibt.
@@ -329,16 +339,16 @@ export function pruefeSendung(sendung) {
     const aus = [];
     for (const { wo, text, nurGeheimnis } of sendung.eingaben ?? []) {
       if (ohneNamen && nurGeheimnis) continue;   // der Name eines Anhangs geht nur durch die Prüfung auf Geheimnisse
-      for (const t of treffer(finder, text)) aus.push({ wo: WO(wo), ...t });
+      for (const hit of treffer(finder, text)) aus.push({ wo: WO(wo), ...hit });
     }
     return aus;
   };
   let geheimnisse = ordne(sendung.eingaben, geheimnisTreffer);
   if (!geheimnisse.length) {
     const rest = treffer(geheimnisTreffer, render(sendung.pruef));
-    geheimnisse = rest.map((t) => ({ wo: 'in der Antwort', ...t }));
+    geheimnisse = rest.map((hit) => ({ wo: t('in the answer'), ...hit }));
   }
   let personen = ordne(sendung.eingaben, personenTreffer, true);
-  if (!personen.length) personen = treffer(personenTreffer, render(sendung.pruef, PROSA)).map((t) => ({ wo: 'in der Antwort', ...t }));
+  if (!personen.length) personen = treffer(personenTreffer, render(sendung.pruef, PROSA)).map((hit) => ({ wo: t('in the answer'), ...hit }));
   return { geheimnisse, personen };
 }

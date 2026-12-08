@@ -3,22 +3,24 @@
 // { ok: false, pruefung } (Geheimnis oder Personendaten); sie nennt Ort und Art, nie den Wert (USI, SCH-3). Bei Personendaten
 // kann der Nutzer trotzdem senden, ein Geheimnis geht nie raus.
 import { el } from './dom.js';
+import { t, tn } from './i18n.js';
 import { band, knopf } from './karten.js';
 
-const ZAHL = ['', 'ein', 'zwei', 'drei'];
-const mehrere = (n, eins, viele) => (n === 1 ? eins : `${ZAHL[n] || n} ${viele}`);
+const countWord = (n) => (n === 2 ? t('two') : n === 3 ? t('three') : n);
 
 /** „im Text, Zeile 2 (Zugangsdaten)“ für die ersten Funde; weitere zählt der Satz mit. */
-const ort = (liste) => liste.slice(0, 3).map((t) => `${t.wo}${t.zeile ? `, Zeile ${t.zeile}` : ''} (${t.art})`).join('; ');
+const ort = (liste) => liste.slice(0, 3).map((hit) => `${hit.wo}${hit.zeile ? t(', line {line}', { line: hit.zeile }) : ''} (${hit.art})`).join('; ');
 
 /** Der Satz zur Ablehnung durch die Prüfung. */
 export function pruefungSatz(pruefung) {
   const g = pruefung.geheimnisse ?? [];
   if (g.length) {
-    return { titel: 'Geheimnis gefunden', satz: `Die App findet ${mehrere(g.length, 'ein Geheimnis', 'Geheimnisse')}: ${ort(g)}. Sie sendet es nicht. Entferne es und sende noch einmal.` };
+    const satz = tn('The app finds a secret: {where}. It does not send it. Remove it and send again.',
+      'The app finds {count} secrets: {where}. It does not send them. Remove them and send again.', g.length, { count: countWord(g.length), where: ort(g) });
+    return { titel: t('Secret found'), satz };
   }
   const p = pruefung.personen ?? [];
-  return { titel: 'Persönliche Angaben gefunden', satz: `Die App findet persönliche Angaben: ${ort(p)}. Entferne sie, oder sende trotzdem, wenn du sie hier brauchst.` };
+  return { titel: t('Personal details found'), satz: t('The app finds personal details: {where}. Remove them, or send anyway if you need them here.', { where: ort(p) }) };
 }
 
 /** Das Band zu einer abgelehnten Einreihung; `trotzdem` sendet noch einmal mit freigegebenen Personendaten. */
@@ -27,9 +29,9 @@ export function ablehnungBand(r, trotzdem) {
     const { titel, satz } = pruefungSatz(r.pruefung);
     const nurPersonen = !(r.pruefung.geheimnisse ?? []).length;
     return band({ ton: nurPersonen ? 'warn' : 'fehler', symbol: nurPersonen ? 'warning-f' : 'error-f', titel, satz,
-      knoepfe: nurPersonen && trotzdem ? [knopf('Trotzdem senden', { klasse: 'text', an: trotzdem })] : [] });
+      knoepfe: nurPersonen && trotzdem ? [knopf(t('Send anyway'), { klasse: 'text', an: trotzdem })] : [] });
   }
-  return band({ ton: 'fehler', symbol: 'error-f', titel: 'Nicht gespeichert', satz: `${r.fehler ?? 'Die App konnte die Eingabe nicht speichern.'} Deine Eingabe bleibt auf diesem Gerät.` });
+  return band({ ton: 'fehler', symbol: 'error-f', titel: t('Not saved'), satz: `${r.fehler ?? t('The app could not save your input.')} ${t('Your input stays on this device.')}` });
 }
 
 /**
@@ -42,7 +44,7 @@ export function absender(aufruf, danach) {
     platz.replaceChildren();
     if (knopfAus) knopfAus.disabled = true;
     let r;
-    try { r = await aufruf({ personenErlaubt }); } catch (e) { r = { ok: false, fehler: `Beim Speichern ist ein Fehler aufgetreten (${String(e?.message ?? e)}).` }; }
+    try { r = await aufruf({ personenErlaubt }); } catch (e) { r = { ok: false, fehler: t('Saving failed ({error}).', { error: String(e?.message ?? e) }) }; }
     if (knopfAus) knopfAus.disabled = false;
     if (r.ok) { await danach(r); return r; }
     platz.replaceChildren(ablehnungBand(r, () => los(true)));

@@ -79,3 +79,15 @@ test('English: view texts, plural forms and ages', async () => {
   assert.equal(views.sendungText({ art: 'antwort', wahl: 'A' }), 'Reply “A”');
   assert.equal(views.schlangeBand({ netz: 2 }).titel, '2 submissions not sent yet');
 });
+
+test('English: rejections of the write layer and of the checks', async () => {
+  const { SENDEN_FEHLT } = await import('../js/schreiben.js');
+  const { pruefeNeu, verwerfenDateien } = await import('../js/dateien.js');
+  const { pruefungSatz } = await import('../js/absenden.js');
+  assert.equal(SENDEN_FEHLT, 'Sending is not set up here. Your input stays on this device.');
+  assert.deepEqual(pruefeNeu({ art: 'task', titel: '', text: '' }), { titel: 'Enter a title.' });
+  assert.throws(() => verwerfenDateien({}, {}, ' '), { message: 'The reason is missing' });
+  const hit = { wo: 'in the text', zeile: 2, art: 'x' };
+  assert.equal(pruefungSatz({ geheimnisse: [hit, hit] }).satz,
+    'The app finds two secrets: in the text, line 2 (x); in the text, line 2 (x). It does not send them. Remove them and send again.');
+});

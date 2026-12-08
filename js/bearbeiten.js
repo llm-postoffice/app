@@ -13,25 +13,25 @@ import { eintragsZeile } from './eintrag.js';
 import { kannSenden, SENDEN_FEHLT } from './schreiben.js';
 
 const geschlossen = (st) => st.status === 'done' || st.status === 'dropped';
-const RANG = [['1', 'Hoch'], ['2', 'Normal'], ['3', 'Niedrig']];
+const RANG = [['1', t('High')], ['2', t('Normal')], ['3', t('Low')]];
 
 /** Die Adressen, die das Blatt anbietet, nach Gruppen: Du, Projekte, Rechner. Die aktuelle Adresse steht immer mit drin. */
 export function adressGruppen(welt, aktuell) {
   const dazu = (liste, vorsilbe) => [...new Set([...liste, ...aktuell.filter((a) => a.startsWith(vorsilbe)).map((a) => a.slice(vorsilbe.length).split('/')[0])])];
   return [
-    { titel: 'Du', optionen: [{ wert: 'user', text: 'An dich' }] },
-    { titel: 'Projekte', optionen: dazu(welt.projektNamen, 'project:').map((p) => ({ wert: `project:${p}`, text: p })) },
-    { titel: 'Rechner', optionen: dazu(welt.hostNamen ?? [], 'host:').map((h) => ({ wert: `host:${h}`, text: h })) },
+    { titel: t('You'), optionen: [{ wert: 'user', text: t('To you') }] },
+    { titel: t('Projects'), optionen: dazu(welt.projektNamen, 'project:').map((p) => ({ wert: `project:${p}`, text: p })) },
+    { titel: t('Computers'), optionen: dazu(welt.hostNamen ?? [], 'host:').map((h) => ({ wert: `host:${h}`, text: h })) },
   ].filter((g) => g.optionen.length);
 }
 
 /** Ein Abschnitt zum Aufklappen mit einem Textfeld und einem Knopf, der sendet, sobald das Feld gefüllt ist. */
-function aktionsAbschnitt(k, { titel, beschriftung, knopfText, gesperrt, pflicht, senden, danach }) {
-  const t = el('textarea', { name: titel.toLowerCase(), rows: 3, autocapitalize: 'sentences' });
-  const { platz, los } = absender((opt) => senden(t.value.trim(), opt), danach);
+function aktionsAbschnitt(k, { name, titel, beschriftung, knopfText, gesperrt, pflicht, senden, danach }) {
+  const input = el('textarea', { name, rows: 3, autocapitalize: 'sentences' });
+  const { platz, los } = absender((opt) => senden(input.value.trim(), opt), danach);
   const b = knopf(knopfText, { klasse: 'tonal', gesperrt: gesperrt || pflicht, an: (ev) => los(false, ev.currentTarget) });
-  t.addEventListener('input', () => { b.disabled = gesperrt || (pflicht && !t.value.trim()); });
-  return aufklappbar(titel, feld({ beschriftung, steuerung: t }), platz, b);
+  input.addEventListener('input', () => { b.disabled = gesperrt || (pflicht && !input.value.trim()); });
+  return aufklappbar(titel, feld({ beschriftung, steuerung: input }), platz, b);
 }
 
 /** Postpone: only with a date. The button works once a day after today is picked. */
@@ -51,13 +51,13 @@ function postponeSection({ now, disabled, send, after }) {
  */
 export async function bearbeitenBlatt(welt, k, o, schliessen, memory = {}) {
   const e = welt.eintraege.get(o.id);
-  if (!e) return { koerper: [el('p', {}, 'Der Eintrag liegt nicht auf diesem Gerät.')], knoepfe: [knopf('Schließen', { klasse: 'text', an: schliessen })] };
+  if (!e) return { koerper: [el('p', {}, t('The entry is not on this device.'))], knoepfe: [knopf(t('Close'), { klasse: 'text', an: schliessen })] };
   const st = welt.buch.zustand(e);
   const art = karteVon(welt, { e, st }).art;
   const koerper = [eintragsZeile(art.wort, e.id)];
   if (geschlossen(st)) {
-    koerper.push(el('p', {}, 'Der Eintrag ist schon abgeschlossen. Du kannst ihn nicht mehr ändern.'));
-    return { koerper, knoepfe: [knopf('Schließen', { klasse: 'text', an: schliessen })], klasse: art.klasse };
+    koerper.push(el('p', {}, t('The entry is already closed. You can no longer change it.')));
+    return { koerper, knoepfe: [knopf(t('Close'), { klasse: 'text', an: schliessen })], klasse: art.klasse };
   }
   const gesperrt = !kannSenden(k);
   if (gesperrt) koerper.push(band({ ton: 'info', symbol: 'info-f', satz: SENDEN_FEHLT }));
@@ -85,7 +85,7 @@ export async function bearbeitenBlatt(welt, k, o, schliessen, memory = {}) {
 
   // Was schon raus ist, geht bei einem zweiten Tipp nach einem gescheiterten Teil nicht noch einmal raus
   const gesendet = memory.sent ??= { rang: null, adresse: null };
-  const speichern = knopf('Speichern', { klasse: 'gefuellt', gesperrt: true, an: async () => {
+  const speichern = knopf(t('Save'), { klasse: 'gefuellt', gesperrt: true, an: async () => {
     const a = aenderung();
     const w = lies();
     const rangJetzt = `${w.rang}/${w.dringend}`;
@@ -106,7 +106,7 @@ export async function bearbeitenBlatt(welt, k, o, schliessen, memory = {}) {
     speichern.disabled = gesperrt || !(a.rang || a.adresse);
     hinweis.className = a.rang || a.adresse ? 'neben satz still' : 'neben satz';
   };
-  const hinweis = el('p', { class: 'neben satz', hidden: gesperrt }, 'Ändere die Priorität oder die Adresse, dann kannst du speichern.');
+  const hinweis = el('p', { class: 'neben satz', hidden: gesperrt }, t('Change the priority or the address, then you can save.'));
   // The senders outlive this draw, so they read the draw on screen (`memory.read`), also for Trotzdem senden
   const read = () => ({ ...lies(), satz: satz.value.trim() });
   memory.read ??= read;
@@ -127,20 +127,20 @@ export async function bearbeitenBlatt(welt, k, o, schliessen, memory = {}) {
 
   const fertig = () => { schliessen(); k.ersetze('#wartet'); };
   koerper.push(
-    el('fieldset', { class: 'feld' }, el('legend', {}, 'Priorität'), rang),
-    el('label', { class: 'haken' }, dringend, 'Dringend: meldet auch zwischen 22 und 7 Uhr'),
-    el('h3', {}, 'Wohin geht der Eintrag?'), ...gruppen,
-    feld({ beschriftung: 'Satz zur neuen Adresse (freiwillig)', steuerung: satz }),
+    el('fieldset', { class: 'feld' }, el('legend', {}, t('Priority')), rang),
+    el('label', { class: 'haken' }, dringend, t('Urgent: also notifies between 22:00 and 07:00')),
+    el('h3', {}, t('Where does the entry go?')), ...gruppen,
+    feld({ beschriftung: t('Sentence on the new address (optional)'), steuerung: satz }),
     rangPlatz.platz, adressPlatz.platz, hinweis,
-    aktionsAbschnitt(k, { titel: 'Nachtrag', beschriftung: 'Dein Nachtrag', knopfText: 'Nachtrag senden', gesperrt, pflicht: true,
+    aktionsAbschnitt(k, { name: 'nachtrag', titel: t('Addendum'), beschriftung: t('Your addendum'), knopfText: t('Send addendum'), gesperrt, pflicht: true,
       senden: (text, opt) => k.schreiben.nachtragen(e.id, { text, ...opt }), danach: () => schliessen() }),
     anDich(e) && st.status !== 'in_progress' ? postponeSection({ now: welt.jetzt, disabled: gesperrt,
       send: (until) => k.schreiben.postpone(e.id, { until }), after: fertig }) : null,
-    aktionsAbschnitt(k, { titel: 'Erledigen', beschriftung: 'Ergebnis (freiwillig)', knopfText: 'Erledigt senden', gesperrt, pflicht: false,
+    aktionsAbschnitt(k, { name: 'erledigen', titel: t('Mark done'), beschriftung: t('Result (optional)'), knopfText: t('Send done'), gesperrt, pflicht: false,
       senden: (text, opt) => k.schreiben.erledigen(e.id, { ergebnis: text || undefined, ...opt }), danach: fertig }),
-    aktionsAbschnitt(k, { titel: 'Verwerfen', beschriftung: 'Grund', knopfText: 'Verwerfen senden', gesperrt, pflicht: true,
+    aktionsAbschnitt(k, { name: 'verwerfen', titel: t('Drop'), beschriftung: t('Reason'), knopfText: t('Send drop'), gesperrt, pflicht: true,
       senden: (grund, opt) => k.schreiben.eintragVerwerfen(e.id, { grund, ...opt }), danach: fertig }),
   );
-  return { koerper, knoepfe: [knopf('Abbrechen', { klasse: 'text', an: schliessen }), speichern], klasse: art.klasse,
+  return { koerper, knoepfe: [knopf(t('Cancel'), { klasse: 'text', an: schliessen }), speichern], klasse: art.klasse,
     onShown: () => { memory.read = read; } };
 }
