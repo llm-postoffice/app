@@ -30,8 +30,8 @@ export function vonZeile(von, klasse = 'von') {
   const a = typeof von === 'string' || von == null ? absenderText(von) : von;
   if (!a) return null;
   const wer = a.wer.startsWith('session:') ? sitzungSpan(a.wer) : a.wer;
-  const [vorWer] = t('from {sender}').split('{sender}');
-  return el('span', { class: klasse }, vorWer, wer, a.wo ? `${a.trenner}${a.wo}` : '', a.wann ? ` • ${a.wann}` : '');
+  const [vorWer, nachWer] = t('from {sender}').split('{sender}');
+  return el('span', { class: klasse }, vorWer, wer, nachWer, a.wo ? `${a.trenner}${a.wo}` : '', a.wann ? ` • ${a.wann}` : '');
 }
 
 /** Projektname fett, Zusatz („an rechner-a“, „Niedrig“) leichter; ohne Projekt „ohne Projekt“ in Nebenfarbe. */
