@@ -1926,3 +1926,58 @@ msgstr "{word} für Schritt {n}"
 
 msgid "Search entries"
 msgstr "Suche"
+
+msgid "The title must be on one line."
+msgstr "Der Titel steht in einer Zeile."
+
+msgid "A message needs a text."
+msgstr "Eine Nachricht braucht einen Text."
+
+msgid "Discard draft"
+msgstr "Entwurf verwerfen"
+
+msgid "One sentence that says what it is about"
+msgstr "Ein Satz, der sagt, worum es geht"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Text (optional)"
+msgstr "Text (freiwillig)"
+
+msgid "Inbox, I will sort it later"
+msgstr "Eingang, ich sortiere später"
+
+msgid "To you (idea collection)"
+msgstr "An dich (Ideensammlung)"
+
+msgid "Note what Claude should do or know. After creating it you can take the entry back for ten seconds, then it goes out."
+msgstr "Halte fest, was Claude tun oder wissen soll. Nach dem Anlegen kannst du den Eintrag zehn Sekunden lang zurücknehmen, danach geht er raus."
+
+msgid "To"
+msgstr "An"
+
+msgid "Projects are still missing. Sync in More."
+msgstr "Projekte fehlen noch. Gleiche in Mehr ab."
+
+msgid "Urgent: also notifies between 22:00 and 7:00"
+msgstr "Dringend: meldet auch zwischen 22 und 7 Uhr"
+
+msgid "Create entry"
+msgstr "Eintrag anlegen"
+
+msgid "Step {n} is {word}"
+msgstr "Schritt {n} ist {word}"
+
+msgid "One step has no verdict yet."
+msgid_plural "{n} steps have no verdict yet."
+msgstr[0] "Ein Schritt hat noch kein Urteil."
+msgstr[1] "{n} Schritte haben noch kein Urteil."
+
+msgid "{done} of {total} step has a verdict."
+msgid_plural "{done} of {total} steps have a verdict."
+msgstr[0] "{done} von {total} Schritt ist beurteilt."
+msgstr[1] "{done} von {total} Schritten sind beurteilt."
