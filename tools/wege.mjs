@@ -208,6 +208,18 @@ async function seite(url, breite = 360, hoehe = 800, ohneNetz = false, vorher = 
     const { result: { nodeId } } = await senden('DOM.querySelector', { nodeId: root.nodeId, selector: sel }, s);
     await senden('DOM.setFileInputFiles', { files: pfade, nodeId }, s); await pause(600);
   };
+  // Wie `datei`, aber die Ansicht wird zwischen Öffnen und Ende der Dateiauswahl neu gezeichnet (`ausloeser`): die Wahl endet am
+  // alten, ausgehängten Feld, wie beim Zurückkehren aus der Dateiauswahl des Systems nach einem Abgleich
+  const dateiNachNeuzeichnen = async (sel, pfade, ausloeser) => {
+    await warte(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const { result: { root } } = await senden('DOM.getDocument', {}, s);
+    const { result: { nodeId } } = await senden('DOM.querySelector', { nodeId: root.nodeId, selector: sel }, s);
+    await werte(`window.__altesFeld = document.querySelector(${JSON.stringify(sel)}), true`);
+    await ausloeser();
+    const ausgehaengt = await warte(`!window.__altesFeld.isConnected && !!document.querySelector(${JSON.stringify(sel)})`, 8000);
+    await senden('DOM.setFileInputFiles', { files: pfade, nodeId }, s); await pause(600);
+    return ausgehaengt;
+  };
   // Zurück ist getan, wenn sich die Adresse ändert (auch beim Verlassen der Seite)
   const zurueck = async () => {
     const vor = await werte('location.href');
@@ -293,7 +305,7 @@ async function seite(url, breite = 360, hoehe = 800, ohneNetz = false, vorher = 
   const schliesse = () => senden('Target.closeTarget', { targetId });
   aktuell = schliesse;
   const stand = async () => werte(`[location.hash, document.getElementById('titel').textContent, document.getElementById('zurueck').hidden ? 'ohne Pfeil' : 'mit Pfeil'].join(' | ')`);
-  return { werte, tippe, schreibe, datei, taste, baum, zurueck, medien, netz, quelle, bild, warte, ruhig, navigiere, neuLaden, synced, schliesse, stand, hash: () => werte('location.hash'), draussen: async () => await werte('location.href') === 'about:blank' };
+  return { werte, tippe, schreibe, datei, dateiNachNeuzeichnen, taste, baum, zurueck, medien, netz, quelle, bild, warte, ruhig, navigiere, neuLaden, synced, schliesse, stand, hash: () => werte('location.hash'), draussen: async () => await werte('location.href') === 'about:blank' };
 }
 
 // Startet Chromium nicht, ist das BLOCKED und kein FAIL (TXT-14): der Test konnte nicht laufen.
@@ -1228,6 +1240,18 @@ try {
     'Eintrag anlegen sendet nach zehn Sekunden einen Commit mit beiden Anhängen unter attachments/, Bytes gleich', JSON.stringify(neuPfade));
     const kodierungen = qa.protokoll.filter((a) => a.art === 'blobNeu').map((a) => JSON.parse(a.body).encoding).sort().join();
     melde(kodierungen === 'base64,base64,utf-8', 'Anhänge gehen als Base64, der Eintrag als Text', kodierungen);
+    // Die Ansicht wird während der Dateiauswahl neu gezeichnet (Abgleich, neue Fassung): die Datei muss trotzdem im Formular stehen
+    p = await seite(t('#erfassen'));
+    await p.synced();
+    await p.schreibe('[name=titel]', 'Nach Neuzeichnen');
+    const neuGezeichnet = await p.dateiNachNeuzeichnen('input[type=file]', [skizze], async () => { await p.netz(false); await p.netz(true); });
+    melde(neuGezeichnet, 'die Ansicht wurde während der Dateiauswahl neu gezeichnet (Voraussetzung des Tests)', 'Feld blieb im Baum');
+    const nachNeu = await p.warte(`document.querySelectorAll('.gewaehlt li').length === 1`, 5000);
+    melde(nachNeu, 'eine nach dem Neuzeichnen gewählte Datei steht im neuen Formular', await p.werte(`document.querySelectorAll('.gewaehlt li').length`));
+    await p.tippe('[data-handlung=anlegen]');
+    const angelegt2 = await qaWarte(qa, (c) => /^post: new [0-9a-z]{6}: Nach Neuzeichnen$/.test(c.message), 16000);
+    const pfade2 = angelegt2 ? [...angelegt2.dateien.keys()].filter((x) => x.endsWith('/attachments/skizze.png') && !x.startsWith(`entries/${ID.slice(0, 2)}/${ID}/`)) : [];
+    melde(pfade2.length === 1, 'Eintrag anlegen sendet die nach dem Neuzeichnen gewählte Datei mit', JSON.stringify(pfade2));
     // Antworten mit einer Datei
     p = await seite(t(`#eintrag/${ID}/antworten`));
     await p.synced();

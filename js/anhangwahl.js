@@ -8,6 +8,11 @@ import { verkleinereBild } from './verkleinern.js';
 import { knopf } from './karten.js';
 import { liesEntwurf, speichereEntwurf } from './entwuerfe.js';
 
+// Beim Zurückkehren aus der Dateiauswahl zeichnet die App die Ansicht oft neu (Abgleich, neue Fassung, Wiederherstellung). Das
+// change-Ereignis läuft dann noch am alten, ausgehängten Feld. Darum merkt sich das Modul je Entwurfsschlüssel das neueste Formular;
+// wer fertig gewählt und gesichert hat, sagt ihm, den Entwurf neu zu lesen.
+const neueste = new Map();
+
 /** Der Schlüssel des Entwurfs der Anhänge zu einem Entwurf. */
 export const anhangSchluessel = (schluesselDesEntwurfs) => `anhaenge/${schluesselDesEntwurfs}`;
 
@@ -18,13 +23,24 @@ export const anhangSchluessel = (schluesselDesEntwurfs) => `anhaenge/${schluesse
  */
 export async function anhangWahl(k, schluessel, { gesperrt = false, nach = null, verkleinere = verkleinereBild } = {}) {
   const key = anhangSchluessel(schluessel);
-  const gemerkt = await liesEntwurf(k.db, key);
-  let liste = gemerkt?.anhaenge ?? [];
+  let liste = [];
+  let lesung = 0;
   const standard = `Bis ${groessenWort(ANHANG_MAX)} je Datei; Fotos verkleinert die App.`;
   const meldung = el('p', { class: 'neben', role: 'status' }, standard);
   const zeilen = el('ul', { class: 'gewaehlt' });
   const eingabe = el('input', { type: 'file', multiple: true, hidden: true, tabindex: '-1', 'aria-hidden': 'true' });
-  const sichern = () => speichereEntwurf(k.db, key, { anhaenge: liste }, liste.length === 0, k.jetzt());
+  const lade = async () => {
+    const nr = ++lesung;
+    const gemerkt = await liesEntwurf(k.db, key);
+    if (nr !== lesung) return;   // ein neueres Lesen oder eine eigene Änderung gilt
+    liste = gemerkt?.anhaenge ?? [];
+    zeichne();
+  };
+  const ich = { lade };
+  neueste.set(key, ich);   // vor dem ersten Lesen eintragen, damit eine Wahl währenddessen dieses Formular erreicht
+  // Ein Formular, das nicht mehr das neueste ist, meldet sein Ergebnis dem neuesten, das den Entwurf neu liest
+  const meldeWeiter = () => { const n = neueste.get(key); if (n && n !== ich) return n.lade(); };
+  const sichern = async () => { await speichereEntwurf(k.db, key, { anhaenge: liste }, liste.length === 0, k.jetzt()); await meldeWeiter(); };
 
   const zeichne = () => {
     zeilen.replaceChildren(...liste.map((a) => {
@@ -36,6 +52,7 @@ export async function anhangWahl(k, schluessel, { gesperrt = false, nach = null,
   };
 
   eingabe.addEventListener('change', async () => {
+    lesung++;   // ein noch laufendes Lesen des Entwurfs darf diese Wahl nicht überschreiben
     const hinweise_ = [];
     const fehler_ = [];
     const gewaehlt = [...(eingabe.files ?? [])];
@@ -56,11 +73,12 @@ export async function anhangWahl(k, schluessel, { gesperrt = false, nach = null,
     meldung.textContent = [...fehler_, ...hinweise_].join(' ') || standard;
     meldung.setAttribute('class', fehler_.length ? 'neben fehler' : 'neben');
     zeichne();
-    sichern();
+    await sichern();
   });
 
   const waehlen = knopf('Datei anhängen', { klasse: 'tonal', symbol: 'attach_file', gesperrt, an: () => eingabe.click() });
   const platz = el('div', { class: 'anhangwahl' }, waehlen, eingabe, zeilen, meldung);
   zeichne();
+  await lade();
   return { platz, liste: () => liste, leer: () => { liste = []; zeichne(); return sichern(); } };
 }

@@ -159,3 +159,20 @@ test('Datei anhängen: ein Bild, das sich nicht verkleinern lässt, nennt den Gr
   assert.match(t(w.platz), /IMG_2\.heic ist 4,0 MiB groß, und die App kann es nicht verkleinern/);
   assert.match(t(w.platz), /riesig\.jpg ist 25,0 MiB groß; Bilder verkleinert die App bis 20,0 MiB/);
 });
+
+test('Wird die Ansicht während der Dateiauswahl neu gezeichnet, zeigt und sendet das neue Formular die gewählte Datei', async () => {
+  const k = kontext();
+  const alt = await M.wahl.anhangWahl(k, 'redraw');
+  // Die Ansicht wird neu gezeichnet, während die Dateiauswahl offen ist: das alte Formular hängt aus, ein neues entsteht
+  const neu = await M.wahl.anhangWahl(k, 'redraw');
+  assert.equal(finde(neu.platz, 'li').length, 0);
+  // Die Auswahl endet am alten Feld
+  await waehle(alt.platz, datei('shot.png', Uint8Array.from([1, 2, 3]), 'image/png'));
+  assert.deepEqual(neu.liste().map((a) => a.name), ['shot.png'], 'das neue Formular kennt die Datei');
+  assert.match(t(neu.platz), /shot\.png\s*3 B/);
+  // Auch wenn das neue Formular noch liest, während die Wahl fertig wird
+  const dritte = M.wahl.anhangWahl(k, 'redraw');
+  await waehle(alt.platz, datei('zwei.txt', new TextEncoder().encode('x')));
+  const d = await dritte;
+  assert.deepEqual(d.liste().map((a) => a.name).sort(), ['shot.png', 'zwei.txt']);
+});
