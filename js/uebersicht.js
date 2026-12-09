@@ -5,6 +5,7 @@
 // Eine Auswahl ist ein Blatt mit eigener Adresse (`#alle/status` und so weiter): Zurück schließt es, die Liste dahinter
 // zeichnet sich danach mit dem neuen Filter. Text aus Einträgen geht nur über el() in den Baum (USI-1).
 import { el, ico } from './dom.js';
+import { t, tn } from './i18n.js';
 import { AUSWAHL_TITEL } from './adressen.js';
 import { FILTER_WORTE, SORT_WORTE, artVon } from './ansichtstexte.js';
 import { auswahlOptionen, filtere, gruppiere, gruppiertNachProjekt, hatFilter, leererFilter, uebersichtModelle } from './welt.js';
@@ -16,22 +17,22 @@ let filter = leererFilter();
 export const setzeFilter = (f) => { filter = f; };
 export const currentFilter = () => filter;
 
-const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+const showEntries = (n) => tn('Show 1 entry', 'Show {n} entries', n);
 
 /** Der Text auf einem Chip: „Projekt“, mit Auswahl „Projekt: beta“ oder „Projekt: 2 gewählt“. */
 function chipText(f, dim, wort, optionen) {
   const gewaehlt = f[dim];
   if (!gewaehlt.length) return wort;
   if (gewaehlt.length === 1) return `${wort}: ${optionen.find((o) => o.wert === gewaehlt[0])?.text ?? gewaehlt[0]}`;
-  return `${wort}: ${gewaehlt.length} gewählt`;
+  return t('{label}: {n} selected', { label: wort, n: gewaehlt.length });
 }
 
 /** Die Summe über der Liste: „14 offen · 7 für dich · 2 dringend“, gefiltert „5 von 14 offen · 3 für dich“. */
 function summe(alle, sichtbar, gefiltert) {
   const fuerDich = sichtbar.filter((m) => m.lage === 'dich').length;
   const dringend = sichtbar.filter((m) => m.dringend).length;
-  const kopf = gefiltert ? `${sichtbar.length} von ${alle.length} offen` : `${alle.length} offen`;
-  return [el('b', {}, kopf), ` · ${fuerDich} für dich${dringend ? ` · ${dringend} dringend` : ''}`];
+  const kopf = gefiltert ? t('{n} of {total} open', { n: sichtbar.length, total: alle.length }) : t('{n} open', { n: alle.length });
+  return [el('b', {}, kopf), ` · ${t('{n} for you', { n: fuerDich })}${dringend ? ` · ${t('{n} urgent', { n: dringend })}` : ''}`];
 }
 
 /** Die Leiste mit den Filtern und der Sortierung; ein Chip öffnet die Auswahl als Blatt. */
@@ -43,27 +44,27 @@ function filterLeiste(alle, f, k) {
     return a;
   });
   const zuruecksetzen = hatFilter(f)
-    ? knopf('Zurücksetzen', { klasse: 'text', an: () => { setzeFilter({ ...leererFilter(), sortierung: f.sortierung }); k.neuZeichnen(); } })
+    ? knopf(t('Reset'), { klasse: 'text', an: () => { setzeFilter({ ...leererFilter(), sortierung: f.sortierung }); k.neuZeichnen(); } })
     : null;
   const sort = SORT_WORTE.find((o) => o.wert === f.sortierung) ?? SORT_WORTE[0];
   return el('div', { class: 'fleiste' },
     el('div', { class: 'reihe' }, chips, zuruecksetzen),
     el('div', { class: 'sortzeile' }, el('span', {}, sort.zeile),
-      el('a', { class: 'sortieren', href: '#alle/sortieren', 'aria-haspopup': 'dialog' }, ico('swap_vert'), 'Sortieren', ico('expand_more'))));
+      el('a', { class: 'sortieren', href: '#alle/sortieren', 'aria-haspopup': 'dialog' }, ico('swap_vert'), t('Sort'), ico('expand_more'))));
 }
 
 /** Alle offenen Einträge: Summe, Filter, Gruppen. */
 export function alleAnsicht(welt, z, k, f = filter) {
-  const platzhalter = ohneStand(welt, z, k, { geladen: 'Einträge werden geladen', nichtGeladen: 'Einträge nicht geladen' });
+  const platzhalter = ohneStand(welt, z, k, { geladen: t('Loading entries'), nichtGeladen: t('Entries not loaded') });
   if (platzhalter) return platzhalter;
   const alle = uebersichtModelle(welt, { ohneNetz: z.ohneNetz });
   const stand = standZeile(z, welt.jetzt);
   const oben = [fehlerBand(welt, z, k)];
   if (!alle.length) {
     return [...oben, platz({
-      bild: 'ok', titel: 'Nichts offen',
-      saetze: ['Hier stehen alle offenen Einträge aller Projekte, auch die, die nicht auf dich warten.'],
-      knoepfe: [linkKnopf('Etwas erfassen', '#erfassen')], neben: stand,
+      bild: 'ok', titel: t('Nothing open'),
+      saetze: [t('All open entries of all projects are listed here, including those that are not waiting for you.')],
+      knoepfe: [linkKnopf(t('Capture something'), '#erfassen')], neben: stand,
     })];
   }
   const sichtbar = filtere(alle, f);
@@ -72,15 +73,15 @@ export function alleAnsicht(welt, z, k, f = filter) {
     stand.length ? el('div', { class: 'stand-zeile' }, stand.map((zeile) => el('p', { class: 'neben' }, zeile))) : null, filterLeiste(alle, f, k)];
   if (!sichtbar.length) {
     return [...kopf, platz({
-      bild: 'blau', symbol: 'search_off-f', titel: 'Nichts gefunden',
-      saetze: ['Kein offener Eintrag passt zu diesen Filtern.'],
-      knoepfe: [knopf('Filter zurücksetzen', { an: () => { setzeFilter({ ...leererFilter(), sortierung: f.sortierung }); k.neuZeichnen(); } })],
+      bild: 'blau', symbol: 'search_off-f', titel: t('Nothing found'),
+      saetze: [t('No open entry matches these filters.')],
+      knoepfe: [knopf(t('Reset filters'), { an: () => { setzeFilter({ ...leererFilter(), sortierung: f.sortierung }); k.neuZeichnen(); } })],
     })];
   }
   const mitProjekt = !gruppiertNachProjekt(f.sortierung);
   const liste = gruppiere(sichtbar, f.sortierung).flatMap((g) => [
     g.titel ? el('h2', { class: 'gruppenkopf' }, el('b', {}, g.titel), ' ',
-      el('span', {}, `${g.eintraege.length} offen${g.fuerDich ? ` · ${g.fuerDich} für dich` : ''}`)) : null,
+      el('span', {}, `${t('{n} open', { n: g.eintraege.length })}${g.fuerDich ? ` · ${t('{n} for you', { n: g.fuerDich })}` : ''}`)) : null,
     el('ul', { class: 'gruppe' }, g.eintraege.map((m) => zeile(m, `#eintrag/${m.id}`, { mitProjekt }))),
   ]);
   return [...kopf, ...liste];
@@ -117,14 +118,14 @@ export function auswahlBlatt(welt, k, o, schliessen, { f = filter, uebernehmen =
     uebernehmen({ ...f, [dim]: gewaehlt });
     f = { ...f, [dim]: gewaehlt };
     const n = filtere(alle, f).length;
-    zeigen.textContent = n === 0 ? 'Nichts gefunden' : zahl(n, 'Eintrag zeigen', 'Einträge zeigen');
+    zeigen.textContent = n === 0 ? t('Nothing found') : showEntries(n);
   };
   gruppe.addEventListener('change', nachfuehren);
-  const zurueck = knopf('Zurücksetzen', { klasse: 'text', an: () => {
+  const zurueck = knopf(t('Reset'), { klasse: 'text', an: () => {
     for (const i of gruppe.querySelectorAll('input')) i.checked = false;
     nachfuehren();
   } });
-  zurueck.setAttribute('aria-label', `${wort} zurücksetzen`);
-  zeigen.textContent = zahl(filtere(alle, f).length, 'Eintrag zeigen', 'Einträge zeigen');
+  zurueck.setAttribute('aria-label', t('Reset {label}', { label: wort }));
+  zeigen.textContent = showEntries(filtere(alle, f).length);
   return { koerper: [gruppe], knoepfe: [zurueck, zeigen] };
 }

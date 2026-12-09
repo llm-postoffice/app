@@ -1511,3 +1511,284 @@ msgstr "Die ersten {n} stehen hier; verfeinere die Eingabe."
 
 msgid "{hits} for “{q}”. Search understands an ID with and without the hyphen."
 msgstr "{hits} für „{q}“. Die Suche versteht eine ID mit und ohne Strich."
+
+msgid "every minute"
+msgstr "jede Minute"
+
+msgid "every 2 minutes"
+msgstr "alle 2 Minuten"
+
+msgid "every 5 minutes"
+msgstr "alle 5 Minuten"
+
+msgid "every 15 minutes"
+msgstr "alle 15 Minuten"
+
+msgid "only with the button"
+msgstr "nur mit dem Knopf"
+
+msgid "Sync progress"
+msgstr "Fortschritt des Abgleichs"
+
+msgid "Syncing starts once you have signed in."
+msgstr "Der Abgleich beginnt, sobald du dich angemeldet hast."
+
+msgid "Sync now"
+msgstr "Jetzt abgleichen"
+
+msgid "Signed out. Token and entries are deleted from this device."
+msgstr "Abgemeldet. Token und Einträge sind von diesem Gerät gelöscht."
+
+msgid "Undone. You are signed in again."
+msgstr "Zurückgenommen. Du bist wieder angemeldet."
+
+msgid "You have signed in again since then. The new sign-in stays."
+msgstr "Seitdem hast du dich neu angemeldet. Die neue Anmeldung bleibt."
+
+msgid "No expiry date: the app does not warn before it expires."
+msgstr "Ohne Ablaufdatum: die App warnt nicht vor dem Ablauf."
+
+msgid "Token expired"
+msgstr "Token abgelaufen"
+
+msgid "Token expires soon"
+msgstr "Token läuft bald ab"
+
+msgid "Create a new token and enter it before GitHub rejects the old one."
+msgstr "Erstelle ein neues Token und trage es ein, ehe GitHub das alte ablehnt."
+
+msgid "Replace token …"
+msgstr "Token ersetzen …"
+
+msgid "Signing out deletes the token and all entries on this device. The token stays valid on GitHub until you delete it there."
+msgstr "Abmelden löscht das Token und alle Einträge auf diesem Gerät. Auf GitHub gilt das Token weiter, bis du es dort löschst."
+
+msgid "You can sign out once the queue is empty. Send or discard what is in it first."
+msgstr "Abmelden geht erst, wenn die Warteschlange leer ist. Sende oder verwirf vorher, was dort liegt."
+
+msgid "This device is not signed in."
+msgstr "Dieses Gerät ist nicht angemeldet."
+
+msgid "The clock of this device is wrong"
+msgstr "Die Uhr dieses Geräts geht falsch"
+
+msgid "no name yet"
+msgstr "noch ohne Namen"
+
+msgid "Change …"
+msgstr "Ändern …"
+
+msgid "Interval in the foreground"
+msgstr "Takt im Vordergrund"
+
+msgid "Idea collection"
+msgstr "Ideensammlung"
+
+msgid "Search and archive"
+msgstr "Suche und Archiv"
+
+msgid "also done and dropped entries"
+msgstr "auch erledigte und verworfene Einträge"
+
+msgid "Install the app"
+msgstr "App installieren"
+
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Sign-in"
+msgstr "Anmeldung"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Storage"
+msgstr "Speicher"
+
+msgid "Version"
+msgstr "Fassung"
+
+msgid "Sync"
+msgstr "Abgleich"
+
+msgid "nothing to file"
+msgstr "nichts zum Einsortieren"
+
+msgid "no ideas"
+msgstr "keine Ideen"
+
+msgid "{ideas}, they are not waiting for you"
+msgstr "{ideas}, sie warten nicht auf dich"
+
+msgid "Signed in with a token for {repo}."
+msgstr "Angemeldet mit einem Token für {repo}."
+
+msgid "It is {offset}. New entries carry the time from GitHub so that they are ordered correctly. Set the clock to automatic in the device settings."
+msgstr "Sie geht {offset}. Neue Einträge tragen die Zeit von GitHub, damit sie richtig geordnet sind. Stelle die Uhr in den Einstellungen des Geräts auf automatisch."
+
+msgid "This device"
+msgstr "Dieses Gerät"
+
+msgid "Stored on this device: {entries}."
+msgstr "Auf diesem Gerät liegen {entries}."
+
+msgid "Name of this device"
+msgstr "Name dieses Geräts"
+
+msgid "Lowercase letters, digits and hyphens are allowed. Addenda already in the queue keep the old name."
+msgstr "Erlaubt sind Kleinbuchstaben, Ziffern und Bindestrich. Nachträge, die schon in der Schlange liegen, behalten den alten Namen."
+
+msgid "Suggestion: {name}"
+msgstr "Vorschlag: {name}"
+
+msgid "How to create the token"
+msgstr "So erstellst du das Token"
+
+msgid "Open **Settings** on GitHub, then **Developer settings**, **Personal access tokens** and **Fine-grained tokens**. Choose **Generate new token**."
+msgstr "Öffne in GitHub **Settings**, dann **Developer settings**, **Personal access tokens** und **Fine-grained tokens**. Wähle **Generate new token**."
+
+msgid "Under **Repository access**, choose **Only select repositories** and then your repo with the entries."
+msgstr "Wähle unter **Repository access** den Eintrag **Only select repositories** und dann dein Repo mit den Einträgen."
+
+msgid "Under **Permissions**, choose **Contents** with **Read and write**."
+msgstr "Wähle unter **Permissions** den Eintrag **Contents** mit **Read and write**."
+
+msgid "Under **Expiration**, choose **Custom** and a date one year from now."
+msgstr "Wähle unter **Expiration** den Eintrag **Custom** und ein Datum in einem Jahr."
+
+msgid "Choose **Generate token** and copy it."
+msgstr "Wähle **Generate token** und kopiere es."
+
+msgid "Repo"
+msgstr "Repo"
+
+msgid "Token"
+msgstr "Token"
+
+msgid "OWNER/NAME"
+msgstr "EIGENTÜMER/NAME"
+
+msgid "The private repo that holds your entries."
+msgstr "Das private Repo, in dem deine Einträge liegen."
+
+msgid "You paste it; it is never shown in plain text."
+msgstr "Du fügst es ein; es erscheint nicht im Klartext."
+
+msgid "Expires on (optional)"
+msgstr "Läuft ab am (freiwillig)"
+
+msgid "The app then warns you 14 days before."
+msgstr "Damit warnt dich die App 14 Tage vorher."
+
+msgid "The token stays unencrypted in the storage of this app; the phone lock protects it."
+msgstr "Das Token bleibt unverschlüsselt im Speicher dieser App; die Sperre des Handys schützt es."
+
+msgid "Enter the date as YYYY-MM-DD."
+msgstr "Gib das Datum als JJJJ-MM-TT ein."
+
+msgid "Connect this device to GitHub"
+msgstr "Dieses Gerät mit GitHub verbinden"
+
+msgid "LLM-Post needs a token and a name for this device."
+msgstr "LLM-Post braucht für dieses Gerät ein Token und einen Namen."
+
+msgid "It appears in every entry this device sends and in acceptance tests for host:{name}. Allowed: lowercase letters, digits, hyphen."
+msgstr "Er steht in jedem Eintrag, den dieses Gerät sendet, und in Abnahmen für host:{name}. Erlaubt: Kleinbuchstaben, Ziffern, Bindestrich."
+
+msgid "Use {name}"
+msgstr "{name} übernehmen"
+
+msgid "Enter a name."
+msgstr "Gib einen Namen ein."
+
+msgid "The name must not contain capital letters or spaces."
+msgstr "Der Name darf keine Großbuchstaben und keine Leerzeichen enthalten."
+
+msgid "The name may only contain lowercase letters, digits and hyphens and starts with a letter or a digit."
+msgstr "Der Name darf nur Kleinbuchstaben, Ziffern und Bindestrich enthalten und beginnt mit einem Buchstaben oder einer Ziffer."
+
+msgid "Enter the repo that holds your entries."
+msgstr "Gib das Repo ein, in dem deine Einträge liegen."
+
+msgid "The repo consists of owner and name, separated by a slash: OWNER/NAME."
+msgstr "Das Repo besteht aus Eigentümer und Name, getrennt durch einen Schrägstrich: EIGENTÜMER/NAME."
+
+msgid "Paste the token."
+msgstr "Füge das Token ein."
+
+msgid "The token contains a space. Paste it again."
+msgstr "Das Token enthält ein Leerzeichen. Füge es noch einmal ein."
+
+msgid "It expired on {date}."
+msgstr "Es ist am {date} abgelaufen."
+
+msgid "today"
+msgstr "heute"
+
+msgid "in 1 day"
+msgid_plural "in {n} days"
+msgstr[0] "in 1 Tag"
+msgstr[1] "in {n} Tagen"
+
+msgid "It expires on {date}, {when}."
+msgstr "Es läuft am {date} ab, {when}."
+
+msgid "1 hour"
+msgid_plural "{n} hours"
+msgstr[0] "1 Stunde"
+msgstr[1] "{n} Stunden"
+
+msgid "1 day"
+msgid_plural "{n} days"
+msgstr[0] "1 Tag"
+msgstr[1] "{n} Tage"
+
+msgid "{amount} fast"
+msgstr "{amount} vor"
+
+msgid "{amount} slow"
+msgstr "{amount} nach"
+
+msgid "Show 1 entry"
+msgid_plural "Show {n} entries"
+msgstr[0] "1 Eintrag zeigen"
+msgstr[1] "{n} Einträge zeigen"
+
+msgid "{label}: {n} selected"
+msgstr "{label}: {n} gewählt"
+
+msgid "{n} of {total} open"
+msgstr "{n} von {total} offen"
+
+msgid "{n} open"
+msgstr "{n} offen"
+
+msgid "{n} for you"
+msgstr "{n} für dich"
+
+msgid "{n} urgent"
+msgstr "{n} dringend"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Sort"
+msgstr "Sortieren"
+
+msgid "Nothing open"
+msgstr "Nichts offen"
+
+msgid "All open entries of all projects are listed here, including those that are not waiting for you."
+msgstr "Hier stehen alle offenen Einträge aller Projekte, auch die, die nicht auf dich warten."
+
+msgid "No open entry matches these filters."
+msgstr "Kein offener Eintrag passt zu diesen Filtern."
+
+msgid "Reset filters"
+msgstr "Filter zurücksetzen"
+
+msgid "Reset {label}"
+msgstr "{label} zurücksetzen"

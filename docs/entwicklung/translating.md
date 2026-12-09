@@ -2,7 +2,8 @@
 
 English is the source language, German comes from `po/de.po`. The move is not finished: `js/texte.js`,
 `js/ansichtstexte.js`, `js/schreiben.js`, `js/dateien.js`, `js/bearbeiten.js`, `js/absenden.js`, `js/eintrag.js`,
-`js/welt.js`, `js/karten.js` and `js/ansichten.js` are in the catalogue, other modules only partly, and `js/i18n.js` keeps the app German
+`js/welt.js`, `js/karten.js`, `js/ansichten.js`, `js/mehr.js`, `js/anmelden.js`, `js/anmeldung.js`, `js/uebersicht.js` and
+the clock offset in `js/erzeugen.js` are in the catalogue, other modules only partly, and `js/i18n.js` keeps the app German
 until all texts are.
 
 What the write layer puts into the data files (`Antwort …`, `Abnahme Runde …`, `Erledigt in der App`) is data as
@@ -20,7 +21,7 @@ Commands, options and keys stay English in every language.
 ## Remaining work
 
 1. Move the texts of the other modules, `index.html`, `manifest.webmanifest` and the push notification in `js/swlogik.js`.
-   The largest are `js/mehr.js`, `js/ablauf.js`, `js/anmelden.js` and `js/uebersicht.js`;
+   The largest is `js/ablauf.js`; the sheet titles in `js/adressen.js` and
    the error texts of `js/urteil.js`, `js/senden.js`, `js/abgleich.js` and `js/anhaenge.js` and the kinds of
    `js/pruefen.js` end up in these messages too. Decimal numbers, dates and plural words belong to this step.
 2. Switch `LANGUAGE` in `js/i18n.js` to `pickLanguage(globalThis.navigator?.languages)`, set `lang` on the page

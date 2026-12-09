@@ -2,6 +2,8 @@
 // node --test sie prüft. Repo, Name des Geräts und Token trägt der Nutzer ein; im Code steht kein Name davon. Das Token
 // liegt in IndexedDB (speicher.js, Einstellung „anmeldung“) und steht nie in einer Adresse, einem Log oder einer Anzeige.
 
+import { t, tn } from './i18n.js';
+
 /** Vorbelegung des Gerätenamens: ein neutrales Wort; der Nutzer ändert es auf den Namen seines Geräts. */
 export const GERAET_VORGABE = 'handy';
 /** So viele Tage vor dem Ablauf warnt die App (E7). */
@@ -24,12 +26,12 @@ export function geraetVorschlag(roh) {
  */
 export function pruefeGeraet(roh) {
   const name = String(roh ?? '').trim();
-  if (!name) return { ok: false, fehler: 'Gib einen Namen ein.', vorschlag: null };
+  if (!name) return { ok: false, fehler: t('Enter a name.'), vorschlag: null };
   if (GERAET_RE.test(name)) return { ok: true, name };
   const vorschlag = geraetVorschlag(name) || null;
   const fehler = /[A-Z\s]/.test(name) && !/[^A-Za-z0-9\s-]/.test(name)
-    ? 'Der Name darf keine Großbuchstaben und keine Leerzeichen enthalten.'
-    : 'Der Name darf nur Kleinbuchstaben, Ziffern und Bindestrich enthalten und beginnt mit einem Buchstaben oder einer Ziffer.';
+    ? t('The name must not contain capital letters or spaces.')
+    : t('The name may only contain lowercase letters, digits and hyphens and starts with a letter or a digit.');
   return { ok: false, fehler, vorschlag };
 }
 
@@ -37,16 +39,16 @@ export function pruefeGeraet(roh) {
 export function pruefeRepo(roh) {
   let text = String(roh ?? '').trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/+$/, '');
   text = text.replace(/\/(tree|blob)\/.*$/, '').replace(/\.git$/, '');
-  if (!text) return { ok: false, fehler: 'Gib das Repo ein, in dem deine Einträge liegen.' };
-  if (!REPO_RE.test(text)) return { ok: false, fehler: 'Das Repo besteht aus Eigentümer und Name, getrennt durch einen Schrägstrich: EIGENTÜMER/NAME.' };
+  if (!text) return { ok: false, fehler: t('Enter the repo that holds your entries.') };
+  if (!REPO_RE.test(text)) return { ok: false, fehler: t('The repo consists of owner and name, separated by a slash: OWNER/NAME.') };
   return { ok: true, repo: text };
 }
 
 /** Das Token darf nicht leer sein und keine Leerzeichen enthalten (beim Einfügen kommt oft ein Zeilenumbruch mit). */
 export function pruefeToken(roh) {
   const token = String(roh ?? '').trim();
-  if (!token) return { ok: false, fehler: 'Füge das Token ein.' };
-  if (/\s/.test(token)) return { ok: false, fehler: 'Das Token enthält ein Leerzeichen. Füge es noch einmal ein.' };
+  if (!token) return { ok: false, fehler: t('Paste the token.') };
+  if (/\s/.test(token)) return { ok: false, fehler: t('The token contains a space. Paste it again.') };
   return { ok: true, token };
 }
 
@@ -65,9 +67,9 @@ export function ablaufEnde(datum) {
 export function ablaufAnzeige(datum, jetzt) {
   const ende = ablaufEnde(datum);
   if (ende === null) return null;
-  if (ende < jetzt) return { text: `Es ist am ${datum} abgelaufen.`, warnung: true, abgelaufen: true };
+  if (ende < jetzt) return { text: t('It expired on {date}.', { date: datum }), warnung: true, abgelaufen: true };
   const heute = new Date(jetzt);
   const tage = Math.round((new Date(new Date(ende).getFullYear(), new Date(ende).getMonth(), new Date(ende).getDate()) - new Date(heute.getFullYear(), heute.getMonth(), heute.getDate())) / 86400000);
-  const wann = tage <= 0 ? 'heute' : tage === 1 ? 'in 1 Tag' : `in ${tage} Tagen`;
-  return { text: `Es läuft am ${datum} ab, ${wann}.`, warnung: tage <= WARNUNG_TAGE, abgelaufen: false, tage };
+  const wann = tage <= 0 ? t('today') : tn('in 1 day', 'in {n} days', tage);
+  return { text: t('It expires on {date}, {when}.', { date: datum, when: wann }), warnung: tage <= WARNUNG_TAGE, abgelaufen: false, tage };
 }

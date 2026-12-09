@@ -2,6 +2,7 @@
 // oder einer Anzeige; es liegt in IndexedDB (speicher.js, Einstellung „anmeldung“) und im Feld nur als Punkte (type=password).
 // Dieselbe Ansicht ersetzt später ein Token („Token ersetzen“) und schreibt „Neues Token eintragen“ nach einem Ablauf.
 import { el } from './dom.js';
+import { t, tn } from './i18n.js';
 import { feld, knopf } from './karten.js';
 import { GERAET_VORGABE, pruefeGeraet, pruefeRepo, pruefeToken, ablaufEnde } from './anmeldung.js';
 import { einstellung, setzeEinstellung } from './speicher.js';
@@ -12,12 +13,15 @@ export async function ladeAnmeldung(db) {
   return { repo: a?.repo ?? null, token: Boolean(a?.token), ablauf: a?.ablauf ?? null, geraet: (await einstellung(db, 'geraet')) ?? null };
 }
 
-const schritte = () => el('details', { open: true }, el('summary', {}, 'So erstellst du das Token'), el('ol', { class: 'ablauf-schritte' },
-  el('li', {}, 'Öffne in GitHub ', el('strong', {}, 'Settings'), ', dann ', el('strong', {}, 'Developer settings'), ', ', el('strong', {}, 'Personal access tokens'), ' und ', el('strong', {}, 'Fine-grained tokens'), '. Wähle ', el('strong', {}, 'Generate new token'), '.'),
-  el('li', {}, 'Wähle unter ', el('strong', {}, 'Repository access'), ' den Eintrag ', el('strong', {}, 'Only select repositories'), ' und dann dein Repo mit den Einträgen.'),
-  el('li', {}, 'Wähle unter ', el('strong', {}, 'Permissions'), ' den Eintrag ', el('strong', {}, 'Contents'), ' mit ', el('strong', {}, 'Read and write'), '.'),
-  el('li', {}, 'Wähle unter ', el('strong', {}, 'Expiration'), ' den Eintrag ', el('strong', {}, 'Custom'), ' und ein Datum in einem Jahr.'),
-  el('li', {}, 'Wähle ', el('strong', {}, 'Generate token'), ' und kopiere es.')));
+/** Text mit **fett** als Knoten: die Beschriftungen der Oberfläche stehen fett (DOB-1). */
+export const mitFett = (text) => text.split('**').map((teil, i) => (i % 2 ? el('strong', {}, teil) : teil));
+
+const schritte = () => el('details', { open: true }, el('summary', {}, t('How to create the token')), el('ol', { class: 'ablauf-schritte' },
+  el('li', {}, mitFett(t('Open **Settings** on GitHub, then **Developer settings**, **Personal access tokens** and **Fine-grained tokens**. Choose **Generate new token**.'))),
+  el('li', {}, mitFett(t('Under **Repository access**, choose **Only select repositories** and then your repo with the entries.'))),
+  el('li', {}, mitFett(t('Under **Permissions**, choose **Contents** with **Read and write**.'))),
+  el('li', {}, mitFett(t('Under **Expiration**, choose **Custom** and a date one year from now.'))),
+  el('li', {}, mitFett(t('Choose **Generate token** and copy it.')))));
 
 /** Die Ansicht Anmelden; `fertig()` ruft die Navigation nach dem Speichern. */
 export async function anmeldenAnsicht(k, { fertig }) {
@@ -34,40 +38,40 @@ export async function anmeldenAnsicht(k, { fertig }) {
     };
     const geraetFehler = fehler.geraet;
     form.replaceChildren(
-      feld({ beschriftung: 'Repo', steuerung: eingabe('repo', 'text', { placeholder: 'EIGENTÜMER/NAME', inputmode: 'url' }), hinweis: 'Das private Repo, in dem deine Einträge liegen.', fehler: fehler.repo }),
-      feld({ beschriftung: 'Token', steuerung: eingabe('token', 'password'), hinweis: 'Du fügst es ein; es erscheint nicht im Klartext.', fehler: fehler.token }),
+      feld({ beschriftung: t('Repo'), steuerung: eingabe('repo', 'text', { placeholder: t('OWNER/NAME'), inputmode: 'url' }), hinweis: t('The private repo that holds your entries.'), fehler: fehler.repo }),
+      feld({ beschriftung: t('Token'), steuerung: eingabe('token', 'password'), hinweis: t('You paste it; it is never shown in plain text.'), fehler: fehler.token }),
       feld({
-        beschriftung: 'Name dieses Geräts', steuerung: eingabe('geraet', 'text'), fehler: geraetFehler?.fehler,
-        hinweis: `Er steht in jedem Eintrag, den dieses Gerät sendet, und in Abnahmen für host:${geraetFehler?.vorschlag ?? (werte.geraet || GERAET_VORGABE)}. Erlaubt: Kleinbuchstaben, Ziffern, Bindestrich.`,
+        beschriftung: t('Name of this device'), steuerung: eingabe('geraet', 'text'), fehler: geraetFehler?.fehler,
+        hinweis: t('It appears in every entry this device sends and in acceptance tests for host:{name}. Allowed: lowercase letters, digits, hyphen.', { name: geraetFehler?.vorschlag ?? (werte.geraet || GERAET_VORGABE) }),
       }),
-      geraetFehler?.vorschlag ? knopf(`${geraetFehler.vorschlag} übernehmen`, { klasse: 'text', an: () => { werte.geraet = geraetFehler.vorschlag; delete fehler.geraet; zeichne(); } }) : null,
-      feld({ beschriftung: 'Läuft ab am (freiwillig)', steuerung: eingabe('ablauf', 'date'), hinweis: 'Damit warnt dich die App 14 Tage vorher.', fehler: fehler.ablauf }),
-      el('p', { class: 'neben' }, 'Das Token bleibt unverschlüsselt im Speicher dieser App; die Sperre des Handys schützt es.'));
+      geraetFehler?.vorschlag ? knopf(t('Use {name}', { name: geraetFehler.vorschlag }), { klasse: 'text', an: () => { werte.geraet = geraetFehler.vorschlag; delete fehler.geraet; zeichne(); } }) : null,
+      feld({ beschriftung: t('Expires on (optional)'), steuerung: eingabe('ablauf', 'date'), hinweis: t('The app then warns you 14 days before.'), fehler: fehler.ablauf }),
+      el('p', { class: 'neben' }, t('The token stays unencrypted in the storage of this app; the phone lock protects it.')));
   };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     for (const n of Object.keys(fehler)) delete fehler[n];
     const r = pruefeRepo(werte.repo);
-    const t = pruefeToken(werte.token);
+    const tk = pruefeToken(werte.token);
     const g = pruefeGeraet(werte.geraet);
     if (!r.ok) fehler.repo = r.fehler;
-    if (!t.ok) fehler.token = t.fehler;
+    if (!tk.ok) fehler.token = tk.fehler;
     if (!g.ok) fehler.geraet = g;
-    if (werte.ablauf && ablaufEnde(werte.ablauf) === null) fehler.ablauf = 'Gib das Datum als JJJJ-MM-TT ein.';
+    if (werte.ablauf && ablaufEnde(werte.ablauf) === null) fehler.ablauf = t('Enter the date as YYYY-MM-DD.');
     if (Object.keys(fehler).length) {
       zeichne();
       form.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
-    await setzeEinstellung(k.db, 'anmeldung', { repo: r.repo, token: t.token, ablauf: werte.ablauf || null });
+    await setzeEinstellung(k.db, 'anmeldung', { repo: r.repo, token: tk.token, ablauf: werte.ablauf || null });
     await setzeEinstellung(k.db, 'geraet', g.name);
     werte.token = '';
     k.steuerung.jetztAbgleichen();
     fertig();
   });
   zeichne();
-  return { inhalt: [el('h2', { class: 'titel-gross' }, 'Dieses Gerät mit GitHub verbinden'),
-    el('p', {}, 'LLM-Post braucht für dieses Gerät ein Token und einen Namen.'), schritte(), form],
+  return { inhalt: [el('h2', { class: 'titel-gross' }, t('Connect this device to GitHub')),
+    el('p', {}, t('LLM-Post needs a token and a name for this device.')), schritte(), form],
   // Der Knopf klebt unten in Daumenreichweite (UAN-3) und gehört über das Attribut form zum Formular
-  aktion: [knopf('Anmelden', { klasse: 'gefuellt', typ: 'submit', id: 'anmelden-knopf', form: 'anmelden-formular' })] };
+  aktion: [knopf(t('Sign in'), { klasse: 'gefuellt', typ: 'submit', id: 'anmelden-knopf', form: 'anmelden-formular' })] };
 }

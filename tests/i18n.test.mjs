@@ -146,3 +146,24 @@ test('English: the lists, their empty states and the search', async () => {
     aufraeumen();
   }
 });
+
+test('English: sign-in, clock offset and the overview', async () => {
+  const { installiereFakeDom, textVon } = await import('./hilfen/fakedom.mjs');
+  const aufraeumen = installiereFakeDom();
+  try {
+    const { JETZT, dateien } = await import('./hilfen/beispieldaten.mjs');
+    const { baueWelt } = await import('../js/welt.js');
+    const { pruefeToken, ablaufAnzeige } = await import('../js/anmeldung.js');
+    const { abweichungText } = await import('../js/erzeugen.js');
+    const { alleAnsicht } = await import('../js/uebersicht.js');
+    assert.equal(pruefeToken('').fehler, 'Paste the token.');
+    assert.equal(ablaufAnzeige('2000-01-01', JETZT).text, 'It expired on 2000-01-01.');
+    assert.equal(abweichungText(-2 * 3600_000), '2 hours fast');
+    const welt = baueWelt({ pfade: dateien(), jetzt: JETZT });
+    const z = { phase: 'bereit', fehler: null, ohneNetz: false, letzter: { geprueft: JETZT }, naechster: null };
+    const text = alleAnsicht(welt, z, {}).filter(Boolean).map((n) => textVon(n)).join(' ');
+    assert.match(text, /\d+ open · \d+ for you.*Sort/s);
+  } finally {
+    aufraeumen();
+  }
+});

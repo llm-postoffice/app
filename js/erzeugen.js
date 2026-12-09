@@ -2,6 +2,7 @@
 // Zufall kommt aus crypto.getRandomValues und ist als Parameter austauschbar, damit node --test feste Werte prüft.
 // Port von ulid() und new_id() aus dem Postsystem (docs/format.md dort, Abschnitt „IDs, Aliase, ULIDs“).
 import { ID_RE, zeitText } from './format.js';
+import { t, tn } from './i18n.js';
 import { einstellung, setzeEinstellung } from './speicher.js';
 
 const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -81,10 +82,11 @@ export const UHR_WARNUNG_MS = 60_000;
 export function abweichungText(ms) {
   const betrag = Math.abs(ms);
   const min = Math.round(betrag / 60000);
-  const was = betrag < 90_000 ? `${Math.max(1, Math.round(betrag / 1000))} s`
-    : min < 90 ? `${min} min` : betrag < 36 * 3600_000 ? `${Math.round(betrag / 3600_000)} ${Math.round(betrag / 3600_000) === 1 ? 'Stunde' : 'Stunden'}`
-      : `${Math.round(betrag / 86400_000)} Tage`;
-  return `${was} ${ms < 0 ? 'vor' : 'nach'}`;
+  const hours = Math.round(betrag / 3600_000);
+  const amount = betrag < 90_000 ? `${Math.max(1, Math.round(betrag / 1000))} s`
+    : min < 90 ? `${min} min` : betrag < 36 * 3600_000 ? tn('1 hour', '{n} hours', hours)
+      : tn('1 day', '{n} days', Math.round(betrag / 86400_000));
+  return ms < 0 ? t('{amount} fast', { amount }) : t('{amount} slow', { amount });
 }
 
 /** Merkt die Abweichung der Uhr aus dem Date-Kopf einer Antwort (Einstellung „uhr“); ohne Kopf bleibt der alte Wert. */
