@@ -78,7 +78,6 @@ export async function anhangWahl(k, schluessel, { gesperrt = false, nach = null,
 
   const waehlen = knopf('Datei anhängen', { klasse: 'tonal', symbol: 'attach_file', gesperrt, an: () => eingabe.click() });
   const platz = el('div', { class: 'anhangwahl' }, waehlen, eingabe, zeilen, meldung);
-  zeichne();
-  await lade();
+  await lade();   // zeichnet die Liste (und ruft `nach`) einmal mit dem gelesenen Entwurf
   return { platz, liste: () => liste, leer: () => { liste = []; zeichne(); return sichern(); } };
 }
