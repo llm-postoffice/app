@@ -1,5 +1,9 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+- **Anhänge**: Eine Datei, die du wählst, während die App neu zeichnet (etwa nach einem Abgleich beim Zurückkehren aus der Dateiauswahl), steht im Formular und geht beim Anlegen mit.
+
 ## 20261209.01 (2026-12-09)
 
 - **Neue Fassung**: Die Zeile **Neue Fassung geladen.** erscheint auch, wenn das Update schon beim Öffnen der App lädt.
