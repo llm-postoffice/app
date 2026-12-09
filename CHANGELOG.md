@@ -1,6 +1,6 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## Unveröffentlicht
 
 - **Anhänge**: Eine Datei, die du wählst, während die App neu zeichnet (etwa nach einem Abgleich beim Zurückkehren aus der Dateiauswahl), steht im Formular und geht beim Anlegen mit.
 
