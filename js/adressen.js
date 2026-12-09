@@ -2,7 +2,7 @@
 // node --test sie prüft. Jede Ansicht hat eine Adresse im Fragment; ein tiefer Link baut den Stapel
 // darunter nach. Die Tabellen stammen aus dem Entwurf und dem Nachtrag zur App.
 import { idMitStrich as gliedern, normId as normalisiere } from './format.js';
-import { t, tn } from './i18n.js';
+import { t } from './i18n.js';
 
 /** Die fünf Hauptbereiche der Navigationsleiste, in der Reihenfolge der Leiste. */
 export const BEREICHE = ['wartet', 'alle', 'abnahmen', 'erfassen', 'mehr'];

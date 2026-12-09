@@ -2,6 +2,7 @@
 // damit node --test sie prüft. Die App baut aus den Urteilen denselben Antworttext, den das Postwerkzeug liest, und
 // lässt ihn von leseAntwort (urteil.js, Teil C) auswerten: Gesamturteil, Folgeauftrag und Fehlermeldungen sind
 // dieselben wie dort. Teil E sendet genau diesen Text.
+import { t, tn } from './i18n.js';
 import { Fehler, folgeausgang, leseAntwort, sichtbar } from './urteil.js';
 
 export const BRAUCHT_SATZ = new Set(['FAIL', 'BLOCKED', 'SKIP']);
@@ -54,9 +55,9 @@ export function ergebnisVon({ schritte, offen, fruehere, urteile, anmerkung = ''
   }
   const gescheitert = nichtPass.filter((s) => s.wort === 'FAIL' || s.wort === 'BLOCKED');
   const teile = [];
-  if (gescheitert.length) teile.push(gescheitert.map((s) => `Schritt ${s.n} ist ${s.wort}`).join(', ') + '.');
-  if (zaehlung.offen) teile.push(`${zaehlung.offen === 1 ? 'Ein Schritt hat' : `${zaehlung.offen} Schritte haben`} noch kein Urteil.`);
+  if (gescheitert.length) teile.push(gescheitert.map((s) => t('Step {n} is {word}', { n: s.n, word: s.wort })).join(', ') + '.');
+  if (zaehlung.offen) teile.push(tn('One step has no verdict yet.', '{n} steps have no verdict yet.', zaehlung.offen));
   const beurteilt = offen.length - zaehlung.offen;
-  teile.push(`${beurteilt} von ${offen.length} ${offen.length === 1 ? 'Schritt ist' : 'Schritten sind'} beurteilt.`);
+  teile.push(tn('{done} of {total} step has a verdict.', '{done} of {total} steps have a verdict.', offen.length, { done: beurteilt, total: offen.length }));
   return { verdict: antwort.verdict, satz: teile.join(' '), zaehlung, nichtPass, folge: folgeausgang(antwort), text };
 }

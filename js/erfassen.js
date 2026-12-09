@@ -3,6 +3,7 @@
 // vorher durch die Prüfung auf Geheimnisse und Personendaten, der Hinweis bietet zehn Sekunden Rückgängig an, danach geht er
 // raus. Fehlt die Schreibschicht (Tests), ist der Knopf gesperrt und ein Satz sagt warum.
 import { el } from './dom.js';
+import { t } from './i18n.js';
 import { artVon } from './ansichtstexte.js';
 import { auswahl, chipAuswahl, feld, knopf } from './karten.js';
 import { liesEntwurf, schluessel, speichereEntwurf } from './entwuerfe.js';
@@ -17,10 +18,10 @@ const VORGABE = { art: 'task', titel: '', an: '', text: '', rang: '2', dringend:
 export function pruefeEintrag(w) {
   const fehler = {};
   const titel = String(w.titel ?? '').trim();
-  if (!titel) fehler.titel = 'Gib einen Titel ein.';
-  else if (titel.length > 120) fehler.titel = `Der Titel hat ${titel.length} Zeichen; erlaubt sind höchstens 120.`;
-  else if (/[\r\n]/.test(titel)) fehler.titel = 'Der Titel steht in einer Zeile.';
-  if (w.art === 'message' && !String(w.text ?? '').trim()) fehler.text = 'Eine Nachricht braucht einen Text.';
+  if (!titel) fehler.titel = t('Enter a title.');
+  else if (titel.length > 120) fehler.titel = t('The title has {n} characters; at most 120 are allowed.', { n: titel.length });
+  else if (/[\r\n]/.test(titel)) fehler.titel = t('The title must be on one line.');
+  if (w.art === 'message' && !String(w.text ?? '').trim()) fehler.text = t('A message needs a text.');
   return Object.keys(fehler).length ? { fehler } : { ok: true };
 }
 
@@ -33,30 +34,30 @@ export async function erfassenAnsicht(welt, _z, k) {
   delete w.schluessel; delete w.zeit;
   // Entwurf verwerfen: der Knopf steht rechts von Anlegen und nur da, wo etwas im Entwurf steht (Text, Wahl oder Anhänge)
   let angehaengt = 0;
-  const verwerfen = knopf('Entwurf verwerfen', { klasse: 'text', gesperrt: !kannSenden(k), an: async () => { globalThis.document?.activeElement?.blur?.(); await k.schreiben.verwirfEntwurf(schluessel.erfassen); } });
+  const verwerfen = knopf(t('Discard draft'), { klasse: 'text', gesperrt: !kannSenden(k), an: async () => { globalThis.document?.activeElement?.blur?.(); await k.schreiben.verwirfEntwurf(schluessel.erfassen); } });
   verwerfen.dataset.handlung = 'entwurf-verwerfen';
   const zeigeVerwerfen = () => { verwerfen.hidden = istLeer(w) && !angehaengt; };
   zeigeVerwerfen();
   const sichern = () => { zeigeVerwerfen(); return speichereEntwurf(k.db, schluessel.erfassen, { ...w }, istLeer(w), k.jetzt()); };
   const titelFeld = (fehler) => {
-    const i = el('input', { type: 'text', name: 'titel', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 200, placeholder: 'Ein Satz, der sagt, worum es geht', 'aria-invalid': fehler ? 'true' : false });
+    const i = el('input', { type: 'text', name: 'titel', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 200, placeholder: t('One sentence that says what it is about'), 'aria-invalid': fehler ? 'true' : false });
     i.value = w.titel;
     i.addEventListener('input', () => { w.titel = i.value; sichern(); });
-    return feld({ beschriftung: 'Titel', steuerung: i, fehler });
+    return feld({ beschriftung: t('Title'), steuerung: i, fehler });
   };
   let titel = titelFeld(null);
   const an = auswahl({
     name: 'an', wert: w.an,
-    gruppen: [{ titel: 'Eingang', optionen: [{ wert: '', text: 'Eingang, ich sortiere später' }] },
-      { titel: 'An dich', optionen: [{ wert: 'user', text: 'An dich (Ideensammlung)' }] },
-      ...(welt.projektNamen.length ? [{ titel: `Projekte (${welt.projektNamen.length})`, optionen: welt.projektNamen.map((p) => ({ wert: p, text: p })) }] : [])],
+    gruppen: [{ titel: t('Inbox'), optionen: [{ wert: '', text: t('Inbox, I will sort it later') }] },
+      { titel: t('To you'), optionen: [{ wert: 'user', text: t('To you (idea collection)') }] },
+      ...(welt.projektNamen.length ? [{ titel: t('Projects ({n})', { n: welt.projektNamen.length }), optionen: welt.projektNamen.map((p) => ({ wert: p, text: p })) }] : [])],
   });
   an.addEventListener('change', () => { w.an = an.value; w.anAuto = false; sichern(); });
   const textFeld = (fehler) => {
-    const t = el('textarea', { name: 'text', rows: 3, autocapitalize: 'sentences', 'aria-invalid': fehler ? 'true' : false });
-    t.value = w.text;
-    t.addEventListener('input', () => { w.text = t.value; sichern(); });
-    return feld({ beschriftung: w.art === 'message' ? 'Text' : 'Text (freiwillig)', steuerung: t, fehler });
+    const ta = el('textarea', { name: 'text', rows: 3, autocapitalize: 'sentences', 'aria-invalid': fehler ? 'true' : false });
+    ta.value = w.text;
+    ta.addEventListener('input', () => { w.text = ta.value; sichern(); });
+    return feld({ beschriftung: w.art === 'message' ? t('Text') : t('Text (optional)'), steuerung: ta, fehler });
   };
   let text = textFeld(null);
   const arten = chipAuswahl({
@@ -73,7 +74,7 @@ export async function erfassenAnsicht(welt, _z, k) {
     const neu = textFeld(null); text.replaceWith(neu); text = neu;   // die Beschriftung sagt, ob der Text Pflicht ist
     sichern();
   });
-  const rang = chipAuswahl({ name: 'rang', wert: w.rang, optionen: [['1', 'Hoch'], ['2', 'Normal'], ['3', 'Niedrig']].map(([wert, text]) => ({ wert, text })) });
+  const rang = chipAuswahl({ name: 'rang', wert: w.rang, optionen: [['1', t('High')], ['2', t('Normal')], ['3', t('Low')]].map(([wert, text]) => ({ wert, text })) });
   rang.addEventListener('change', (e) => { w.rang = e.target.value; sichern(); });
   const dringend = el('input', { type: 'checkbox', name: 'dringend' });
   dringend.checked = w.dringend;
@@ -87,19 +88,19 @@ export async function erfassenAnsicht(welt, _z, k) {
       entwurf: { schluessel: schluessel.erfassen, wert: { ...w } }, ...opt }),
     () => k.neuZeichnen());
   const inhalt = el('form', { id: 'erfassen-formular' },
-    el('p', {}, 'Halte fest, was Claude tun oder wissen soll. Nach dem Anlegen kannst du den Eintrag zehn Sekunden lang zurücknehmen, danach geht er raus.'),
+    el('p', {}, t('Note what Claude should do or know. After creating it you can take the entry back for ten seconds, then it goes out.')),
     ablehnung,
-    el('fieldset', { class: 'feld' }, el('legend', {}, 'Art'), arten),
+    el('fieldset', { class: 'feld' }, el('legend', {}, t('Kind')), arten),
     titel,
-    feld({ beschriftung: 'An', steuerung: an, hinweis: welt.projektNamen.length ? null : 'Projekte fehlen noch. Gleiche in Mehr ab.' }),
+    feld({ beschriftung: t('To'), steuerung: an, hinweis: welt.projektNamen.length ? null : t('Projects are still missing. Sync in More.') }),
     text,
     anhang.platz,
-    el('fieldset', { class: 'feld' }, el('legend', {}, 'Priorität'), rang),
-    el('label', { class: 'haken' }, dringend, 'Dringend: meldet auch zwischen 22 und 7 Uhr'));
+    el('fieldset', { class: 'feld' }, el('legend', {}, t('Priority')), rang),
+    el('label', { class: 'haken' }, dringend, t('Urgent: also notifies between 22:00 and 7:00')));
   inhalt.addEventListener('submit', (e) => e.preventDefault());
 
   const gesperrt = !kannSenden(k);
-  const anlegen = knopf('Eintrag anlegen', { klasse: 'gefuellt', gesperrt, an: async (ev) => {
+  const anlegen = knopf(t('Create entry'), { klasse: 'gefuellt', gesperrt, an: async (ev) => {
     const p = pruefeEintrag(w);
     if (!p.ok) {
       ablehnung.replaceChildren();

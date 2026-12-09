@@ -2,7 +2,7 @@
 // oder einer Anzeige; es liegt in IndexedDB (speicher.js, Einstellung „anmeldung“) und im Feld nur als Punkte (type=password).
 // Dieselbe Ansicht ersetzt später ein Token („Token ersetzen“) und schreibt „Neues Token eintragen“ nach einem Ablauf.
 import { el } from './dom.js';
-import { t, tn } from './i18n.js';
+import { t } from './i18n.js';
 import { feld, knopf } from './karten.js';
 import { GERAET_VORGABE, pruefeGeraet, pruefeRepo, pruefeToken, ablaufEnde } from './anmeldung.js';
 import { einstellung, setzeEinstellung } from './speicher.js';
