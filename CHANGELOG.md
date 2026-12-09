@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261209.01 (2026-12-09)
 
 - **Neue Fassung**: Die Zeile **Neue Fassung geladen.** erscheint auch, wenn das Update schon beim Öffnen der App lädt.
 - **Bearbeiten**: Geöffnete Abschnitte und ungespeicherte Eingaben bleiben, wenn die App neu zeichnet, etwa nach einem Abgleich. Auch eine abgelehnte Adresse bleibt sichtbar, und die schon gespeicherte Priorität geht nicht noch einmal raus.
