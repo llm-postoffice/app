@@ -167,3 +167,27 @@ test('English: sign-in, clock offset and the overview', async () => {
     aufraeumen();
   }
 });
+
+test('English: titles and the acceptance test step by step', async () => {
+  const { parse, titelVon, blattTitelVon } = await import('../js/adressen.js');
+  assert.equal(titelVon(parse('#suche')), 'Search entries');
+  assert.equal(blattTitelVon(parse('#eintrag/abc/schritt/2/fail')), 'FAIL for step 2');
+  for (const hash of ['wartet', 'alle', 'abnahmen', 'erfassen', 'mehr', 'eingang', 'schlange', 'ideen', 'suche', 'anmelden']) {
+    assert.ok(titelVon(parse(`#${hash}`)).length <= 20, hash);
+  }
+  const { installiereFakeDom, textVon } = await import('./hilfen/fakedom.mjs');
+  const aufraeumen = installiereFakeDom();
+  try {
+    const { JETZT, dateien } = await import('./hilfen/beispieldaten.mjs');
+    const { baueWelt } = await import('../js/welt.js');
+    const { speicherDatenbank } = await import('../js/speicher.js');
+    const { schrittAnsicht } = await import('../js/ablauf.js');
+    const welt = baueWelt({ pfade: dateien(), jetzt: JETZT });
+    const e = [...welt.eintraege.values()].find((x) => x.head.get('Kind') === 'test');
+    const z = { phase: 'bereit', fehler: null, ohneNetz: false, letzter: { geprueft: JETZT }, naechster: null };
+    const r = await schrittAnsicht(welt, z, { db: speicherDatenbank() }, { id: e.id, schritt: 99 });
+    assert.match(r.inhalt.map((n) => textVon(n)).join(' '), /Step not found.*has steps 1 to \d+\./s);
+  } finally {
+    aufraeumen();
+  }
+});

@@ -2,17 +2,18 @@
 // node --test sie prüft. Jede Ansicht hat eine Adresse im Fragment; ein tiefer Link baut den Stapel
 // darunter nach. Die Tabellen stammen aus dem Entwurf und dem Nachtrag zur App.
 import { idMitStrich as gliedern, normId as normalisiere } from './format.js';
+import { t, tn } from './i18n.js';
 
 /** Die fünf Hauptbereiche der Navigationsleiste, in der Reihenfolge der Leiste. */
 export const BEREICHE = ['wartet', 'alle', 'abnahmen', 'erfassen', 'mehr'];
 
 const TITEL = {
-  wartet: 'Wartet auf dich', alle: 'Alle offenen', abnahmen: 'Abnahmen', erfassen: 'Erfassen', mehr: 'Mehr',
-  eingang: 'Eingang', schlange: 'Noch nicht gesendet', eintrag: 'Eintrag', ideen: 'Ideensammlung', suche: 'Suche', anmelden: 'Anmelden', ergebnis: 'Ergebnis',
+  wartet: t('Waiting for you'), alle: t('All open'), abnahmen: t('Acceptance tests'), erfassen: t('Capture'), mehr: t('More'),
+  eingang: t('Inbox'), schlange: t('Not sent yet'), eintrag: t('Entry'), ideen: t('Idea collection'), suche: t('Search entries'), anmelden: t('Sign in'), ergebnis: t('Result'),
 };
-const BLATT_TITEL = { einsortieren: 'Einsortieren', geraet: 'Gerätename', antworten: 'Deine Antwort', bearbeiten: 'Bearbeiten' };
+const BLATT_TITEL = { einsortieren: t('File'), geraet: t('Device name'), antworten: t('Your answer'), bearbeiten: t('Edit') };
 /** Die Auswahlen des Blatts in Alle: Adresse `#alle/NAME` und Titel. */
-export const AUSWAHL_TITEL = { status: 'Status', projekt: 'Projekt', art: 'Art', prio: 'Priorität', sortieren: 'Sortieren nach' };
+export const AUSWAHL_TITEL = { status: t('Status'), projekt: t('Project'), art: t('Kind'), prio: t('Priority'), sortieren: t('Sort by') };
 
 // Welcher Hauptbereich in der Leiste gewählt ist, solange die Daten nichts anderes sagen: Eintrag, Abnahme-Schritt
 // und Suche gehören zu Wartet. anzeigen.js wählt für eine Abnahme Abnahmen und für eine Idee Mehr, wenn es den
@@ -78,12 +79,12 @@ export function adresseVon(o) {
 
 /** Titel der oberen Leiste, höchstens 20 Zeichen (UTX-3). */
 export function titelVon(o) {
-  return o.ansicht === 'schritt' ? `Schritt ${o.schritt}` : TITEL[o.ansicht];
+  return o.ansicht === 'schritt' ? t('Step {n}', { n: o.schritt }) : TITEL[o.ansicht];
 }
 
 /** Titel des Blatts, das über der Ansicht offen ist, sonst null. */
 export function blattTitelVon(o) {
-  if (o.blatt === 'satz') return `${o.wort} für Schritt ${o.schritt}`;
+  if (o.blatt === 'satz') return t('{word} for step {n}', { word: o.wort, n: o.schritt });
   if (o.blatt === 'auswahl') return AUSWAHL_TITEL[o.welche];
   return o.blatt ? BLATT_TITEL[o.blatt] : null;
 }

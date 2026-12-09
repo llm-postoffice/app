@@ -1792,3 +1792,137 @@ msgstr "Filter zurücksetzen"
 
 msgid "Reset {label}"
 msgstr "{label} zurücksetzen"
+
+msgid "What did you see?"
+msgstr "Was hast du gesehen?"
+
+msgid "What stopped you?"
+msgstr "Was hat dich gehindert?"
+
+msgid "Why are you skipping this step?"
+msgstr "Warum lässt du den Schritt aus?"
+
+msgid "One sentence is enough. It goes into the follow-up task."
+msgstr "Ein Satz genügt. Er steht im Folgeauftrag."
+
+msgid "One sentence is enough. It goes into the result."
+msgstr "Ein Satz genügt. Er steht im Ergebnis."
+
+msgid "To Waiting"
+msgstr "Zu Wartet"
+
+msgid "Loading acceptance test"
+msgstr "Abnahme wird geladen"
+
+msgid "Acceptance test not loaded"
+msgstr "Abnahme nicht geladen"
+
+msgid "Acceptance test not found"
+msgstr "Abnahme nicht gefunden"
+
+msgid "No acceptance test with the ID {id} is on this device. Sync in More."
+msgstr "Eine Abnahme mit der ID {id} liegt nicht auf diesem Gerät. Gleiche in Mehr ab."
+
+msgid "Step not found"
+msgstr "Schritt nicht gefunden"
+
+msgid "The acceptance test {id} has steps 1 to {n}."
+msgstr "Die Abnahme {id} hat die Schritte 1 bis {n}."
+
+msgid "Step {n} of {total}"
+msgstr "Schritt {n} von {total}"
+
+msgid "{n} of {total} judged"
+msgstr "{n} von {total} beurteilt"
+
+msgid "on {host}"
+msgstr "an {host}"
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "Command"
+msgstr "Befehl"
+
+msgid "Expected"
+msgstr "Erwartet"
+
+msgid "Back to the acceptance test"
+msgstr "Zurück zur Abnahme"
+
+msgid "For FAIL, BLOCKED and SKIP you add one sentence."
+msgstr "Bei FAIL, BLOCKED und SKIP schreibst du einen Satz dazu."
+
+msgid "The verdicts stay on this device until you send the answer."
+msgstr "Die Urteile bleiben auf diesem Gerät, bis du die Antwort sendest."
+
+msgid "The acceptance test is not on this device."
+msgstr "Die Abnahme liegt nicht auf diesem Gerät."
+
+msgid "Add one sentence."
+msgstr "Schreibe einen Satz dazu."
+
+msgid "The answer is not complete yet"
+msgstr "Die Antwort ist noch nicht in Ordnung"
+
+msgid "To the steps"
+msgstr "Zu den Schritten"
+
+msgid "What is not PASS"
+msgstr "Was nicht PASS ist"
+
+msgid "Tap a step to change the verdict."
+msgstr "Tippe auf einen Schritt, um das Urteil zu ändern."
+
+msgid "Remark (optional)"
+msgstr "Anmerkung (freiwillig)"
+
+msgid "Send answer"
+msgstr "Antwort senden"
+
+msgid "This step got {verdict} in an earlier round and no longer counts."
+msgstr "Dieser Schritt hat in einer früheren Runde {verdict} bekommen und zählt nicht mehr."
+
+msgid "Your verdict"
+msgstr "Dein Urteil"
+
+msgid "Step {n}"
+msgstr "Schritt {n}"
+
+msgid "Result"
+msgstr "Ergebnis"
+
+msgid "On sending, the app creates a follow-up task for {project}."
+msgstr "Beim Senden legt die App einen Folgeauftrag für {project} an."
+
+msgid "On sending, the app creates a follow-up task."
+msgstr "Beim Senden legt die App einen Folgeauftrag an."
+
+msgid "Show the step"
+msgid_plural "Show all {n} steps"
+msgstr[0] "Den Schritt ansehen"
+msgstr[1] "Alle {n} Schritte ansehen"
+
+msgid "All open"
+msgstr "Alle offenen"
+
+msgid "Acceptance tests"
+msgstr "Abnahmen"
+
+msgid "Capture"
+msgstr "Erfassen"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "Device name"
+msgstr "Gerätename"
+
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgid "{word} for step {n}"
+msgstr "{word} für Schritt {n}"
+
+msgid "Search entries"
+msgstr "Suche"
