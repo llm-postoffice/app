@@ -99,11 +99,11 @@ export function konfliktVon(welt, s) {
   if (s.art === 'urteil') {
     if (geschlossen(st)) {
       const g = geschlossenSeit(e, st);
-      const state = g.dropped ? t('The review was dropped{when}.', { when: when(g.ms) }) : t('The review was answered{when}.', { when: when(g.ms) });
+      const state = g.dropped ? t('The acceptance test was dropped{when}.', { when: when(g.ms) }) : t('The acceptance test was answered{when}.', { when: when(g.ms) });
       return { titel: t('Already answered'), grund: `${state} ${t('Your verdict was not sent.')}` };
     }
     if (s.runde && abnahmeSchritte(e).runde !== s.runde) {
-      return { titel: t('Already answered'), grund: t('This review has a new round. Your verdict belonged to round {round} and was not sent.', { round: s.runde }) };
+      return { titel: t('Already answered'), grund: t('This acceptance test has a new round. Your verdict belonged to round {round} and was not sent.', { round: s.runde }) };
     }
   }
   if (['rang', 'verwerfen', 'adressieren', 'nachtrag', 'postpone'].includes(s.art) && geschlossen(st)) return entryClosed(t('Your change was not sent.'));
@@ -220,7 +220,7 @@ export class Schreiber {
       const { e, st, ctx } = await this.vorbereiten(id);
       const sendung = urteilDateien(ctx, e, st, text);
       return this.einreihen({ eintrag: e.id, art: 'urteil', verdict: sendung.verdict, runde: sendung.runde, antwort: text, von: ctx.geraet },
-        sendung, { entwurf, personenErlaubt, hinweisText: t('Answer to review {id} saved', { id: idMitStrich(e.id) }) });
+        sendung, { entwurf, personenErlaubt, hinweisText: t('Answer to acceptance test {id} saved', { id: idMitStrich(e.id) }) });
     });
   }
 

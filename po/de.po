@@ -762,16 +762,16 @@ msgstr "Die Frage ist{when} beantwortet worden{result}."
 msgid "Your answer was not sent."
 msgstr "Deine Antwort wurde nicht gesendet."
 
-msgid "The review was dropped{when}."
+msgid "The acceptance test was dropped{when}."
 msgstr "Die Abnahme ist{when} verworfen worden."
 
-msgid "The review was answered{when}."
+msgid "The acceptance test was answered{when}."
 msgstr "Die Abnahme ist{when} beantwortet worden."
 
 msgid "Your verdict was not sent."
 msgstr "Dein Urteil wurde nicht gesendet."
 
-msgid "This review has a new round. Your verdict belonged to round {round} and was not sent."
+msgid "This acceptance test has a new round. Your verdict belonged to round {round} and was not sent."
 msgstr "Zu dieser Abnahme gibt es eine neue Runde. Dein Urteil gehörte zu Runde {round} und wurde nicht gesendet."
 
 msgid "Your change was not sent."
@@ -804,7 +804,7 @@ msgstr "Antwort{choice} mit Text gespeichert"
 msgid "Answer{choice} saved"
 msgstr "Antwort{choice} gespeichert"
 
-msgid "Answer to review {id} saved"
+msgid "Answer to acceptance test {id} saved"
 msgstr "Antwort zur Abnahme {id} gespeichert"
 
 msgid "Entry {id} saved as done"
