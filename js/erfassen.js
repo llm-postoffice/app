@@ -12,8 +12,8 @@ import { absender } from './absenden.js';
 import { anhangWahl } from './anhangwahl.js';
 
 const ARTEN = ['task', 'bug', 'idea', 'note', 'message'];
-// The form asks for a text for these kinds. Without one the entry can still go out, with the label needs-text: the session
-// that takes it then fills the text in from the context instead of asking back.
+// The form asks for a text for these kinds. Without one the entry can still go out, with the label needs-text: it asks the
+// session that takes it to fill the text in from the context instead of asking back.
 const NEEDS_TEXT = ['task', 'bug', 'idea'];
 const VORGABE = { art: 'task', titel: '', an: '', text: '', rang: '2', dringend: false };
 
@@ -33,6 +33,15 @@ export function pruefeEintrag(w, { withoutText = false } = {}) {
 
 /** Ob der Entwurf noch der Vorgabe entspricht; dann wird er gelöscht. */
 export const istLeer = (w) => !w.titel.trim() && !w.text.trim() && !w.an && w.art === VORGABE.art && w.rang === VORGABE.rang && !w.dringend;
+
+/** Scrolls `row` into sight above the bottom bar: the bar is sticky, so scrollIntoView counts what it covers as visible. */
+function reveal(row) {
+  if (!row?.scrollIntoView) return;
+  row.scrollIntoView({ block: 'nearest' });   // moves nothing when the row is on screen
+  const bars = globalThis.document?.querySelector('.boden');
+  const covered = bars?.getBoundingClientRect ? row.getBoundingClientRect().bottom - bars.getBoundingClientRect().top : 0;
+  if (covered > 0) globalThis.scrollBy(0, covered);
+}
 
 /** Die Ansicht Erfassen und ihre Aktionsleiste. */
 export async function erfassenAnsicht(welt, _z, k) {
@@ -125,7 +134,12 @@ export async function erfassenAnsicht(welt, _z, k) {
       if (p.fehler.titel) { const neu = titelFeld(p.fehler.titel); titel.replaceWith(neu); titel = neu; neu.querySelector('input').focus(); }
       if (p.fehler.text) {
         const neu = textFeld(p.fehler.text); text.replaceWith(neu); text = neu;
-        if (!p.fehler.titel) { neu.querySelector('textarea').focus(); neu.querySelector('.nach-feld')?.scrollIntoView?.({ block: 'nearest' }); }
+        if (!p.fehler.titel) {
+          neu.querySelector('textarea').focus();
+          const way = neu.querySelector('.nach-feld');
+          reveal(way);
+          if (way) globalThis.addEventListener?.('resize', () => reveal(way), { once: true });   // the keyboard opens after the focus
+        }
       }
       return;
     }
