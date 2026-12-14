@@ -110,6 +110,9 @@ test('Erfassen: der Abschnitt steht zwischen Text und Priorität, und Anlegen gi
   await waehle(form, datei('log.txt', new TextEncoder().encode('Zeile 1')));
   finde(form, 'input[name="titel"]')[0].value = 'Mit Anhang';
   finde(form, 'input[name="titel"]')[0].horcher.input[0]();
+  const ta = finde(form, 'textarea')[0];
+  ta.value = 'Siehe Anhang.';
+  ta.horcher.input[0]();
   await r.aktion[0].klick();
   assert.equal(aufrufe.length, 1);
   assert.deepEqual(aufrufe[0].anhaenge.map((a) => a.name), ['log.txt']);

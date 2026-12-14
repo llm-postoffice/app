@@ -289,11 +289,11 @@ export function pruefeNeu({ art, titel, text }) {
 }
 
 /**
- * Neuer Eintrag (`new KIND TITEL --to … [--priority N] [--urgent]`): `0-entry.md` mit Kind, To, Project, From, Priority und
- * Urgent. `an` ist `user`, ein Projektname oder null (Eingang). Rang 2 ist die Vorgabe und bleibt weg. Kein Eintrag
+ * Neuer Eintrag (`new KIND TITEL --to … [--label L] [--priority N] [--urgent]`): `0-entry.md` mit Kind, To, Project, From, Labels,
+ * Priority und Urgent. `an` ist `user`, ein Projektname oder null (Eingang). Rang 2 ist die Vorgabe und bleibt weg. Kein Eintrag
  * trägt eine Bedingung, Quelle oder Optionen: die App erfasst von Hand.
  */
-export function anlegenDateien(ctx, { art, titel, an = null, text = '', rang = 2, dringend = false, anhaenge: roh = [] }) {
+export function anlegenDateien(ctx, { art, titel, an = null, text = '', rang = 2, dringend = false, anhaenge: roh = [], labels = [] }) {
   const f = pruefeNeu({ art, titel, text });
   if (f) throw new Fehler(Object.values(f)[0], 2);
   const anhaenge = anhaengeGeprueft(roh);
@@ -303,6 +303,7 @@ export function anlegenDateien(ctx, { art, titel, an = null, text = '', rang = 2
   if (an === 'user') felder.push(['To', 'user']);
   else if (an) felder.push(['To', `project:${an}`], ['Project', an]);
   felder.push(['From', ctx.stempel]);
+  if (labels.length) felder.push(['Labels', labels.join(', ')]);
   if (rang && Number(rang) !== 2) felder.push(['Priority', String(rang)]);
   if (dringend) felder.push(['Urgent', 'yes']);
   const d = doc(felder, t, String(titel).trim());
