@@ -1933,6 +1933,15 @@ msgstr "Der Titel steht in einer Zeile."
 msgid "A message needs a text."
 msgstr "Eine Nachricht braucht einen Text."
 
+msgid "Write a text, or send without text."
+msgstr "Schreib einen Text oder sende ohne Text."
+
+msgid "What do you expect, and where did you notice it?"
+msgstr "Was erwartest du, wo ist es aufgefallen?"
+
+msgid "Send without text"
+msgstr "Ohne Text senden"
+
 msgid "Discard draft"
 msgstr "Entwurf verwerfen"
 

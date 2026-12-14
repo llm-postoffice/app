@@ -164,6 +164,7 @@ progress::-moz-progress-bar { background: var(--akzent); }
 .band .zeilenknoepfe { margin: 8px 0 0; }
 .zeilenknoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 .zeilenknoepfe:empty { display: none; }
+.zeilenknoepfe.nach-feld { margin: -8px 0 16px; }
 .band details { margin: 0; }
 .band details summary { min-height: 48px; color: inherit; font-size: 0.875rem; line-height: 1.25rem; }
 .band pre, details pre {
