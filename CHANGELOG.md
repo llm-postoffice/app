@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Neu zeichnen**: Getippte Felder und auf- oder zugeklappte Abschnitte bleiben in allen Ansichten und Blättern, etwa wenn das Netz weg war und wiederkommt. Bisher gingen zum Beispiel ein eingefügtes Token oder ein neuer Gerätename verloren.
 - **Anhänge**: Eine Datei, die du wählst, während die App neu zeichnet (etwa nach einem Abgleich beim Zurückkehren aus der Dateiauswahl), steht im Formular und geht beim Anlegen mit.
 
 ## 20261209.01 (2026-12-09)

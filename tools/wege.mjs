@@ -212,12 +212,12 @@ async function seite(url, breite = 360, hoehe = 800, ohneNetz = false, vorher = 
   // alten, ausgehängten Feld, wie beim Zurückkehren aus der Dateiauswahl des Systems nach einem Abgleich
   const dateiNachNeuzeichnen = async (sel, pfade, ausloeser) => {
     await warte(`!!document.querySelector(${JSON.stringify(sel)})`);
-    const { result: { root } } = await senden('DOM.getDocument', {}, s);
-    const { result: { nodeId } } = await senden('DOM.querySelector', { nodeId: root.nodeId, selector: sel }, s);
-    await werte(`window.__altesFeld = document.querySelector(${JSON.stringify(sel)}), true`);
+    // Das Feld als Objekt festhalten: eine nodeId verwirft Chromium, sobald der Knoten ausgehängt ist
+    const { result: { result: { objectId } } } = await senden('Runtime.evaluate', { expression: `window.__altesFeld = document.querySelector(${JSON.stringify(sel)})` }, s);
     await ausloeser();
     const ausgehaengt = await warte(`!window.__altesFeld.isConnected && !!document.querySelector(${JSON.stringify(sel)})`, 8000);
-    await senden('DOM.setFileInputFiles', { files: pfade, nodeId }, s); await pause(600);
+    const gesetzt = await senden('DOM.setFileInputFiles', { files: pfade, objectId }, s); await pause(600);
+    if (gesetzt.error) console.log(`INFO  DOM.setFileInputFiles: ${gesetzt.error.message}`);
     return ausgehaengt;
   };
   // Zurück ist getan, wenn sich die Adresse ändert (auch beim Verlassen der Seite)
@@ -1244,13 +1244,17 @@ try {
     p = await seite(t('#erfassen'));
     await p.synced();
     await p.schreibe('[name=titel]', 'Nach Neuzeichnen');
+    // Der Tipp auf Datei anhängen nimmt dem Titelfeld den Fokus; solange ein Feld ihn hat, zeichnet die App nicht neu
+    await p.werte(`document.querySelector('.anhangwahl button').focus()`);
     const neuGezeichnet = await p.dateiNachNeuzeichnen('input[type=file]', [skizze], async () => { await p.netz(false); await p.netz(true); });
     melde(neuGezeichnet, 'die Ansicht wurde während der Dateiauswahl neu gezeichnet (Voraussetzung des Tests)', 'Feld blieb im Baum');
     const nachNeu = await p.warte(`document.querySelectorAll('.gewaehlt li').length === 1`, 5000);
     melde(nachNeu, 'eine nach dem Neuzeichnen gewählte Datei steht im neuen Formular', await p.werte(`document.querySelectorAll('.gewaehlt li').length`));
+    melde(await p.werte(`document.querySelector('[name=titel]').value === 'Nach Neuzeichnen'`), 'der getippte Titel steht nach ohne Netz und wieder mit Netz noch da', await p.werte(`document.querySelector('[name=titel]').value`));
     await p.tippe('[data-handlung=anlegen]');
     const angelegt2 = await qaWarte(qa, (c) => /^post: new [0-9a-z]{6}: Nach Neuzeichnen$/.test(c.message), 16000);
-    const pfade2 = angelegt2 ? [...angelegt2.dateien.keys()].filter((x) => x.endsWith('/attachments/skizze.png') && !x.startsWith(`entries/${ID.slice(0, 2)}/${ID}/`)) : [];
+    const neueId = angelegt2?.message.split(' ')[2].slice(0, -1);
+    const pfade2 = angelegt2 ? [...angelegt2.dateien.keys()].filter((x) => x === `entries/${neueId.slice(0, 2)}/${neueId}/attachments/skizze.png`) : [];
     melde(pfade2.length === 1, 'Eintrag anlegen sendet die nach dem Neuzeichnen gewählte Datei mit', JSON.stringify(pfade2));
     // Antworten mit einer Datei
     p = await seite(t(`#eintrag/${ID}/antworten`));
@@ -1267,6 +1271,29 @@ try {
       'Antworten mit Datei: Nachtrag mit Feld Attachments und die Datei unter attachments/ULID/', JSON.stringify(nachtrag));
     const m2 = [...((await p.werte('window.__melde')) ?? [])];
     melde(m2.length === 0, 'Dateiauswahl, Senden und Antworten lösen keine Verstöße gegen die CSP aus', m2.join('; '));
+    // Ohne Netz und wieder mit Netz zeichnet die App neu: getippte Werte ohne Entwurf und die Wahl auf oder zu bleiben
+    const zeichneNachNetz = async (sel) => {
+      await p.werte(`document.activeElement?.blur(), window.__altesFeld = document.querySelector(${JSON.stringify(sel)}), true`);
+      await p.netz(false); await p.netz(true);
+      const neu = await p.warte('!window.__altesFeld.isConnected', 8000);
+      await p.ruhig();
+      return neu;
+    };
+    p = await seite(t('#anmelden'));
+    await p.synced();
+    await p.schreibe('[name=token]', 'nur-getippt');
+    await p.werte(`document.querySelector('#inhalt details').open = false`);
+    const anmeldenNeu = await zeichneNachNetz('[name=token]');
+    melde(anmeldenNeu && await p.werte(`document.querySelector('[name=token]').value === 'nur-getippt'`), 'Anmelden: ein getipptes Feld übersteht das Neuzeichnen der Ansicht', `neu ${anmeldenNeu}`);
+    melde(anmeldenNeu && await p.werte(`document.querySelector('#inhalt details').open === false`), 'Anmelden: ein zugeklappter Abschnitt bleibt beim Neuzeichnen zu', `neu ${anmeldenNeu}`);
+    await p.werte(`document.querySelector('#inhalt details').open = true`);
+    const anmeldenNochmal = await zeichneNachNetz('[name=token]');
+    melde(anmeldenNochmal && await p.werte(`document.querySelector('#inhalt details').open && document.querySelector('[name=token]').value === 'nur-getippt'`), 'Anmelden: ein aufgeklappter Abschnitt und das Feld bleiben auch beim zweiten Neuzeichnen', `neu ${anmeldenNochmal}`);
+    p = await seite(t('#mehr/geraet'));
+    await p.synced();
+    await p.schreibe('#blatt [name=geraet]', 'nur-getippt');
+    const geraetNeu = await zeichneNachNetz('#blatt [name=geraet]');
+    melde(geraetNeu && await p.werte(`document.querySelector('#blatt [name=geraet]').value === 'nur-getippt'`), 'Gerätename: die ungespeicherte Eingabe übersteht das Neuzeichnen des Blatts', `neu ${geraetNeu}`);
     // Ein Foto über 1 MiB über Datei anhängen: die Seite verkleinert es (Chromium: createImageBitmap, OffscreenCanvas); ein kleines PNG bleibt, wie es ist
     p = await seite(t('#erfassen'));
     await p.synced();

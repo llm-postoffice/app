@@ -21,6 +21,7 @@ const $ = (id) => document.getElementById(id);
 let k = null;
 let nummer = 0;
 let shown = '';   // the address whose view is in #inhalt
+let page = '';    // the same without its sheet: drawing this page again keeps what the user did in it
 let sucheText = '';
 export const setzeKontext = (kontext) => { k = kontext; };
 export const suchText = () => sucheText;
@@ -81,6 +82,16 @@ export function fehlerInhalt(fehler, neuLaden = () => globalThis.location?.reloa
   })];
 }
 
+// These show a draft from the database, or apply a choice at once: they restore themselves, and carrying their input over
+// would bring a discarded draft back.
+const RESTORES_ITSELF = new Set(['erfassen', 'ergebnis', 'antworten', 'einsortieren', 'auswahl']);
+
+/** The one place that puts a view or a sheet on screen. `again` says that `box` already shows this very one. */
+function put(box, children, name, again) {
+  if (!again) { box.replaceChildren(...children); noteDrawn(box); return; }
+  (RESTORES_ITSELF.has(name) ? replaceKeepingOpen : replaceKeepingInput)(box, children);
+}
+
 let sheetMemory = {};   // belongs to the sheet on screen and survives its redraws
 
 async function blatt(o, welt, mein, automatic) {
@@ -88,7 +99,7 @@ async function blatt(o, welt, mein, automatic) {
   const titel = blattTitelVon(o);
   if (!titel) { if (b.open) b.close(); return; }
   const schliessen = () => b.close();
-  const sheet = `${o.blatt}/${o.id ?? ''}`;
+  const sheet = JSON.stringify(o);   // step and verdict belong to it: the sentence for one step never moves to another
   const onScreen = () => b.open && b.dataset.sheet === sheet;
   const memory = onScreen() ? sheetMemory : {};
   let r;
@@ -101,12 +112,8 @@ async function blatt(o, welt, mein, automatic) {
   if (mein !== nummer) return;   // inzwischen hat eine neuere Anzeige begonnen
   if (automatic && onScreen() && tippt()) return;   // a field of this sheet got the focus while it was being built
   $('blatt-titel').replaceChildren(...(r.symbol ? [el('span', { class: r.rolle }, ico(r.symbol))] : []), titel);
-  // A redraw of the sheet on screen keeps its sections as the user left them; a newly opened sheet starts closed. Bearbeiten
-  // keeps unsaved input too; the sheets with drafts (Antworten, Einsortieren) restore theirs from the database.
-  const body = $('blatt-koerper');
-  const children = r.koerper.filter(Boolean);
-  const keep = o.blatt === 'bearbeiten' ? replaceKeepingInput : replaceKeepingOpen;
-  if (onScreen()) keep(body, children); else { body.replaceChildren(...children); noteDrawn(body); }
+  // A redraw of the sheet on screen keeps sections and unsaved input as the user left them; a newly opened sheet starts fresh.
+  put($('blatt-koerper'), r.koerper.filter(Boolean), o.blatt, onScreen());
   b.dataset.sheet = sheet;
   sheetMemory = memory;
   r.onShown?.();
@@ -136,8 +143,10 @@ export async function anzeigen(o, { automatisch = false } = {}) {
     if (r.titel) $('titel').textContent = r.titel;
     plakette(welt);
     if (keepsField()) return;
-    $('inhalt').replaceChildren(...r.inhalt.flat().filter(Boolean));
+    const below = JSON.stringify({ ...o, blatt: undefined, wort: undefined, welche: undefined });
+    put($('inhalt'), r.inhalt.flat().filter(Boolean), o.ansicht, page === below);
     shown = view;
+    page = below;
     const aktion = $('aktion');
     aktion.hidden = !r.aktion;
     aktion.replaceChildren(...(r.aktion ?? []));
@@ -145,6 +154,7 @@ export async function anzeigen(o, { automatisch = false } = {}) {
   } catch (e) {
     if (mein !== nummer || keepsField()) return;
     shown = '';
+    page = '';
     $('inhalt').replaceChildren(...fehlerInhalt(e));
     $('aktion').hidden = true;
     $('aktion').replaceChildren();

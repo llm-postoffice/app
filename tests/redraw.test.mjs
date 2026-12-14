@@ -17,6 +17,7 @@ const node = (id) => nodes.get(id) ?? nodes.set(id, new Knoten('div')).get(id);
 
 before(async () => {
   cleanUp = installiereFakeDom();
+  globalThis.history ??= { state: null };   // the sign-in view asks how deep the history is
   Object.assign(document, { getElementById: node, querySelectorAll: () => [], activeElement: null });
   node('plakette').parentElement = { parentElement: new Knoten('a') };
   const sheet = node('blatt');
@@ -78,4 +79,30 @@ test('a navigation overtaken by an automatic redraw still appears', async () => 
   go();
   await Promise.all([navigation, automatic]);
   assert.ok(!marked('inhalt'));
+});
+
+const token = () => node('inhalt').querySelector('input[name="token"]');
+
+test('a redraw of the view keeps typed values and leaves its sections open or closed', async () => {
+  await show(address('#anmelden'));
+  token().value = 'only typed';
+  for (const open of [false, true]) {
+    node('inhalt').querySelector('details').open = open;
+    const before = token();
+    await redraw('#anmelden', () => {});
+    assert.notEqual(token(), before, 'the view was drawn again');
+    assert.equal(token().value, 'only typed');
+    assert.equal(node('inhalt').querySelector('details').open, open);
+  }
+  await show(address('#wartet'));
+  await show(address('#anmelden'));
+  assert.equal(token().value, '', 'a newly opened view starts fresh');
+});
+
+test('a view with a draft restores itself: a discarded draft does not come back', async () => {
+  await show(address('#erfassen'));
+  const title = () => node('inhalt').querySelector('input[name="titel"]');
+  title().value = 'discarded meanwhile';
+  await redraw('#erfassen', () => {});
+  assert.equal(title().value, '');
 });

@@ -30,6 +30,7 @@ export class Knoten {
   addEventListener(name, f) { (this.horcher[name] ??= []).push(f); }
   async klick() { for (const f of this.horcher.click ?? []) await f({ target: this, preventDefault() {} }); }
   focus() {}
+  dispatchEvent(e) { for (const f of this.horcher[e.type] ?? []) f({ target: this, preventDefault() {} }); return true; }
   get textContent() { return this.kinder.map((k) => k.textContent).join(''); }
   set textContent(t) { this.kinder = []; this.append(String(t)); }
   *alle() { for (const k of this.kinder) if (k instanceof Knoten) { yield k; yield* k.alle(); } }
