@@ -7,7 +7,7 @@
 //   erledigen(id)                                 Eintrag erledigen
 //   postpone(id, { until })                       bis zu einem Tag zurückstellen
 //   einsortieren(id, { ziel, satz, entwurf })     Nachtrag mit To und Project; ziel ist „user“ oder ein Projektname
-//   anlegen({ art, titel, an, text, rang, dringend, anhaenge, entwurf })   neuer Eintrag
+//   anlegen({ art, titel, an, text, rang, dringend, anhaenge, labels, entwurf })   neuer Eintrag
 //   senden(sendung)                               Sendung aus dem Konflikt trotzdem senden (Trotzdem senden, Als Nachtrag senden)
 //   erneut(sendung), verwerfen(sendung), rueckgaengig(sendung)
 //
@@ -289,10 +289,10 @@ export class Schreiber {
     });
   }
 
-  anlegen({ art, titel, an = null, text = '', rang = 2, dringend = false, anhaenge = [], entwurf = null, personenErlaubt = false }) {
+  anlegen({ art, titel, an = null, text = '', rang = 2, dringend = false, anhaenge = [], labels = [], entwurf = null, personenErlaubt = false }) {
     return this.versuche(async () => {
       const { ctx } = await this.vorbereiten(null);
-      const sendung = anlegenDateien(ctx, { art, titel, an, text, rang, dringend, anhaenge });
+      const sendung = anlegenDateien(ctx, { art, titel, an, text, rang, dringend, anhaenge, labels });
       return this.einreihen({ eintrag: sendung.id, art: 'anlegen', neueArt: art, eintragTitel: String(titel).trim(), anhaenge, von: ctx.geraet },
         sendung, { entwurf, personenErlaubt, hinweisText: t('Entry {id} saved', { id: idMitStrich(sendung.id) }) });
     });

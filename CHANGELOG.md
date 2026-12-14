@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- **Erfassen**: Auftrag, Bug und Idee verlangen neben dem Titel einen Text. **Ohne Text senden** legt den Eintrag trotzdem an, mit dem Etikett `needs-text`.
 - **Anhänge**: Eine Datei, die du wählst, während die App neu zeichnet (etwa nach einem Abgleich beim Zurückkehren aus der Dateiauswahl), steht im Formular und geht beim Anlegen mit.
 
 ## 20261209.01 (2026-12-09)

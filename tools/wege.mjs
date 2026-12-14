@@ -303,9 +303,10 @@ async function seite(url, breite = 360, hoehe = 800, ohneNetz = false, vorher = 
     return nodes.filter((n) => !n.ignored && rollen.includes(n.role?.value)).map((n) => ({ rolle: n.role.value, name: n.name?.value ?? '', checked: eig(n, 'checked'), disabled: eig(n, 'disabled') ?? false, fokussierbar: eig(n, 'focusable') ?? false }));
   };
   const schliesse = () => senden('Target.closeTarget', { targetId });
+  const groesse = (width, height) => senden('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }, s);
   aktuell = schliesse;
   const stand = async () => werte(`[location.hash, document.getElementById('titel').textContent, document.getElementById('zurueck').hidden ? 'ohne Pfeil' : 'mit Pfeil'].join(' | ')`);
-  return { werte, tippe, schreibe, datei, dateiNachNeuzeichnen, taste, baum, zurueck, medien, netz, quelle, bild, warte, ruhig, navigiere, neuLaden, synced, schliesse, stand, hash: () => werte('location.hash'), draussen: async () => await werte('location.href') === 'about:blank' };
+  return { werte, groesse, tippe, schreibe, datei, dateiNachNeuzeichnen, taste, baum, zurueck, medien, netz, quelle, bild, warte, ruhig, navigiere, neuLaden, synced, schliesse, stand, hash: () => werte('location.hash'), draussen: async () => await werte('location.href') === 'about:blank' };
 }
 
 // Startet Chromium nicht, ist das BLOCKED und kein FAIL (TXT-14): der Test konnte nicht laufen.
@@ -800,13 +801,38 @@ try {
   await p.navigiere('#eingang');
   melde(await p.werte('[...document.querySelectorAll("main .karte")].some((k) => /k7m-2qa/.test(k.innerText) && /Einsortieren an alpha noch nicht gesendet/.test(k.innerText))'),
     'die Karte bleibt im Eingang und sagt „Einsortieren an alpha noch nicht gesendet“, bis die Sendung angekommen ist', await p.werte('document.querySelector("main").innerText'));
+  // Hinweis und Ohne Text senden stehen über der klebenden unteren Leiste, auch auf kleiner Anzeige und wenn die Tastatur sie verkleinert
+  const aboveBar = () => p.werte(`(() => { const h = document.querySelector('#erfassen-formular .fehlertext')?.getBoundingClientRect(); const b = document.querySelector('[data-handlung=anlegen-ohne-text]')?.getBoundingClientRect();
+    const bar = document.querySelector('.boden').getBoundingClientRect().top; return { ok: Boolean(h && b) && h.top >= 0 && b.bottom <= bar + 1, hint: h && Math.round(h.top), button: b && Math.round(b.bottom), bar: Math.round(bar) }; })()`);
+  for (const [width, height, keyboard] of [[360, 800, 450], [448, 560, 400]]) {
+    p = await seite(t('#erfassen'), width, height);
+    await p.synced();
+    await p.schreibe('[name=titel]', 'Wegetest: Hinweis sichtbar');
+    await p.tippe('#aktion button[data-handlung=anlegen]');
+    await p.warte('!!document.querySelector("[data-handlung=anlegen-ohne-text]")', 3000);
+    await pause(300);
+    const before = await aboveBar();
+    melde(before?.ok, `Hinweis und Ohne Text senden stehen bei ${width} × ${height} über der unteren Leiste`, JSON.stringify(before));
+    await p.groesse(width, keyboard);
+    await pause(300);
+    const after = await aboveBar();
+    melde(after?.ok, `sie bleiben über der Leiste, wenn die Höhe auf ${keyboard} schrumpft (Tastatur)`, JSON.stringify(after));
+    await p.werte(db('(db) => db.entferne("entwuerfe", "erfassen")'));
+  }
   p = await seite(t('#erfassen'));
   await p.synced();
   await p.schreibe('[name=titel]', 'Wegetest: neuer Auftrag');
+  // Ohne Text: erst der Hinweis, dann Ohne Text senden
   await p.tippe('#aktion button[data-handlung=anlegen]');
+  melde(await p.warte('/Schreib einen Text oder sende ohne Text\\./.test(document.querySelector("#erfassen-formular .fehlertext")?.textContent)', 3000)
+    && (await p.werte(db('async (db) => (await db.alle("schlange")).filter((s) => s.art === "anlegen").length'))) === 0,
+  'Anlegen ohne Text zeigt den Hinweis, nichts kommt in die Schlange', await p.werte('document.querySelector("#erfassen-formular").innerText'));
+  await p.tippe('[data-handlung=anlegen-ohne-text]');
   melde(await p.warte('/^Eintrag [a-z0-9]{3}-[a-z0-9]{3} gespeichert$/.test(document.getElementById("hinweis").hidden ? "" : document.getElementById("hinweis-text").textContent)', 3000) && await p.warte('document.querySelector("[name=titel]")?.value === ""', 3000)
     && await p.werte(db('(db) => db.lies("entwuerfe", "erfassen")')) == null, 'Eintrag anlegen zeigt den Hinweis, leert das Formular und löscht den Entwurf', `${await hinweis(p)}, Titel „${await p.werte('document.querySelector("[name=titel]")?.value')}“`);
   melde(await p.werte(db('async (db) => (await db.alle("schlange")).map((s) => s.zustand).join()')) !== '', 'die Sendung liegt in der Schlange', 'Schlange leer');
+  melde(await p.werte(db('async (db) => (await db.alle("schlange")).some((s) => s.dateien?.some((d) => d.inhalt.includes("\\n- Labels: needs-text\\n")))')),
+    'Ohne Text senden setzt das Etikett needs-text', await p.werte(db('async (db) => JSON.stringify((await db.alle("schlange")).map((s) => s.dateien))')));
   // Entwurf verwerfen: der Knopf steht nur mit Inhalt da, leert Titel und Entwurf, der Hinweis nimmt es mit Rückgängig zurück
   const verwerfenSichtbar = () => p.werte('(() => { const b = document.querySelector("#aktion [data-handlung=entwurf-verwerfen]"); return Boolean(b && b.offsetParent !== null); })()');
   const titelWert = () => p.werte('document.querySelector("[name=titel]")?.value');
@@ -1227,6 +1253,7 @@ try {
     await p.synced();
     await p.warte(`!!document.querySelector('input[type=file]')`);
     await p.schreibe('[name=titel]', 'Mit Skizze');
+    await p.schreibe('[name=text]', 'Die Skizze und die Notiz dazu.');
     await p.datei('input[type=file]', [skizze, notiz]);
     await p.warte(`document.querySelectorAll('.gewaehlt li').length === 2`);
     const gewaehlt = await p.werte(`[...document.querySelectorAll('.gewaehlt li')].map((l) => l.textContent).join('|')`);
@@ -1248,6 +1275,7 @@ try {
     melde(neuGezeichnet, 'die Ansicht wurde während der Dateiauswahl neu gezeichnet (Voraussetzung des Tests)', 'Feld blieb im Baum');
     const nachNeu = await p.warte(`document.querySelectorAll('.gewaehlt li').length === 1`, 5000);
     melde(nachNeu, 'eine nach dem Neuzeichnen gewählte Datei steht im neuen Formular', await p.werte(`document.querySelectorAll('.gewaehlt li').length`));
+    await p.schreibe('[name=text]', 'Die Skizze dazu.');
     await p.tippe('[data-handlung=anlegen]');
     const angelegt2 = await qaWarte(qa, (c) => /^post: new [0-9a-z]{6}: Nach Neuzeichnen$/.test(c.message), 16000);
     const pfade2 = angelegt2 ? [...angelegt2.dateien.keys()].filter((x) => x.endsWith('/attachments/skizze.png') && !x.startsWith(`entries/${ID.slice(0, 2)}/${ID}/`)) : [];

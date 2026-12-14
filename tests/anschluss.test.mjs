@@ -233,11 +233,26 @@ test('Erfassen: Titel ist Pflicht, eine Nachricht braucht Text; sonst geht alles
   titel.value = '  Datei prüfen ';
   for (const f of titel.horcher.input) f();
   await anlegen.klick();
+  assert.equal(s.aufrufe.length, 0, 'ein Auftrag ohne Text geht nicht mit Anlegen raus');
+  assert.match(t(e.inhalt), /Schreib einen Text oder sende ohne Text\./);
+  await finde(e.inhalt, '[data-handlung="anlegen-ohne-text"]')[0].klick();
   assert.equal(s.aufrufe.length, 1);
   const [name, opt] = s.aufrufe[0];
   assert.equal(name, 'anlegen');
-  assert.deepEqual({ art: opt.art, titel: opt.titel, an: opt.an, text: opt.text, rang: opt.rang, dringend: opt.dringend },
-    { art: 'task', titel: 'Datei prüfen', an: null, text: '', rang: 2, dringend: false });
+  assert.deepEqual({ art: opt.art, titel: opt.titel, an: opt.an, text: opt.text, rang: opt.rang, dringend: opt.dringend, labels: opt.labels },
+    { art: 'task', titel: 'Datei prüfen', an: null, text: '', rang: 2, dringend: false, labels: ['needs-text'] });
+  for (const art of ['task', 'bug', 'idea']) {
+    assert.ok(M.erfassen.pruefeEintrag({ art, titel: 'x', text: ' ' }).fehler.text, art);
+    assert.deepEqual(M.erfassen.pruefeEintrag({ art, titel: 'x', text: '' }, { withoutText: true }), { ok: true }, art);
+  }
+  assert.ok(M.erfassen.pruefeEintrag({ art: 'message', titel: 'x', text: '' }, { withoutText: true }).fehler.text, 'eine Nachricht braucht immer einen Text');
+  // Text after the hint: the way out disappears, and the entry goes out without the label
+  const ta = finde(e.inhalt, 'textarea')[0];
+  ta.value = 'Ein Satz.';
+  for (const f of ta.horcher.input) f();
+  assert.equal(finde(e.inhalt, '.nach-feld')[0].hidden, true);
+  await anlegen.klick();
+  assert.deepEqual(s.aufrufe[1][1].labels, []);
   assert.equal(opt.entwurf.schluessel, 'erfassen');
   assert.deepEqual(M.erfassen.pruefeEintrag({ art: 'message', titel: 'x', text: ' ' }), { fehler: { text: 'Eine Nachricht braucht einen Text.' } });
   assert.deepEqual(M.erfassen.pruefeEintrag({ art: 'note', titel: 'x', text: '' }), { ok: true });
