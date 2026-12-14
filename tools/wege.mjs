@@ -803,10 +803,17 @@ try {
   p = await seite(t('#erfassen'));
   await p.synced();
   await p.schreibe('[name=titel]', 'Wegetest: neuer Auftrag');
+  // Ohne Text: erst der Hinweis, dann Ohne Text senden
   await p.tippe('#aktion button[data-handlung=anlegen]');
+  melde(await p.warte('/Schreib einen Text oder sende ohne Text\\./.test(document.querySelector("#erfassen-formular .fehlertext")?.textContent)', 3000)
+    && (await p.werte(db('async (db) => (await db.alle("schlange")).filter((s) => s.art === "anlegen").length'))) === 0,
+  'Anlegen ohne Text zeigt den Hinweis, nichts kommt in die Schlange', await p.werte('document.querySelector("#erfassen-formular").innerText'));
+  await p.tippe('[data-handlung=anlegen-ohne-text]');
   melde(await p.warte('/^Eintrag [a-z0-9]{3}-[a-z0-9]{3} gespeichert$/.test(document.getElementById("hinweis").hidden ? "" : document.getElementById("hinweis-text").textContent)', 3000) && await p.warte('document.querySelector("[name=titel]")?.value === ""', 3000)
     && await p.werte(db('(db) => db.lies("entwuerfe", "erfassen")')) == null, 'Eintrag anlegen zeigt den Hinweis, leert das Formular und löscht den Entwurf', `${await hinweis(p)}, Titel „${await p.werte('document.querySelector("[name=titel]")?.value')}“`);
   melde(await p.werte(db('async (db) => (await db.alle("schlange")).map((s) => s.zustand).join()')) !== '', 'die Sendung liegt in der Schlange', 'Schlange leer');
+  melde(await p.werte(db('async (db) => (await db.alle("schlange")).some((s) => s.dateien?.some((d) => d.inhalt.includes("\\n- Labels: needs-text\\n")))')),
+    'Ohne Text senden setzt das Etikett needs-text', await p.werte(db('async (db) => JSON.stringify((await db.alle("schlange")).map((s) => s.dateien))')));
   // Entwurf verwerfen: der Knopf steht nur mit Inhalt da, leert Titel und Entwurf, der Hinweis nimmt es mit Rückgängig zurück
   const verwerfenSichtbar = () => p.werte('(() => { const b = document.querySelector("#aktion [data-handlung=entwurf-verwerfen]"); return Boolean(b && b.offsetParent !== null); })()');
   const titelWert = () => p.werte('document.querySelector("[name=titel]")?.value');
@@ -1227,6 +1234,7 @@ try {
     await p.synced();
     await p.warte(`!!document.querySelector('input[type=file]')`);
     await p.schreibe('[name=titel]', 'Mit Skizze');
+    await p.schreibe('[name=text]', 'Die Skizze und die Notiz dazu.');
     await p.datei('input[type=file]', [skizze, notiz]);
     await p.warte(`document.querySelectorAll('.gewaehlt li').length === 2`);
     const gewaehlt = await p.werte(`[...document.querySelectorAll('.gewaehlt li')].map((l) => l.textContent).join('|')`);
@@ -1244,6 +1252,7 @@ try {
     p = await seite(t('#erfassen'));
     await p.synced();
     await p.schreibe('[name=titel]', 'Nach Neuzeichnen');
+    await p.schreibe('[name=text]', 'Die Skizze dazu.');
     // Der Tipp auf Datei anhängen nimmt dem Titelfeld den Fokus; solange ein Feld ihn hat, zeichnet die App nicht neu
     await p.werte(`document.querySelector('.anhangwahl button').focus()`);
     const neuGezeichnet = await p.dateiNachNeuzeichnen('input[type=file]', [skizze], async () => { await p.netz(false); await p.netz(true); });

@@ -132,6 +132,8 @@ test('Neuer Eintrag: Titel und Text wie das Werkzeug, Rang 2 und kein Dringend b
   assert.throws(() => anlegenDateien(ctx, { art: 'task', titel: '' }), /Titel/);
   assert.throws(() => anlegenDateien(ctx, { art: 'task', titel: 'x'.repeat(121) }), /120/);
   assert.throws(() => anlegenDateien(ctx, { art: 'message', titel: 'ohne Text' }), /Text/);
+  const marked = anlegenDateien(ctx, { art: 'bug', titel: 'Nur ein Titel', an: 'alpha', rang: 1, labels: ['needs-text'] });
+  assert.match(marked.dateien[0].inhalt, /\n- From: [^\n]+\n- Labels: needs-text\n- Priority: 1\n/);
   const ohneText = anlegenDateien(ctx, { art: 'task', titel: 'Nur ein Titel' });
   assert.ok(ohneText.dateien[0].inhalt.endsWith('From: user, handy, 2026-11-14T12:00Z\n'));
 });

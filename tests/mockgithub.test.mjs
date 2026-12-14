@@ -70,6 +70,7 @@ test('Was die App an die Mock-Quelle sendet, besteht die Prüfung des Postwerkze
       () => a.schreiber.postpone('w2tn4c', { until: '2099-01-02' }),                                  // Zurückstellen bis zu einem Tag
       () => a.schreiber.anlegen({ art: 'task', titel: 'Datei prüfen', an: 'alpha', text: 'Bitte bis Freitag.', rang: 1, dringend: true }), // neuer Eintrag
       () => a.schreiber.anlegen({ art: 'idea', titel: 'Ideen an dich', an: 'user', text: '' }),        // neue Idee ohne Text
+      () => a.schreiber.anlegen({ art: 'bug', titel: 'Nur ein Titel', an: 'alpha', labels: ['needs-text'] }),   // Ohne Text senden
       () => a.schreiber.anlegen({ art: 'task', titel: 'Bild und Messlauf prüfen', an: 'beta', text: 'Siehe Anhang.',
         anhaenge: [anhang('eingabefelder-standard.png', FENSTER_PNG, 'image/png'), anhang('messlauf-rechner-a.txt', new TextEncoder().encode(MESSLAUF))] }),   // Eintrag mit Anhängen
     ];

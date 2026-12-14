@@ -12,16 +12,22 @@ import { absender } from './absenden.js';
 import { anhangWahl } from './anhangwahl.js';
 
 const ARTEN = ['task', 'bug', 'idea', 'note', 'message'];
+// The form asks for a text for these kinds. Without one the entry can still go out, with the label needs-text: the session
+// that takes it then fills the text in from the context instead of asking back.
+const NEEDS_TEXT = ['task', 'bug', 'idea'];
 const VORGABE = { art: 'task', titel: '', an: '', text: '', rang: '2', dringend: false };
 
-/** Prüft die Eingaben; Ergebnis { ok } oder { fehler: { feld: Satz } }. Der Titel hat 1 bis 120 Zeichen in einer Zeile, eine Nachricht braucht einen Text. */
-export function pruefeEintrag(w) {
+/** Prüft die Eingaben; Ergebnis { ok } oder { fehler: { feld: Satz } }. Der Titel hat 1 bis 120 Zeichen in einer Zeile, eine Nachricht braucht einen Text,
+ *  Auftrag, Bug und Idee auch, außer mit `withoutText` (Ohne Text senden). */
+export function pruefeEintrag(w, { withoutText = false } = {}) {
   const fehler = {};
   const titel = String(w.titel ?? '').trim();
   if (!titel) fehler.titel = t('Enter a title.');
   else if (titel.length > 120) fehler.titel = t('The title has {n} characters; at most 120 are allowed.', { n: titel.length });
   else if (/[\r\n]/.test(titel)) fehler.titel = t('The title must be on one line.');
-  if (w.art === 'message' && !String(w.text ?? '').trim()) fehler.text = t('A message needs a text.');
+  const empty = !String(w.text ?? '').trim();
+  if (empty && w.art === 'message') fehler.text = t('A message needs a text.');
+  else if (empty && !withoutText && NEEDS_TEXT.includes(w.art)) fehler.text = t('Write a text, or send without text.');
   return Object.keys(fehler).length ? { fehler } : { ok: true };
 }
 
@@ -54,10 +60,19 @@ export async function erfassenAnsicht(welt, _z, k) {
   });
   an.addEventListener('change', () => { w.an = an.value; w.anAuto = false; sichern(); });
   const textFeld = (fehler) => {
-    const ta = el('textarea', { name: 'text', rows: 3, autocapitalize: 'sentences', 'aria-invalid': fehler ? 'true' : false });
+    const asks = NEEDS_TEXT.includes(w.art);
+    const ta = el('textarea', { name: 'text', rows: 3, autocapitalize: 'sentences', placeholder: asks ? t('What do you expect, and where did you notice it?') : false, 'aria-invalid': fehler ? 'true' : false });
     ta.value = w.text;
-    ta.addEventListener('input', () => { w.text = ta.value; sichern(); });
-    return feld({ beschriftung: w.art === 'message' ? t('Text') : t('Text (optional)'), steuerung: ta, fehler });
+    const field = feld({ beschriftung: w.art === 'note' ? t('Text (optional)') : t('Text'), steuerung: ta, fehler });
+    // After the hint the way out stands right under the field, and only as long as the field is empty
+    let way = null;
+    if (fehler && asks) {
+      const skip = knopf(t('Send without text'), { klasse: 'text', an: (ev) => create(ev.currentTarget, true) });
+      skip.dataset.handlung = 'anlegen-ohne-text';
+      way = el('div', { class: 'zeilenknoepfe nach-feld' }, skip);
+    }
+    ta.addEventListener('input', () => { w.text = ta.value; if (way) way.hidden = Boolean(ta.value.trim()); sichern(); });
+    return way ? el('div', {}, field, way) : field;
   };
   let text = textFeld(null);
   const arten = chipAuswahl({
@@ -83,8 +98,10 @@ export async function erfassenAnsicht(welt, _z, k) {
   const anhang = await anhangWahl(k, schluessel.erfassen, { gesperrt: !kannSenden(k), nach: (liste) => { angehaengt = liste.length; zeigeVerwerfen(); } });
 
   // Eine Ablehnung steht oben im Formular, damit sie ohne Suchen im Blick ist
+  let withoutText = false;   // the last tap was Send without text; Send anyway keeps it
   const { platz: ablehnung, los } = absender(
     (opt) => k.schreiben.anlegen({ art: w.art, titel: w.titel.trim(), an: w.an || null, text: w.text.trim(), rang: Number(w.rang), dringend: w.dringend, anhaenge: anhang.liste(),
+      labels: withoutText && !w.text.trim() && NEEDS_TEXT.includes(w.art) ? ['needs-text'] : [],
       entwurf: { schluessel: schluessel.erfassen, wert: { ...w } }, ...opt }),
     () => k.neuZeichnen());
   const inhalt = el('form', { id: 'erfassen-formular' },
@@ -100,16 +117,21 @@ export async function erfassenAnsicht(welt, _z, k) {
   inhalt.addEventListener('submit', (e) => e.preventDefault());
 
   const gesperrt = !kannSenden(k);
-  const anlegen = knopf(t('Create entry'), { klasse: 'gefuellt', gesperrt, an: async (ev) => {
-    const p = pruefeEintrag(w);
+  async function create(button, skipText) {
+    withoutText = skipText;
+    const p = pruefeEintrag(w, { withoutText });
     if (!p.ok) {
       ablehnung.replaceChildren();
       if (p.fehler.titel) { const neu = titelFeld(p.fehler.titel); titel.replaceWith(neu); titel = neu; neu.querySelector('input').focus(); }
-      if (p.fehler.text) { const neu = textFeld(p.fehler.text); text.replaceWith(neu); text = neu; if (!p.fehler.titel) neu.querySelector('textarea').focus(); }
+      if (p.fehler.text) {
+        const neu = textFeld(p.fehler.text); text.replaceWith(neu); text = neu;
+        if (!p.fehler.titel) { neu.querySelector('textarea').focus(); neu.querySelector('.nach-feld')?.scrollIntoView?.({ block: 'nearest' }); }
+      }
       return;
     }
-    await los(false, ev.currentTarget);
-  } });
+    await los(false, button);
+  }
+  const anlegen = knopf(t('Create entry'), { klasse: 'gefuellt', gesperrt, an: (ev) => create(ev.currentTarget, false) });
   anlegen.dataset.handlung = 'anlegen';
   return { inhalt: [inhalt], aktion: gesperrt ? [anlegen, verwerfen, el('p', { class: 'neben satz' }, SENDEN_FEHLT)] : [anlegen, verwerfen] };
 }
