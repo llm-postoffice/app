@@ -303,9 +303,10 @@ async function seite(url, breite = 360, hoehe = 800, ohneNetz = false, vorher = 
     return nodes.filter((n) => !n.ignored && rollen.includes(n.role?.value)).map((n) => ({ rolle: n.role.value, name: n.name?.value ?? '', checked: eig(n, 'checked'), disabled: eig(n, 'disabled') ?? false, fokussierbar: eig(n, 'focusable') ?? false }));
   };
   const schliesse = () => senden('Target.closeTarget', { targetId });
+  const groesse = (width, height) => senden('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }, s);
   aktuell = schliesse;
   const stand = async () => werte(`[location.hash, document.getElementById('titel').textContent, document.getElementById('zurueck').hidden ? 'ohne Pfeil' : 'mit Pfeil'].join(' | ')`);
-  return { werte, tippe, schreibe, datei, dateiNachNeuzeichnen, taste, baum, zurueck, medien, netz, quelle, bild, warte, ruhig, navigiere, neuLaden, synced, schliesse, stand, hash: () => werte('location.hash'), draussen: async () => await werte('location.href') === 'about:blank' };
+  return { werte, groesse, tippe, schreibe, datei, dateiNachNeuzeichnen, taste, baum, zurueck, medien, netz, quelle, bild, warte, ruhig, navigiere, neuLaden, synced, schliesse, stand, hash: () => werte('location.hash'), draussen: async () => await werte('location.href') === 'about:blank' };
 }
 
 // Startet Chromium nicht, ist das BLOCKED und kein FAIL (TXT-14): der Test konnte nicht laufen.
@@ -800,6 +801,24 @@ try {
   await p.navigiere('#eingang');
   melde(await p.werte('[...document.querySelectorAll("main .karte")].some((k) => /k7m-2qa/.test(k.innerText) && /Einsortieren an alpha noch nicht gesendet/.test(k.innerText))'),
     'die Karte bleibt im Eingang und sagt „Einsortieren an alpha noch nicht gesendet“, bis die Sendung angekommen ist', await p.werte('document.querySelector("main").innerText'));
+  // Hinweis und Ohne Text senden stehen über der klebenden unteren Leiste, auch auf kleiner Anzeige und wenn die Tastatur sie verkleinert
+  const aboveBar = () => p.werte(`(() => { const h = document.querySelector('#erfassen-formular .fehlertext')?.getBoundingClientRect(); const b = document.querySelector('[data-handlung=anlegen-ohne-text]')?.getBoundingClientRect();
+    const bar = document.querySelector('.boden').getBoundingClientRect().top; return { ok: Boolean(h && b) && h.top >= 0 && b.bottom <= bar + 1, hint: h && Math.round(h.top), button: b && Math.round(b.bottom), bar: Math.round(bar) }; })()`);
+  for (const [width, height, keyboard] of [[360, 800, 450], [448, 560, 400]]) {
+    p = await seite(t('#erfassen'), width, height);
+    await p.synced();
+    await p.schreibe('[name=titel]', 'Wegetest: Hinweis sichtbar');
+    await p.tippe('#aktion button[data-handlung=anlegen]');
+    await p.warte('!!document.querySelector("[data-handlung=anlegen-ohne-text]")', 3000);
+    await pause(300);
+    const before = await aboveBar();
+    melde(before?.ok, `Hinweis und Ohne Text senden stehen bei ${width} × ${height} über der unteren Leiste`, JSON.stringify(before));
+    await p.groesse(width, keyboard);
+    await pause(300);
+    const after = await aboveBar();
+    melde(after?.ok, `sie bleiben über der Leiste, wenn die Höhe auf ${keyboard} schrumpft (Tastatur)`, JSON.stringify(after));
+    await p.werte(db('(db) => db.entferne("entwuerfe", "erfassen")'));
+  }
   p = await seite(t('#erfassen'));
   await p.synced();
   await p.schreibe('[name=titel]', 'Wegetest: neuer Auftrag');
