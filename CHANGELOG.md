@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261223.01 (2026-12-23)
 
 - **Neu zeichnen**: Getippte Felder und auf- oder zugeklappte Abschnitte bleiben in allen Ansichten und Blättern, etwa wenn das Netz weg war und wiederkommt. Bisher gingen zum Beispiel ein eingefügtes Token oder ein neuer Gerätename verloren.
 - **Erfassen**: Auftrag, Bug und Idee verlangen neben dem Titel einen Text. **Ohne Text senden** legt den Eintrag trotzdem an, mit dem Etikett `needs-text`.
