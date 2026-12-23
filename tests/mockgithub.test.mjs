@@ -16,6 +16,8 @@ import { aufbau } from './hilfen/schreiber.mjs';
 import { PROJEKTE, dateien as beispiele } from './hilfen/beispieldaten.mjs';
 import { FENSTER_PNG, MESSLAUF } from './hilfen/anhangdaten.mjs';
 import { bytesZuBasis } from '../js/anhaenge.js';
+import { IDS, formRepo } from './hilfen/formdaten.mjs';
+import { fieldValues, parseForm } from '../js/form.js';
 
 const { POST_DATEN: DATEN, POST_PRUEFBEFEHL: BEFEHL } = process.env;
 const grund = !DATEN || !BEFEHL ? 'POST_DATEN und POST_PRUEFBEFEHL nicht gesetzt (SKIP: kein Postwerkzeug und kein Datenklon, etwa in der CI)'
@@ -53,6 +55,7 @@ test('Was die App an die Mock-Quelle sendet, besteht die Prüfung des Postwerkze
     // Trägt ein erfundener Eintrag zufällig die ID eines echten, gilt der echte (die erfundenen IDs sind kurz, 32^6 Möglichkeiten)
     const echte = new Set([...klon.keys()].map((p) => p.split('/')[2]));
     for (const [pfad, text] of beispiele()) if (pfad.startsWith('entries/') && !echte.has(pfad.split('/')[2])) daten.set(pfad, text);
+    for (const [pfad, inhalt] of formRepo(['open'])) if (pfad.startsWith('entries/') && !echte.has(IDS.open)) daten.set(pfad, inhalt);
     daten.set('projects.md', `${klon.get('projects.md').replace(/\n+$/, '')}\n${PROJEKTE.replace(/^# Projekte\n/, '')}`);
     for (const [pfad, text] of daten) { mkdirSync(dirname(join(sandbox, pfad)), { recursive: true }); writeFileSync(join(sandbox, pfad), text); }
     const vorab = pruefe(sandbox);
@@ -73,6 +76,7 @@ test('Was die App an die Mock-Quelle sendet, besteht die Prüfung des Postwerkze
       () => a.schreiber.anlegen({ art: 'bug', titel: 'Nur ein Titel', an: 'alpha', labels: ['needs-text'] }),   // Ohne Text senden
       () => a.schreiber.anlegen({ art: 'task', titel: 'Bild und Messlauf prüfen', an: 'beta', text: 'Siehe Anhang.',
         anhaenge: [anhang('eingabefelder-standard.png', FENSTER_PNG, 'image/png'), anhang('messlauf-rechner-a.txt', new TextEncoder().encode(MESSLAUF))] }),   // Eintrag mit Anhängen
+      () => a.schreiber.formularSenden(IDS.open, { values: fieldValues(parseForm(a.q.dateien.get(`entries/t5/${IDS.open}/attachments/form.txt`))) }),   // ausgefülltes Formular
     ];
     for (const f of sende) {
       const r = await f();

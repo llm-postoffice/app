@@ -4,12 +4,14 @@
 //   einsortieren/ID   Ziel und Satz im Blatt Einsortieren
 //   urteil/ID         Urteile je Schritt einer Abnahme und die Anmerkung: { schritte: { N: { wort, satz } }, anmerkung }
 //   erfassen          Art, Titel, An, Text, Priorität und Dringend in Erfassen
+//   formular/ID       halb ausgefülltes Formular: { key, values, at } (formdraft.js)
 // Ein leerer Entwurf wird gelöscht; so bleibt kein Rest, der „Entwurf“ vortäuscht.
 
 export const schluessel = {
   antwort: (id) => `antwort/${id}`,
   einsortieren: (id) => `einsortieren/${id}`,
   urteil: (id) => `urteil/${id}`,
+  formular: (id) => `formular/${id}`,
   erfassen: 'erfassen',
 };
 

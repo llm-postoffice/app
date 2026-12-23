@@ -194,8 +194,9 @@ function folgeKoerper(e, a, runde, schritte) {
  * bei PASS die Statusdatei `done`, bei FAIL der Folgeauftrag (E3) mit `Parent`, die Statusdatei `waiting` mit der
  * Bedingung `done:ID` und alles im selben Commit. `st` ist der Zustand des Eintrags (für den Rang des Folgeauftrags).
  * Wirft Fehler, wenn die Antwort das Werkzeug nicht annähme. `nachtrag` schreibt allein den Antworttext als Nachtrag.
+ * `anhaenge` gehören zum Nachtrag mit dem Urteil (wie bei antwortDateien).
  */
-export function urteilDateien(ctx, e, st, antwortText, { nachtrag = false } = {}) {
+export function urteilDateien(ctx, e, st, antwortText, { nachtrag = false, anhaenge: roh = [] } = {}) {
   const text = normText(antwortText);
   if (nachtrag) {
     if (!text) throw new Fehler(t('The addendum needs text'), 2);
@@ -206,11 +207,13 @@ export function urteilDateien(ctx, e, st, antwortText, { nachtrag = false } = {}
   const { ergebnisse, runden } = fruehereErgebnisse(e);
   const runde = runden + 1;
   const a = leseAntwort(text, schritte, ergebnisse);
+  const anhaenge = anhaengeGeprueft(roh);
   const felder = [['By', ctx.stempel], ['Verdict', a.verdict], ['Round', String(runde)]];
   for (const [n, [wort]] of a.steps) if (wort) felder.push(['Step', `${n} ${wort}`]);
-  const d = doc(felder, antwortKoerper(a, runde));
+  const d = doc(mitAnhangFeld(felder, anhaenge), antwortKoerper(a, runde));
   const aus = folgeausgang(a);
-  const dateien = [datei(ereignis(e.id, ctx.ulid(), 'addendum'), d)];
+  const u = ctx.ulid();
+  const dateien = [datei(ereignis(e.id, u, 'addendum'), d), ...anhangDateien(`${pfadEintrag(e.id)}/attachments/${u}`, anhaenge)];
   let folgeId = null;
   let status;
   if (aus.follow_up) {
@@ -240,6 +243,7 @@ export function urteilDateien(ctx, e, st, antwortText, { nachtrag = false } = {}
   dateien.push(datei(ereignis(e.id, ctx.ulid(), 'status'), status));
   const eingaben = [...a.steps].filter(([, [, rest]]) => rest).map(([n, [, rest]]) => ({ wo: `Schritt ${n}`, text: rest }));
   if (a.free) eingaben.push({ wo: 'Anmerkung', text: a.free });
+  eingaben.push(...anhangTexte(anhaenge));
   return { dateien, nachricht: `post: answer ${e.id}: ${a.verdict}${folgeId ? `, new ${folgeId}` : ''}`, eingaben, pruef: d, folgeId, runde, verdict: a.verdict };
 }
 

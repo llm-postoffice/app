@@ -4,6 +4,8 @@
 //   antworten(id, { wahl, text, anhaenge, entwurf })  Antwort auf eine Frage (wahl ist der Schlüssel einer Möglichkeit) oder Nachtrag;
 //                                                 anhaenge sind [{ name, groesse, typ, daten (Base64) }] (docs: anhaenge.js)
 //   urteilSenden(id, { text, entwurf })           Antwort auf eine Abnahme; text ist der Antworttext (abnahme.js antwortText)
+//   formularSenden(id, { values, entwurf })       ausgefülltes Formular als Antwort auf Frage oder Abnahme, mit form.txt;
+//                                                 values hat je Feld einen Wert (form.js fieldValues)
 //   erledigen(id)                                 Eintrag erledigen
 //   postpone(id, { until })                       bis zu einem Tag zurückstellen
 //   einsortieren(id, { ziel, satz, entwurf })     Nachtrag mit To und Project; ziel ist „user“ oder ein Projektname
@@ -21,15 +23,18 @@
 //   art      antwort | urteil | erledigt | einsortieren | anlegen
 //   zustand  liegt | sendet | gesendet | konflikt | token | verboten | fehler    (Wörter: ansichtstexte.js schlangeZeile)
 //   entwurf  { schluessel, wert }: was die Eingabe war; Rückgängig und Verwerfen legen sie zurück (UEI-6)
+//   formular true bei einem ausgefüllten Formular; sein Anhang form.txt ist keine Eingabe und geht nie mit einem Nachtrag
 //   alsNachtrag true, sobald Trotzdem senden die Dateien zum Nachtrag umgebaut hat; sie bleiben dann fest
 //   anhaenge die Anhänge der Eingabe (Base64); sie bleiben mit der Sendung auf dem Gerät, bis sie raus ist, und gehören zum
 //            Entwurf anhaenge/SCHLÜSSEL, den Rückgängig zurücklegt
 // Die Dateien einer Sendung stehen beim Einreihen fest (Stempel, ULIDs, ID): ein zweiter Versuch schreibt dieselben
 // Pfade mit demselben Inhalt, ist also harmlos, falls der erste ankam und die App vor der Antwort endete.
-import { adressText, sendungText, um } from './ansichtstexte.js';
-import { anhangPfadVon } from './anhaenge.js';
+import { adressText, datumZeit, sendungText, um } from './ansichtstexte.js';
+import { anhangPfadVon, bytesZuBasis } from './anhaenge.js';
+import { fieldValues, finishedCopy, questionAnswer, questionKey, testAnswer, withValues } from './form.js';
+import { schluessel } from './entwuerfe.js';
 import { t, tn } from './i18n.js';
-import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from './dateien.js';
+import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, normText, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from './dateien.js';
 import { korrigierteZeit, merkeUhr, stempel, ulidErzeuger, zufallsbytes } from './erzeugen.js';
 import { idMitStrich, ulidZeit, lokalesDatum } from './format.js';
 import { uhrzeit } from './texte.js';
@@ -37,7 +42,7 @@ import { einstellung } from './speicher.js';
 import { schreibTakt, sendeCommit } from './senden.js';
 import { AbgleichFehler } from './abgleich.js';
 import { Fehler } from './urteil.js';
-import { abnahmeSchritte, ladeWelt } from './welt.js';
+import { abnahmeSchritte, formularVon, ladeWelt } from './welt.js';
 import { absender, adressListe, finde, imEingang, umadressierungen, wirksamerKopf } from './zustand.js';
 
 /** Der Satz, den Ansichten neben einen gesperrten Knopf stellen, wenn kein Schreiber da ist (nur in Tests; die App baut ihn immer). */
@@ -90,6 +95,10 @@ export function konfliktVon(welt, s) {
     const state = g.dropped ? t('The entry was dropped{when}.', { when: when(g.ms) }) : t('The entry was marked done{when}.', { when: when(g.ms) });
     return { titel: t('Already done'), grund: `${state} ${consequence}` };
   };
+  // A returned form answers a question even while its status is still open (formularVon): a second one would replace it.
+  if (s.formular && s.art === 'antwort' && !geschlossen(st) && formularVon(welt, e)?.sent) {
+    return { titel: t('Already answered'), grund: `${t('A filled form is there already.')} ${t('Your answer was not sent.')}` };
+  }
   if (s.art === 'antwort' && kind === 'question' && geschlossen(st)) {
     const g = geschlossenSeit(e, st);
     const values = { when: when(g.ms), result: st.result ? ` (${kurz(st.result, 80)})` : '' };
@@ -224,6 +233,50 @@ export class Schreiber {
     });
   }
 
+  /**
+   * The filled form as the answer to its question or test, with form.txt attached, as claude-form sends it (deliver()).
+   * `values` has one value per field; `entwurf` is the draft that Undo puts back, by default these values under formular/ID.
+   * Never for an approval: formularVon has no form for one.
+   */
+  formularSenden(id, { values, entwurf = null, personenErlaubt = false } = {}) {
+    return this.versuche(async () => {
+      const { welt, e, st, ctx } = await this.vorbereiten(id);
+      const form = formularVon(welt, e);
+      if (!form) return { ok: false, fehler: t('There is no form for this entry.') };
+      if (form.state !== 'open') return { ok: false, fehler: t('Already answered. Nothing was sent.') };
+      // Values that belong to other questions must not be read as answers to these
+      const key = questionKey(form.nodes);
+      if (values?.length !== fieldValues(form.nodes).length || (entwurf?.wert?.key && entwurf.wert.key !== key)) {
+        return { ok: false, fehler: t('The form has changed in the meantime. Nothing was sent.') };
+      }
+      const nodes = withValues(form.nodes, values);
+      const art = e.head.get('Kind') === 'test' ? 'urteil' : 'antwort';
+      let text;
+      if (art === 'antwort') text = normText(questionAnswer(nodes));
+      else {
+        const { missing, text: lines } = testAnswer(nodes, abnahmeSchritte(e).offen.map((s) => s.n));
+        if (missing) {
+          const steps = missing.join(', ');
+          return { ok: false, fehler: tn('Step {steps} has no verdict yet. Nothing was sent.', 'Steps {steps} have no verdict yet. Nothing was sent.', missing.length, { steps }) };
+        }
+        text = normText(lines);
+      }
+      const finished = datumZeit(await this.zeit()).slice(0, 16);
+      const copy = new TextEncoder().encode(finishedCopy(nodes, finished));
+      const anhaenge = [{ name: 'form.txt', groesse: copy.length, typ: 'text/plain', daten: bytesZuBasis(copy) }];
+      const sendung = art === 'antwort' ? antwortDateien(ctx, e, { text, anhaenge }) : urteilDateien(ctx, e, st, text, { anhaenge });
+      // The content of form.txt holds the sender's text and the path of Origin, both in the data repository already. What
+      // was typed stands in the answer text and is checked there. A free text outside the steps of a test is only in
+      // form.txt, so it is checked on its own.
+      const only = nodes.filter((n, i) => n.kind === 'text' && n.value !== form.nodes[i].value && !text.includes(n.value.split(/\s+/).join(' ')));
+      const eingaben = [...sendung.eingaben.filter((x) => x.wo !== 'Anhang form.txt'), ...only.map((n) => ({ wo: 'Text', text: n.value }))];
+      const draft = entwurf ?? { schluessel: schluessel.formular(e.id), wert: { key, values, at: 0 } };
+      const verdict = art === 'urteil' ? { verdict: sendung.verdict, runde: sendung.runde, antwort: text } : {};
+      return this.einreihen({ eintrag: e.id, art, formular: true, text, anhaenge, ...verdict, von: ctx.geraet },
+        { ...sendung, eingaben }, { entwurf: draft, personenErlaubt, hinweisText: t('Form for {id} saved', { id: idMitStrich(e.id) }) });
+    });
+  }
+
   erledigen(id, { entwurf = null, ergebnis = undefined } = {}) {
     return this.versuche(async () => {
       const { e, ctx } = await this.vorbereiten(id);
@@ -309,7 +362,8 @@ export class Schreiber {
     if (s.entwurf?.wert && !(await this.db.lies('entwuerfe', s.entwurf.schluessel))) {
       await this.db.schreibe('entwuerfe', { ...s.entwurf.wert, schluessel: s.entwurf.schluessel, zeit: this.jetzt() });
     }
-    if (s.entwurf && s.anhaenge?.length && !(await this.db.lies('entwuerfe', `anhaenge/${s.entwurf.schluessel}`))) {
+    // The form.txt of a form is rebuilt from its draft; a draft of attachments would be left over without a view
+    if (s.entwurf && !s.formular && s.anhaenge?.length && !(await this.db.lies('entwuerfe', `anhaenge/${s.entwurf.schluessel}`))) {
       await this.db.schreibe('entwuerfe', { anhaenge: s.anhaenge, schluessel: `anhaenge/${s.entwurf.schluessel}`, zeit: this.jetzt() });
     }
     await this.db.entferne('schlange', id);
@@ -479,10 +533,11 @@ export class Schreiber {
         const k = konfliktVon(welt, s);
         if (k) { await this.setze(s, { zustand: 'konflikt', ...k }); return 'weiter'; }
       } else if (!schonDa && !s.alsNachtrag && (s.art === 'antwort' || s.art === 'urteil') && finde(welt.eintraege, s.eintrag)) {
-        // Als Nachtrag senden: allein der Text, ohne Answer, Verdict und Status
+        // Als Nachtrag senden: allein der Text, ohne Answer, Verdict und Status. A form goes without form.txt: claude-form
+        // reads the last form.txt of an addendum and would replace the valid answer with this one.
         const { e, st, ctx } = await this.vorbereiten(s.eintrag);
         const neu = s.art === 'antwort'
-          ? antwortDateien(ctx, e, { wahl: s.wahl, text: s.text, nachtrag: true, anhaenge: s.anhaenge ?? [] })
+          ? antwortDateien(ctx, e, { wahl: s.wahl, text: s.text, nachtrag: true, anhaenge: s.formular ? [] : s.anhaenge ?? [] })
           : urteilDateien(ctx, e, st, s.antwort, { nachtrag: true });
         dateien = neu.dateien; nachricht = neu.nachricht;
         s = await this.setze(s, { dateien, nachricht, alsNachtrag: true });

@@ -1990,3 +1990,29 @@ msgid "{done} of {total} step has a verdict."
 msgid_plural "{done} of {total} steps have a verdict."
 msgstr[0] "{done} von {total} Schritt ist beurteilt."
 msgstr[1] "{done} von {total} Schritten sind beurteilt."
+
+msgid "Form"
+msgstr "Formular"
+
+msgid "Form, {verdict}"
+msgstr "Formular, {verdict}"
+
+msgid "Form for {id} saved"
+msgstr "Formular zu {id} gespeichert"
+
+msgid "There is no form for this entry."
+msgstr "Zu diesem Eintrag gibt es kein Formular."
+
+msgid "Already answered. Nothing was sent."
+msgstr "Schon beantwortet. Nichts gesendet."
+
+msgid "The form has changed in the meantime. Nothing was sent."
+msgstr "Das Formular hat sich inzwischen geändert. Nichts gesendet."
+
+msgid "Step {steps} has no verdict yet. Nothing was sent."
+msgid_plural "Steps {steps} have no verdict yet. Nothing was sent."
+msgstr[0] "Für Schritt {steps} fehlt noch ein Urteil. Nichts gesendet."
+msgstr[1] "Für die Schritte {steps} fehlt noch ein Urteil. Nichts gesendet."
+
+msgid "A filled form is there already."
+msgstr "Ein ausgefülltes Formular ist schon da."

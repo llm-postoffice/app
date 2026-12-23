@@ -3,11 +3,13 @@
 //   FORM_TOOL   the folder lib in a clone of claude-tools
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { dumpForm, finishedCopy, formAnswers, formQuestions, parseForm, questionAnswer, testAnswer } from '../js/form.js';
-import { MIXED, PICTURE_DUEL, SOUND_DUEL, TEST_FORM } from './hilfen/formdaten.mjs';
+import { dumpForm, fieldValues, finishedCopy, formAnswers, formQuestions, parseForm, questionAnswer, testAnswer } from '../js/form.js';
+import { aufbau } from './hilfen/schreiber.mjs';
+import { IDS, MIXED, PICTURE_DUEL, SOUND_DUEL, TEST_FORM, folder, formRepo } from './hilfen/formdaten.mjs';
 
 const { FORM_TOOL } = process.env;
 const reason = !FORM_TOOL ? 'FORM_TOOL not set (SKIP: no clone of claude-tools, for instance in CI)'
@@ -76,4 +78,41 @@ test('parse, dump, questions and the answers are those of claude-form', { skip: 
     if (translated || tool.verdict === null) assert.equal(verdict.text ?? null, tool.verdict, where);
     if (!nodes.some((n) => n.kind === 'done')) assert.equal(finishedCopy(nodes, '2026-12-23 17:00'), `${tool.copy}Finished: 2026-12-23 17:00\n`, where);
   });
+});
+
+const PULL = `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import claude_form as f
+
+mine, sent = sys.argv[2], sys.argv[3]
+form = f.Form(mine)
+before = f.signature(form.read())
+taken = f.pull(form, {"attachments": [{"name": "form.txt", "addendum": "01M7CQZS800000000000000001", "path": sent}]})
+print(json.dumps({"taken": taken, "before": before, "sent": f.signature(f.parse(open(sent, encoding="utf-8").read())),
+                  "values": [n["value"] for n in form.read() if n["kind"] in f.FIELDS]}))
+`;
+
+test('claude-form takes the answers of the form.txt the app sends', { skip: reason }, async () => {
+  const a = await aufbau({ daten: formRepo() });
+  const path = `${folder(IDS.open)}/attachments/form.txt`;
+  const original = a.q.dateien.get(path);
+  const values = fieldValues(parseForm(ANSWERED));
+  values[values.length - 1] = 'erste Zeile\nzweite, neu';
+  assert.equal((await a.schreiber.formularSenden(IDS.open, { values })).ok, true);
+  await a.sende();
+  const sent = [...a.q.dateien.keys()].find((p) => p.startsWith(`${folder(IDS.open)}/attachments/`) && /\/[0-9A-Z]{26}\/form\.txt$/.test(p));
+  const dir = mkdtempSync(join(tmpdir(), 'form-pull-'));
+  try {
+    writeFileSync(join(dir, 'mine.txt'), original);
+    writeFileSync(join(dir, 'form.txt'), a.q.dateien.get(sent));
+    const run = spawnSync('python3', ['-I', '-B', '-c', PULL, FORM_TOOL, join(dir, 'mine.txt'), join(dir, 'form.txt')], { encoding: 'utf8', timeout: 60_000 });
+    assert.equal(run.status, 0, run.stderr);
+    const r = JSON.parse(run.stdout);
+    assert.equal(r.sent, r.before);
+    assert.equal(r.taken, true);
+    assert.deepEqual(r.values, values);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

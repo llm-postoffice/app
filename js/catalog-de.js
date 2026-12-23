@@ -636,4 +636,12 @@ export const MESSAGES = {
   "Step {n} is {word}": "Schritt {n} ist {word}",
   "One step has no verdict yet.": ["Ein Schritt hat noch kein Urteil.","{n} Schritte haben noch kein Urteil."],
   "{done} of {total} step has a verdict.": ["{done} von {total} Schritt ist beurteilt.","{done} von {total} Schritten sind beurteilt."],
+  "Form": "Formular",
+  "Form, {verdict}": "Formular, {verdict}",
+  "Form for {id} saved": "Formular zu {id} gespeichert",
+  "There is no form for this entry.": "Zu diesem Eintrag gibt es kein Formular.",
+  "Already answered. Nothing was sent.": "Schon beantwortet. Nichts gesendet.",
+  "The form has changed in the meantime. Nothing was sent.": "Das Formular hat sich inzwischen geändert. Nichts gesendet.",
+  "Step {steps} has no verdict yet. Nothing was sent.": ["Für Schritt {steps} fehlt noch ein Urteil. Nichts gesendet.","Für die Schritte {steps} fehlt noch ein Urteil. Nichts gesendet."],
+  "A filled form is there already.": "Ein ausgefülltes Formular ist schon da.",
 };

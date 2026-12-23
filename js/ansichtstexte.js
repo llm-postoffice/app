@@ -108,6 +108,8 @@ export function adressText(adressen) {
 
 /** Bezeichnung einer Sendung: „Antwort „A““, „Antwort FAIL“, „Einsortieren an dich“. */
 export function sendungText(s) {
+  // A filled form counts as one whether it answers a question or a test
+  if (s.formular) return s.art === 'urteil' && s.verdict ? t('Form, {verdict}', { verdict: s.verdict }) : t('Form');
   switch (s.art) {
     case 'antwort': return s.wahl ? t('Reply “{choice}”', { choice: s.wahl }) : t('Reply');
     case 'urteil': return t('Reply {verdict}', { verdict: s.verdict ?? '' }).trim();
