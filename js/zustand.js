@@ -1,10 +1,8 @@
 // Zustand der Einträge: Status, ready, Rang, Adressen, Eingang, "wartet auf dich". Reine Funktionen ohne Browser,
-// Port von Entry, Store._scan, Ledger, effective_head, entry_json und waits_for_user aus dem Postsystem. Die Namen
-// der Felder im Ergebnis von eintragJson stehen wie in `--json` dort (to, ready_reason, claimed_sender), damit die
-// Tests Ergebnis und Erwartung ohne Umbenennen vergleichen. Zeiten sind Millisekunden seit 1970 (UTC).
+// Port von Entry, Store._scan, Ledger, effective_head und waits_for_user aus dem Postsystem (die Ausgabe wie
+// `--json` steht in entryjson.js). Zeiten sind Millisekunden seit 1970 (UTC).
 import {
-  ALIAS_RE, EREIGNIS_RE, ID_RE, Doc, isoDatum, isoText, lokalesDatum, normId, parseDoc, parseZeit, rangZahl,
-  ulidZeit, zeitText,
+  ALIAS_RE, EREIGNIS_RE, ID_RE, Doc, isoDatum, lokalesDatum, normId, parseDoc, parseZeit, rangZahl, ulidZeit,
 } from './format.js';
 import { LEERRAUM, strip, teilen } from './pytext.js';
 
@@ -14,6 +12,8 @@ const UEBERNAHME_MS = 12 * 3600 * 1000;
 // Arten, auf die answered:ID wartet (wie ANSWERABLE_KINDS im Postwerkzeug)
 const ANTWORTBARE_ARTEN = ['question', 'approval', 'test'];
 const PROJEKT_NAME = '[A-Za-z0-9][A-Za-z0-9._-]*';
+/** A probe (label probe) closes itself this long after it was created, without a write. */
+const PROBE_TTL_MS = 24 * 3600 * 1000;
 const PUBLISHED_RE = new RegExp(`^${PROJEKT_NAME}@[^${LEERRAUM}]+$`, 'u');
 
 // ---- Einträge aus Dateien
@@ -21,7 +21,7 @@ const PUBLISHED_RE = new RegExp(`^${PROJEKT_NAME}@[^${LEERRAUM}]+$`, 'u');
 /**
  * Baut die Einträge aus den Dateien des Repos. `dateien` ordnet jeder ID die Dateien ihres Ordners zu (Name zu Text),
  * wie sie in entries/XX/ID/ liegen. Wie Store._scan: eine ID muss ID_RE entsprechen, 0-entry.md muss da sein, Nachträge
- * heißen ULID-status.md oder ULID-addendum.md und stehen nach Dateinamen geordnet. Nicht übernommen: die Prüfung auf
+ * heißen ULID-status.md, ULID-addendum.md oder ULID-edit.md und stehen nach Dateinamen geordnet. Nicht übernommen: die Prüfung auf
  * 1 MiB je Datei (das Werkzeug dort meldet zu große Dateien; die App zeigt, was GitHub liefert).
  */
 export function ladeEintraege(dateien) {
@@ -36,9 +36,23 @@ export function ladeEintraege(dateien) {
       if (m) ereignisse.push({ name, ulid: m[1], type: m[2], doc: parseDoc(dateienDesOrdners.get(name)) });
       else if (name === 'plan.md') plan = dateienDesOrdners.get(name);
     }
-    eintraege.set(id, { id, head: parseDoc(dateienDesOrdners.get('0-entry.md')), events: ereignisse, plan });
+    const head = parseDoc(dateienDesOrdners.get('0-entry.md'));
+    eintraege.set(id, { id, head: editedHead(head, ereignisse), events: ereignisse, plan });
   }
   return eintraege;
+}
+
+/**
+ * _apply_edits: after `claude-post edit` the title and text of the newest edit are the entry. An edit from outside
+ * makes the whole entry external.
+ */
+function editedHead(head, events) {
+  const edits = events.filter((ev) => ev.type === 'edit');
+  if (!edits.length) return head;
+  const last = edits.at(-1).doc;
+  let fields = head.fields;
+  if (edits.some((ev) => ev.doc.get('Trust') === 'external')) fields = [...fields.filter(([k]) => k !== 'Trust'), ['Trust', 'external']];
+  return new Doc(last.title || head.title, fields, last.body);
 }
 
 /** Ordnet Pfade des Baums (entries/XX/ID/DATEI) den IDs zu; andere Pfade und Unterordner (attachments/) bleiben weg. */
@@ -212,6 +226,10 @@ export class Hauptbuch {
     let abgelaufen = false;
     let until = st.until;
     let status = st.raw;
+    if (['open', 'waiting', 'in_progress'].includes(status)
+      && (e.head.get('Labels') || '').split(',').map(strip).includes('probe') && this.at - angelegtAm(e) > PROBE_TTL_MS) {
+      return { status: 'dropped', st, until: null, abgelaufen: false };
+    }
     if (status === 'in_progress') {
       let ende = until;
       let letzte = null;
@@ -290,32 +308,14 @@ export function vergleiche(a, b) {
 /** Der Rang als Text: P2, bei dringend „P1 dringend“. */
 export const rangText = (priority, urgent) => `P${priority}${urgent ? ' dringend' : ''}`;
 
-// ---- Ausgabe wie `--json`
-
 /** Zeitpunkt der Erledigung oder Verwerfung; sonst null. */
-function geschlossenAm(e, st) {
+export function geschlossenAm(e, st) {
   if (st.status !== 'done' && st.status !== 'dropped') return null;
   for (let i = e.events.length - 1; i >= 0; i--) {
     const ev = e.events[i];
     if (ev.type === 'status' && ev.doc.get('Status') === st.status) return ulidZeit(ev.ulid);
   }
   return null;
-}
-
-/** Die Felder der JSON-Ausgabe des Postwerkzeugs (ohne `full` und `local`) für einen Eintrag. */
-export function eintragJson(e, st) {
-  const kopf = e.head;
-  const geschlossen = geschlossenAm(e, st);
-  return {
-    id: e.id, kind: kopf.get('Kind'), title: kopf.title, to: adressen(e), project: projektDes(e), from: kopf.get('From'),
-    labels: (kopf.get('Labels') || '').split(',').map(strip).filter(Boolean),
-    priority: st.priority, urgent: st.urgent, status: st.status, ready: st.ready, ready_reason: st.ready_reason,
-    holder: st.holder, until: st.until === null ? null : zeitText(st.until),
-    conditions: st.conditions.map(({ c, met }) => ({ text: c.text, met })),
-    trust: vertrauen(kopf), claimed_sender: absender(kopf), created: isoText(st.created),
-    parent: kopf.get('Parent'), aliases: aliase(e), review: st.review,
-    closed: geschlossen === null ? null : isoText(geschlossen), result: st.result, reason: st.reason,
-  };
 }
 
 // ---- projects.md

@@ -29,7 +29,7 @@ export class Fehler extends Error {
 export function sichtbar(text, zeile = false) {
   let t = String(text);
   if (zeile) t = t.replaceAll('\t', ' ').replaceAll('\n', ' ');
-  return t.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, (z) => {
+  return t.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]/g, (z) => {
     const c = z.charCodeAt(0);
     return c < 0x20 ? `^${String.fromCharCode(c ^ 0x40)}` : c === 0x7f ? '^?' : '?';
   });

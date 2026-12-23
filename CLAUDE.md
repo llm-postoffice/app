@@ -21,6 +21,7 @@ arbeitet offline mit einer Warteschlange.
 - Aufbau: `index.html` und `app.css` (Hülle, Farben, Maße), `js/` (Module), `sw.js` (Hülle nach Fassung, neue Dateien
   gehören in `DATEIEN`), `tools/` (Wegetest, Fremdhost-Prüfung), `tests/`. Module: `adressen.js`, `format.js`,
   `pytext.js`, `zustand.js`, `urteil.js`, `pruefen.js` und `texte.js` sind rein und laufen unter `node --test`;
+  `entryjson.js` (rein: die Felder wie `claude-post --json`, nur für den Vergleich mit dem Werkzeug, keine Ansicht liest sie),
   `speicher.js` (IndexedDB oder Arbeitsspeicher, dieselbe Schnittstelle), `abgleich.js` (GitHub lesen; `fetch` und
   Datenbank sind Parameter) und `steuerung.js` (wann der Abgleich läuft; auch Zeitgeber, Uhr und Sichtbarkeit sind
   Parameter) kennen den Browser nicht selbst. `afkstand.js` (rein) liest den Stand von claude-afk aus Statushinweisen, Nachträgen und Kind-Einträgen; seine Worte stehen in `ansichtstexte.js` (`afkText`), die Muster folgen den Texten von `claude_afk.py` (Szenario `alle-afk`). Die Ansichten (Teil D) bauen ihren Baum nur mit `el()` und `ico()` aus

@@ -1,5 +1,12 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Geänderte Einträge**: Nach `claude-post edit` zeigt die App den neuen Titel und Text statt der alten Fassung.
+- **Proben**: Einträge mit dem Etikett `probe` gelten 24 Stunden nach dem Anlegen als verworfen, wie im Postwerkzeug.
+- **Geheimnisse**: Vor dem Senden erkennt die App auch JWT, Bearer-Token, Web-Push-Abos, Werte hinter `private_key` und weitere Schlüsselarten.
+- **Unsichtbare Zeichen**: Steuerzeichen, die die Schreibrichtung drehen oder nichts anzeigen, erscheinen in Titeln als `?`.
+
 ## 20261223.02 (2026-12-23)
 
 - **Formulare**: Fragen und Abnahmen mit Formular füllst du in der App aus, eine Frage je Bildschirm, mit Bildern und Aufnahmen. Halb Ausgefülltes bleibt, auch ohne Netz.

@@ -1,9 +1,10 @@
 // Zustand, ready, Rang, Adressen, Eingang und "wartet auf dich" nach den gemeinsamen Testfällen (state).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { eintragJson } from '../js/entryjson.js';
 import { parseZeit } from '../js/format.js';
 import {
-  Hauptbuch, anDich, eintragJson, imEingang, ladeEintraege, wartetAufDich, wirksamerKopf,
+  Hauptbuch, anDich, imEingang, ladeEintraege, wartetAufDich, wirksamerKopf,
 } from '../js/zustand.js';
 import { TC } from './hilfen/tc.mjs';
 
@@ -24,7 +25,7 @@ for (const fall of TC.state) {
       const e = eintraege.get(id);
       assert.ok(e, `Eintrag ${id} fehlt`);
       const st = buch.zustand(e);
-      const json = eintragJson(e, st);
+      const json = eintragJson(e, buch);
       const ist = Object.fromEntries(SCHLUESSEL.map((k) => [k, json[k]]));
       ist.inbox = imEingang(e);
       ist.for_user = wartetAufDich(e, st);
@@ -68,7 +69,7 @@ test('answered:ID wartet auf Fragen, Abnahmen und Tests (ANSWERABLE_KINDS des We
       k7m2qm: { '0-entry.md': kopf(art), '01M7CVDMW00000000000000001-status.md': fertig },
     });
     const buch = new Hauptbuch(eintraege, parseZeit('2026-11-14T12:00Z'));
-    const bedingungen = eintragJson(eintraege.get('k7m2qk'), buch.zustand(eintraege.get('k7m2qk'))).conditions;
+    const bedingungen = eintragJson(eintraege.get('k7m2qk'), buch).conditions;
     assert.equal(bedingungen[0].met, erfuellt, art);
   }
 });

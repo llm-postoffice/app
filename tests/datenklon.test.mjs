@@ -15,10 +15,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { abgleichen, leseStand } from '../js/abgleich.js';
 import { parseZeit, zeitText } from '../js/format.js';
+import { eintragJson } from '../js/entryjson.js';
 import { geheimnisTreffer, personenTreffer } from '../js/pruefen.js';
 import { speicherDatenbank } from '../js/speicher.js';
 import {
-  Hauptbuch, dateienNachId, eintragJson, imEingang, ladeEintraege, ladeProjekte, wartetAufDich,
+  Hauptbuch, dateienNachId, imEingang, ladeEintraege, ladeProjekte, wartetAufDich,
 } from '../js/zustand.js';
 import { mockQuelle } from './hilfen/mockquelle.mjs';
 
@@ -70,7 +71,7 @@ test('Zustände aller Einträge des Datenklons gleich dem Werkzeug (Status, read
     for (const soll of ausgabe) {
       const e = eintraege.get(soll.id);
       const st = buch.zustand(e);
-      const ist = eintragJson(e, st);
+      const ist = eintragJson(e, buch);
       for (const [k, v] of Object.entries(soll)) {
         if (k === 'local') continue;   // der lokale Speicher des Werkzeugs gehört nicht in den Bestand
         if (JSON.stringify(ist[k]) !== JSON.stringify(v)) unterschiede.push(`${soll.id}.${k}: App ${JSON.stringify(ist[k])}, Werkzeug ${JSON.stringify(v)}`);
@@ -95,6 +96,8 @@ random.seed(94)
 bausteine = ['token', 'TOKEN=', 'password: ', 'secret', 'api_key', 'x_token_y', ' ', '\\n', '"', "'", ':', '=', '$', '<', '(', 'Ab3dE5gH7jK9',
   'abcdefghij', '12345678', 'ghp_', 'github_pat_', 'sk-', 'sk-ant-', 'AKIA', 'glpat-', 'xoxb-', 'ht' + 'tp://u:pw123456789@h', 'ä', 'ß', 'ſ', 'K',
   'İ', 'ı', '٣', '١٢٣', '²', '③', '½', '\\u00a0', '\\u2028', '\\x1c', '+49 170 1234567', '0170 1234567', 'DE89 3704 0044 0532 0130 00',
+  'eyJ', 'eyJhbGciOiJIUzI1NiJ9', '.', 'Bearer ', 'bearer\\n', 'p256dh', '"auth":', 'private_key', 'privateKey: ', 'PRIVATE KEY-----', '-----BEGIN ',
+  'QmF6MTIzNDU2Nzg5MGFiY2RlZmdoaWprbG1ub3BxcnN0', ',', ';', 'sk_live_', 'AIza', 'hf_', 'npm_', 'ASIA', 'xoxe.', 'ht' + 'tps://web.push.apple.com/', 'token=Ab3dE5gH7,',
   'geb. 12.03.1980', 'Geburtsdatum 1980-03-12', 'Personalnummer: 12345', 'pers.-nr. 123', 'Aktenzeichen: AB 123/45', 'az. 12 3',
   'a.b@c.de', 'noreply@x.org', 'x@example.com', 'y@users.noreply.github.com', 'unit@inst.service', 'a@b.timer', 'Ab3d', 'xyz', '12', '1', '+', '00', '-', '/', '.', 'a', 'Z', '_']
 sonst = [chr(c) for c in list(range(0x80, 0x300)) + list(range(0x2000, 0x2070)) + list(range(0x2460, 0x2500)) + list(range(0xff00, 0xff60))]

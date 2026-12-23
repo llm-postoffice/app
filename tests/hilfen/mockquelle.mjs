@@ -45,7 +45,17 @@ const base64 = (bytes) => {
   return btoa(s);
 };
 
+// A real data clone has over 10000 files and every tree request needs all checksums: remember those of the texts.
+// Bytes are not remembered, a test may change them in place.
+const textShas = new Map();
 export const blobSha = (inhalt) => {
+  if (typeof inhalt !== 'string') return hashBlob(inhalt);
+  let sha = textShas.get(inhalt);
+  if (sha === undefined) textShas.set(inhalt, sha = hashBlob(inhalt));
+  return sha;
+};
+
+const hashBlob = (inhalt) => {
   const koerper = bytesVon(inhalt);
   const kopf = kodiere(`blob ${koerper.length}\0`);
   const alles = new Uint8Array(kopf.length + koerper.length);
@@ -196,8 +206,9 @@ export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', v
       const { query, variables } = JSON.parse(init.body);
       if (`${variables.o}/${variables.n}` !== repo) return json({ data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] }, 200, kopfLimit());
       const repository = {};
+      const bySha = new Map([...dateien.values()].map((t) => [blobSha(t), t]));
       for (const m of query.matchAll(/(a\d+): object\(oid: "([0-9a-f]{40})"\)/g)) {
-        const text = [...dateien.values()].find((t) => blobSha(t) === m[2]);
+        const text = bySha.get(m[2]);
         repository[m[1]] = text === undefined ? null : typeof text === 'string' ? { text, isTruncated: false, isBinary: false } : { text: null, isTruncated: false, isBinary: true };
       }
       return json({ data: { repository } }, 200, kopfLimit());

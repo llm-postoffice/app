@@ -376,7 +376,7 @@ export function fadenVon(w, e) {
       if (d.get('Approval')) zeilen.push(d.get('Approval') === 'granted' ? t('Approval granted.') : t('Approval refused.'));
       if (d.get('Verdict')) zeilen.push(t('Overall: {verdict}', { verdict: d.get('Verdict') }));
       posten.push({ zeit, kopf: t('Addendum from {who}', { who: wer }), wer, zeilen, text: d.body, extern: vertrauen(d) === 'external' });
-    } else {
+    } else if (ev.type === 'status') {
       const status = d.get('Status');
       const text = [d.get('Result'), d.get('Reason'), d.get('Note')].filter(Boolean).join(' ');
       if (status === 'done' || status === 'dropped' || (text && status !== 'in_progress')) {

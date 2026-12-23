@@ -5,7 +5,7 @@ import { ganzzahl, strip } from './pytext.js';
 
 export const ID_RE = /^[0-9a-hjkmnp-tv-z]{6}$/;
 export const ALIAS_RE = /^[0-9a-f]{4}$/;
-export const EREIGNIS_RE = /^([0-9A-HJKMNP-TV-Z]{26})-(status|addendum)\.md$/;
+export const EREIGNIS_RE = /^([0-9A-HJKMNP-TV-Z]{26})-(status|addendum|edit)\.md$/;
 const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const ID_STRICHE = /[-\u2010\u2011\u2012\u2013]/g;
 const VERWECHSLUNG = { o: '0', i: '1', l: '1' };

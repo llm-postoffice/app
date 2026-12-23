@@ -1033,6 +1033,46 @@
      "privater Schlüssel"
     ]
    ]
+  },
+  {
+   "name": "JWT",
+   "text": [
+    "Kopf: ",
+    "eyJ",
+    "hbGciOiJIUzI1NiJ9",
+    ".eyJ",
+    "zdWIiOiJhYmMifQ",
+    ".",
+    "SflKxwRJSMeKKF2QT4fw"
+   ],
+   "expect": [
+    [
+     1,
+     "JWT"
+    ]
+   ]
+  },
+  {
+   "name": "Web-Push-Abo in der zweiten Zeile",
+   "text": [
+    "{\n",
+    "\"p256dh\"",
+    ": \"",
+    "BA1b2C3d4E5f6G7h8I9j0",
+    "K1l2M3n4O5p6Q7r8Xq7Lm2",
+    "\"}"
+   ],
+   "expect": [
+    [
+     2,
+     "Web-Push-Abo"
+    ]
+   ]
+  },
+  {
+   "name": "Pfad nach private_key ist kein Geheimnis",
+   "text": "private_key: /etc/ssl/private/server.pem",
+   "expect": []
   }
  ],
  "personal": [

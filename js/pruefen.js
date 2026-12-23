@@ -23,21 +23,33 @@ const SP = LEERRAUM;
 const D = ZIFFER;
 const muster = (quelle, flags = 'gu') => new RegExp(quelle, flags);
 
+// "keyword = " up to the start of the value; where the value ends is decided by keyValues (_KEY_HEAD, _key_values).
+const KEY_HEAD = muster(
+  '(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-]){0,4}(password|passwort|passwd|secret|token|api[_-]?key)'
+  + `(?:_[A-Za-z0-9]+){0,4}['"]?[${SP}]*[:=][${SP}]*(['"]?)(?![$<{\\[])(?=[^${SP}'"\`()]{8})`, 'giu');
+
 /** [Art, Muster] der Geheimnisse; die Muster stammen aus dem Postsystem. */
 export const GEHEIMNIS_MUSTER = [
-  ['privater Schlüssel', muster('-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----', 'gsu')],
+  ['privater Schlüssel', muster('-----BEGIN [A-Z ]*PRIVATE KEY-----')],
+  ['privater Schlüssel', muster(
+    `(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-]){0,4}private[_-]?key["']?[${SP}]*[:=][${SP}]*["']?(?![$<{\\[/~.])[A-Za-z0-9+/_=-]{20,}`, 'giu')],
   ['age-Schlüssel', muster('AGE-SECRET-KEY-1[0-9A-Z]{20,}')],
   ['API-Schlüssel', muster(`${GRENZE_VOR}sk-(?:ant-)?[A-Za-z0-9_-]{20,}`)],
+  ['API-Schlüssel', muster(`${GRENZE_VOR}(?:[sr]k_live_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{36})`)],
   ['GitHub-Token', muster(`${GRENZE_VOR}(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})`)],
   ['GitLab-Token', muster(`${GRENZE_VOR}glpat-[A-Za-z0-9_-]{20,}`)],
-  ['AWS-Schlüssel', muster(`${GRENZE_VOR}AKIA[0-9A-Z]{16}${GRENZE_NACH}`)],
-  ['Slack-Token', muster(`${GRENZE_VOR}xox[abprs]-[A-Za-z0-9-]{10,}`)],
-  ['Schlüsselwert', muster(
-    '(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-]){0,4}(password|passwort|passwd|secret|token|api[_-]?key)'
-    + `(?:_[A-Za-z0-9]+){0,4}(['"]?[${SP}]*[:=][${SP}]*)(['"]?)(?![$<{\\[])([^${SP}'"\`()]{8,})\\3`
-    + `(?![^${SP}'",;])`, 'gidu')],
+  ['AWS-Schlüssel', muster(`${GRENZE_VOR}(?:AKIA|ASIA)[0-9A-Z]{16}${GRENZE_NACH}`)],
+  ['Slack-Token', muster(`${GRENZE_VOR}xox(?:[abprs]-|e[.-])[A-Za-z0-9.-]{10,}`)],
+  ['JWT', muster(`(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*?${GRENZE_VOR}eyJ[A-Za-z0-9_-]{8})`
+    + '[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}')],
+  ['Bearer-Token', muster(`${GRENZE_VOR}Bearer[${SP}]+(?=[A-Za-z0-9._~+/-]*${D})[A-Za-z0-9._~+/-]{20,}`, 'giu')],
+  ['Web-Push-Abo', muster(`["']?p256dh["']?[${SP}]*[:=][${SP}]*["']?[A-Za-z0-9_-]{40,}`, 'giu')],
+  ['Web-Push-Abo', muster(`"auth"[${SP}]*:[${SP}]*"(?=[A-Za-z0-9_-]*${D})[A-Za-z0-9_-]{16,}"`, 'giu')],
+  ['Web-Push-Abo', muster(`https://(?:fcm\\.googleapis\\.com/fcm/send|updates\\.push\\.services\\.mozilla\\.com/wpush/v${D}`
+    + '|[a-z0-9.-]+\\.notify\\.windows\\.com/w|web\\.push\\.apple\\.com)/[A-Za-z0-9_:%=-]{20,}')],
+  ['Schlüsselwert', KEY_HEAD],
   ['Zugangsdaten in URL', muster(
-    `://(?<=${GRENZE_VOR}[a-z][a-z0-9+.-]*://)[^${SP}/:@]+:(?![$<{\\[])[^${SP}/@]{8,}@`, 'giu')],
+    `(?<![a-z0-9+.-])(?=[a-z0-9+.-]*?${GRENZE_VOR}[a-z])[a-z0-9+.-]*://[^${SP}/:@]+:(?![$<{\\[])[^${SP}/@]{8,}@`, 'giu')],
 ];
 
 /** [Kategorie, Muster] der Personendaten. */
@@ -98,15 +110,52 @@ export function siehtGeheimAus(wert) {
   return HAT_GROSS.test(wert) && HAT_KLEIN.test(wert);
 }
 
+const VALUE_STOP = muster(`[${SP}'"\`()]`);
+const VALUE_FOLLOWER = muster(`[${SP}'",;]`, 'yu');
+
+/**
+ * _key_values: [start, value] per "keyword = value". The value ends before whitespace, a quote, a backtick or a
+ * bracket, and after the closing quote the text ends or one of whitespace, quote, comma, semicolon follows. Without
+ * quotes the value may otherwise end at its last comma or semicolon. `searched` is the text the pattern reads,
+ * `text` gives the value; both have the same positions.
+ */
+function* keyValues(searched, text) {
+  let pos = 0; let end = 0; let cut = -1;
+  for (;;) {
+    KEY_HEAD.lastIndex = pos;
+    const m = KEY_HEAD.exec(searched);
+    if (!m) return;
+    const value = m.index + m[0].length;
+    const quote = m[2];
+    if (value >= end) {
+      VALUE_STOP.lastIndex = value;
+      end = VALUE_STOP.exec(searched)?.index ?? searched.length;
+      const run = searched.slice(value, end);
+      const last = Math.max(run.lastIndexOf(','), run.lastIndexOf(';'));
+      cut = last < 0 ? -1 : value + last;
+    }
+    let after = end + quote.length;
+    let stopAt = end;
+    VALUE_FOLLOWER.lastIndex = after;
+    if (!(searched.startsWith(quote, end) && (after === searched.length || VALUE_FOLLOWER.test(searched)))) {
+      if (quote || cut < value + 8) { pos = m.index + 1; continue; }
+      stopAt = after = cut;
+    }
+    yield [m.index, text.slice(value, stopAt)];
+    pos = after;
+  }
+}
+
 /** Geheimnisse im Text: Liste von [Zeile ab 1, Art]; nie der Wert. */
 export function geheimnisTreffer(text) {
   const treffer = [];
   const zeile = zeilenVon(text);
   for (const [art, rx] of GEHEIMNIS_MUSTER) {
-    for (const m of fuer(rx, text).matchAll(rx)) {
-      if (art === 'Schlüsselwert' && !siehtGeheimAus(text.slice(...m.indices[4]))) continue;
-      treffer.push([zeile(m.index), art]);
+    if (rx === KEY_HEAD) {
+      for (const [start, value] of keyValues(fuer(rx, text), text)) if (siehtGeheimAus(value)) treffer.push([zeile(start), art]);
+      continue;
     }
+    for (const m of fuer(rx, text).matchAll(rx)) treffer.push([zeile(m.index), art]);
   }
   return ordnen(treffer);
 }
