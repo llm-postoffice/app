@@ -16,7 +16,8 @@ arbeitet offline mit einer Warteschlange.
   keine Fremdskripte. Die CSP steht als `<meta http-equiv>`, weil Pages keine Kopfzeilen setzt; darum kein Inline-Skript,
   kein Inline-Stil und kein Host außer `api.github.com`. Zu `default-src 'none'` gehört `manifest-src
   'self'`: ohne es blockt Chromium das Manifest, und die App ließe sich nicht installieren. Der Renderer merkt das
-  nicht, `tools/wege.mjs` schon (Verstöße gegen die CSP werden aufgezeichnet).
+  nicht, `tools/wege.mjs` schon (Verstöße gegen die CSP werden aufgezeichnet). `media-src blob:` erlaubt nur Töne und Filme, die die Seite selbst aus
+  einem Anhang erzeugt.
 - Aufbau: `index.html` und `app.css` (Hülle, Farben, Maße), `js/` (Module), `sw.js` (Hülle nach Fassung, neue Dateien
   gehören in `DATEIEN`), `tools/` (Wegetest, Fremdhost-Prüfung), `tests/`. Module: `adressen.js`, `format.js`,
   `pytext.js`, `zustand.js`, `urteil.js`, `pruefen.js` und `texte.js` sind rein und laufen unter `node --test`;

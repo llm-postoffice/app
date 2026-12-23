@@ -9,9 +9,9 @@ const le16 = (n) => [n & 255, (n >>> 8) & 255];
 const le32 = (n) => [...le16(n), ...le16(n >>> 16)];
 const be32 = (n) => le32(n).reverse();
 
-/** 8 kHz, mono, 8 bit, half a second of a sine. */
-function wav(hz) {
-  const samples = Array.from({ length: 4000 }, (_, i) => 128 + Math.round(100 * Math.sin((2 * Math.PI * hz * i) / 8000)));
+/** 8 kHz, mono, 8 bit, a sine of half a second or of `seconds`. */
+export function wav(hz, seconds = 0.5) {
+  const samples = Array.from({ length: Math.round(8000 * seconds) }, (_, i) => 128 + Math.round(100 * Math.sin((2 * Math.PI * hz * i) / 8000)));
   return Uint8Array.from([...ascii('RIFF'), ...le32(36 + samples.length), ...ascii('WAVEfmt '), ...le32(16), ...le16(1), ...le16(1),
     ...le32(8000), ...le32(8000), ...le16(1), ...le16(8), ...ascii('data'), ...le32(samples.length), ...samples]);
 }

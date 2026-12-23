@@ -19,7 +19,7 @@ async function dateien(ordner) {
   return liste.sort();
 }
 
-const CSP = "default-src 'none'; manifest-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+const CSP = "default-src 'none'; manifest-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:; "
   + "connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'";
 const html = await lies('index.html');
 

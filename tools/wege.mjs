@@ -84,7 +84,9 @@ await new Promise((r) => server.once('listening', r));
 const basis = `http://127.0.0.1:${server.address().port}/index.html`;
 
 const profil = await mkdtemp(join(tmpdir(), 'wege-'));
-const chrome = spawn(process.env.CHROME || 'chromium', ['--headless', '--remote-debugging-pipe', '--no-first-run', `--user-data-dir=${profil}`, 'about:blank'],
+const chrome = spawn(process.env.CHROME || 'chromium', ['--headless', '--remote-debugging-pipe', '--no-first-run', `--user-data-dir=${profil}`,
+  // recordings play in the test without a tap of their own and without sound output
+  '--autoplay-policy=no-user-gesture-required', '--mute-audio', 'about:blank'],
   { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 let gestartet = true;
 chrome.on('error', () => { gestartet = false; });
@@ -1352,6 +1354,58 @@ try {
     melde(m3.length === 0, 'Verkleinern beim Anhängen löst keine Verstöße gegen die CSP und keine Skriptfehler aus', m3.join('; '));
     await p.schliesse();
     abgefangen = fange(standardQuelle());
+  }
+
+  // 7c. The shared blocks of forms (js/media.js, js/fields.js) on a page of the app, under its CSP: two recordings switch
+  //     at the same position, rows and buttons have their size, the picture view shows data: pictures and Back closes it
+  {
+    p = await seite(t('#wartet'));
+    await p.synced();
+    await p.werte(`(async () => {
+      const { MediaShelf, audioGroup, pictureViewer } = await import('/js/media.js');
+      const { fieldList } = await import('/js/fields.js');
+      const { FIELDS, parseForm } = await import('/js/form.js');
+      const { formFiles } = await import('/js/formfiles.js');
+      const { bytesZuBasis } = await import('/js/anhaenge.js');
+      const { MEDIA, MIXED, wav } = await import('/tests/hilfen/formdaten.mjs');
+      const bytes = { ...MEDIA, 'ton-a.wav': wav(440, 3), 'ton-b.wav': wav(660, 3) };
+      const files = formFiles(parseForm(Object.keys(bytes).map((n) => '! ' + n).join('\\n')), Object.entries(bytes).map(([name, b]) => ({ name, sha: name, groesse: b.length })));
+      const shelf = new MediaShelf({ holder: { inhalt: async (a) => ({ ok: true, daten: bytesZuBasis(bytes[a.sha]) }) } });
+      const nodes = parseForm(MIXED);
+      const box = document.createElement('dialog');
+      box.className = 'blatt'; box.id = 'blocks';
+      box.append(audioGroup(files.filter((f) => f.kind === 'audio'), shelf), ...fieldList(nodes, nodes.flatMap((n, i) => (FIELDS.includes(n.kind) ? [i] : [])), { onChange() {} }));
+      document.body.append(box); box.showModal();
+      const [a, b] = box.querySelectorAll('audio');
+      window.__switch = null; window.__both = false; window.__closed = 0;
+      a.addEventListener('pause', () => { window.__switch ??= { a: a.currentTime, b: b.currentTime, aPaused: a.paused, bPaused: b.paused }; });
+      for (const x of [a, b]) x.addEventListener('playing', () => { if (!a.paused && !b.paused) window.__both = true; });
+      window.__view = () => { box.close(); const view = pictureViewer({ files: files.filter((f) => f.kind === 'image'), shelf, onClose: () => { window.__closed += 1; } }); document.body.append(view); view.showModal(); };
+    })()`);
+    const loaded = await p.warte(`[...document.querySelectorAll('#blocks .sound-button')].length === 2 && [...document.querySelectorAll('#blocks .sound-button')].every((b) => !b.disabled)`, 8000);
+    melde(loaded, 'both recordings load from blob: addresses', await p.werte(`document.getElementById('blocks')?.textContent`));
+    const heights = await p.werte(`(() => { const h = (sel) => Math.min(...[...document.querySelectorAll('#blocks ' + sel)].map((e) => e.getBoundingClientRect().height)); return [h('.wahl'), h('.choice'), h('.sound-button'), h('input[type=range]')]; })()`);
+    melde(heights?.[0] >= 56 && heights.slice(1).every((h) => h >= 48), 'rows are at least 56 px high, buttons and slider at least 48 px', JSON.stringify(heights));
+    await p.tippe('#blocks .sound:nth-child(1) .sound-button');
+    melde(await p.warte(`(() => { const [a] = document.querySelectorAll('#blocks audio'); return !a.paused && a.currentTime > 0.3; })()`), 'the first recording plays', 'does not play');
+    await p.tippe('#blocks .sound:nth-child(2) .sound-button');
+    await p.warte('window.__switch !== null');
+    const at = await p.werte('window.__switch');
+    melde(at && Math.abs(at.b - at.a) <= 0.15 && at.aPaused && !at.bPaused && at.a > 0.3 && !(await p.werte('window.__both')),
+      'a tap on the other recording goes on there within 0.15 s of the first, which is paused; never both play', JSON.stringify(at));
+    await p.werte('window.__view()');
+    const shows = `(() => { const i = document.querySelector('.picture-slot.shown img'); return i && i.complete && i.naturalWidth === 32 ? i.src : ''; })()`;
+    melde(await p.warte(shows), 'the picture view shows a data: picture', 'no picture');
+    const first = await p.werte(shows);
+    await p.tippe('.picture-slot.shown img');
+    melde(await p.werte(shows) !== first && await p.werte(`document.querySelector('.picture-head .buchstabe').textContent`) === '2', 'a tap on the picture shows the next one', 'same picture');
+    await p.tippe('.picture-full');
+    melde(await p.werte(`(() => { const r = document.querySelector('.picture-slot.shown img').getBoundingClientRect(); return r.width === 32 && r.height === 24; })()`), 'original size shows every pixel', JSON.stringify(await p.werte(`document.querySelector('.picture-slot.shown img').getBoundingClientRect().toJSON()`)));
+    await p.taste('Escape', 'Escape', 27);
+    melde(await p.warte(`window.__closed === 1 && !document.querySelector('.picture-view')`), 'Back closes the picture view', 'stays open');
+    const m = (await p.werte('window.__melde')) ?? [];
+    melde(m.length === 0, 'recordings, pictures and fields cause no CSP violation and no script error', m.join('; '));
+    await p.schliesse();
   }
 
   // 8. Konsole: keine Verstöße gegen die CSP, keine Fehler im Skript, in keiner Ansicht

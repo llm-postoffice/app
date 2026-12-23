@@ -2016,3 +2016,81 @@ msgstr[1] "Für die Schritte {steps} fehlt noch ein Urteil. Nichts gesendet."
 
 msgid "A filled form is there already."
 msgstr "Ein ausgefülltes Formular ist schon da."
+
+msgid "Proposal"
+msgstr "Vorschlag"
+
+msgid "Offline. What you answer stays saved."
+msgstr "Ohne Netz. Was du beantwortest, bleibt gespeichert."
+
+msgid "This file stayed on the computer the form comes from."
+msgstr "Diese Datei liegt nur auf dem Rechner, von dem das Formular kommt."
+
+msgid "This file is not with the entry."
+msgstr "Diese Datei fehlt am Eintrag."
+
+msgid "Without a valid token the app cannot load the file. Enter a new one under More."
+msgstr "Ohne gültiges Token lädt die App die Datei nicht. Trage in Mehr ein neues ein."
+
+msgid "You are not signed in on this device."
+msgstr "Auf diesem Gerät bist du nicht angemeldet."
+
+msgid "GitHub takes no more requests right now. Try again in a few minutes."
+msgstr "GitHub nimmt gerade keine Anfragen an. Versuche es in einigen Minuten noch einmal."
+
+msgid "GitHub does not let your token read this file."
+msgstr "GitHub erlaubt deinem Token nicht, diese Datei zu lesen."
+
+msgid "GitHub cannot find the file. Sync under More, then try again."
+msgstr "GitHub findet die Datei nicht. Gleiche in Mehr ab und versuche es noch einmal."
+
+msgid "The file is too large for the app. Open it on the computer."
+msgstr "Die Datei ist zu groß für die App. Öffne sie am Rechner."
+
+msgid "GitHub answers with status {status}. Try again later."
+msgstr "GitHub antwortet mit Status {status}. Versuche es später noch einmal."
+
+msgid "This file cannot be played here."
+msgstr "Diese Datei lässt sich hier nicht abspielen."
+
+msgid "This picture cannot be shown."
+msgstr "Dieses Bild lässt sich nicht anzeigen."
+
+msgid "The file could not be loaded."
+msgstr "Die Datei ließ sich nicht laden."
+
+msgid "Retry"
+msgstr "Noch einmal"
+
+msgid "Loading {name}"
+msgstr "{name} wird geladen"
+
+msgid "Position in {mark}"
+msgstr "Stelle in {mark}"
+
+msgid "Pause {mark}"
+msgstr "{mark} anhalten"
+
+msgid "Play {mark}"
+msgstr "{mark} abspielen"
+
+msgid "Picture {mark}"
+msgstr "Bild {mark}"
+
+msgid "Original size"
+msgstr "Originalgröße"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "This file is not text. Save it to open it."
+msgstr "Die Datei ist kein Text. Speichere sie, um sie zu öffnen."
+
+msgid "Shortened: the first {count} characters. Save the file for the rest."
+msgstr "Gekürzt: die ersten {count} Zeichen. Den Rest hast du in der gespeicherten Datei."
+
+msgid "Saved."
+msgstr "Gespeichert."
+
+msgid "Saving did not work. Try again."
+msgstr "Speichern ging nicht. Versuche es noch einmal."
