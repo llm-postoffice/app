@@ -2094,3 +2094,128 @@ msgstr "Gespeichert."
 
 msgid "Saving did not work. Try again."
 msgstr "Speichern ging nicht. Versuche es noch einmal."
+
+msgid "Question {n} of {total}"
+msgstr "Frage {n} von {total}"
+
+msgid "All questions"
+msgstr "Alle Fragen"
+
+msgid "Your answers"
+msgstr "Deine Antworten"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Continue filling in"
+msgstr "Weiter ausfüllen"
+
+msgid "Send answers"
+msgstr "Antworten senden"
+
+msgid "To the entry"
+msgstr "Zum Eintrag"
+
+msgid "answered"
+msgstr "beantwortet"
+
+msgid "Without an answer the proposal applies: {proposal}"
+msgstr "Ohne Antwort gilt der Vorschlag: {proposal}"
+
+msgid "optional"
+msgstr "freiwillig"
+
+msgid "not answered"
+msgstr "nicht beantwortet"
+
+msgid "{n} of {total} questions answered"
+msgstr "{n} von {total} Fragen beantwortet"
+
+msgid "A tap on another recording plays on at the same position."
+msgstr "Ein Tipp auf die andere Aufnahme spielt an derselben Stelle weiter."
+
+msgid "Whole screen"
+msgstr "Ganzer Bildschirm"
+
+msgid "The form has changed. Please answer it again."
+msgstr "Das Formular hat sich geändert. Bitte beantworte es noch einmal."
+
+msgid "The files stayed on the computer the form comes from."
+msgstr "Die Dateien sind auf dem Rechner geblieben, von dem das Formular kommt."
+
+msgid "The files are only on {host}."
+msgstr "Die Dateien liegen nur auf {host}."
+
+msgid "Copy command"
+msgstr "Befehl kopieren"
+
+msgid "Command copied."
+msgstr "Befehl kopiert."
+
+msgid "Copying did not work. Select the command and copy it."
+msgstr "Kopieren ging nicht. Markiere den Befehl und kopiere ihn."
+
+msgid "Your answers could not be sent. The entry says why."
+msgstr "Deine Antworten ließen sich nicht senden. Der Eintrag sagt, warum."
+
+msgid "Your answers are sent, answers below."
+msgstr "Gesendet, Antworten unten."
+
+msgid "Your answers are not sent yet, answers below."
+msgstr "Noch nicht gesendet, Antworten unten."
+
+msgid "Dropped {when}, answers below."
+msgstr "Verworfen {when}, Antworten unten."
+
+msgid "Answered {when}, answers below."
+msgstr "Beantwortet {when}, Antworten unten."
+
+msgid "Dropped {when}."
+msgstr "Verworfen {when}."
+
+msgid "Answered {when}."
+msgstr "Beantwortet {when}."
+
+msgid "Show open question"
+msgstr "Offene Frage zeigen"
+
+msgid "No form"
+msgstr "Kein Formular"
+
+msgid "The entry {id} has no form."
+msgstr "Der Eintrag {id} hat kein Formular."
+
+msgid "The form has {n} questions."
+msgstr "Das Formular hat {n} Fragen."
+
+msgid "View answers"
+msgstr "Antworten ansehen"
+
+msgid "Continue form"
+msgstr "Formular weiter ausfüllen"
+
+msgid "Fill in form"
+msgstr "Formular ausfüllen"
+
+msgid "One question is open. Without an answer the proposal applies; where there is none, it counts as not answered."
+msgid_plural "{n} questions are open. Without an answer the proposal applies; where there is none, they count as not answered."
+msgstr[0] "Eine Frage ist offen. Ohne Antwort gilt der Vorschlag; wo keiner steht, gilt sie als nicht beantwortet."
+msgstr[1] "{n} Fragen sind offen. Ohne Antwort gilt der Vorschlag; wo keiner steht, gelten sie als nicht beantwortet."
+
+msgid "View picture"
+msgstr "Ansehen"
+
+msgid "Your answers stay on this device until you send them."
+msgstr "Deine Antworten bleiben auf diesem Gerät, bis du sie sendest."
+
+msgid "Continue form (question {n} of {total})"
+msgstr "Formular weiter ausfüllen (Frage {n} von {total})"
+
+msgid "Your answers are sent."
+msgstr "Gesendet."
+
+msgid "Your answers are not sent yet."
+msgstr "Noch nicht gesendet."

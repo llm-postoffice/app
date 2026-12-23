@@ -29,6 +29,9 @@ const TABELLE = [
   [`#eintrag/${ID}/antworten`, 'eintrag', 'wartet', ['#wartet', `#eintrag/${ID}`]],
   [`#eintrag/${ID}/ergebnis`, 'ergebnis', 'wartet', ['#wartet', `#eintrag/${ID}`]],
   [`#eintrag/${ID}/schritt/3/fail`, 'schritt', 'wartet', ['#wartet', `#eintrag/${ID}`, `#eintrag/${ID}/schritt/3`]],
+  [`#eintrag/${ID}/formular`, 'formular', 'wartet', ['#wartet', `#eintrag/${ID}`]],
+  [`#eintrag/${ID}/formular/12`, 'formular', 'wartet', ['#wartet', `#eintrag/${ID}`]],
+  [`#eintrag/${ID}/formular/alle`, 'formular', 'wartet', ['#wartet', `#eintrag/${ID}`]],
 ];
 
 for (const [adresse, ansicht, bereich, unter] of TABELLE) {
@@ -113,4 +116,13 @@ test('Alle: die Auswahlen sind Blätter mit eigener Adresse und Titel; eine unbe
   assert.equal(titelVon(parse('#alle')), 'Alle offenen');
   assert.equal(hatZurueck(parse('#alle')), false, 'Alle ist ein Hauptbereich');
   assert.equal(hatZurueck(parse('#alle/status')), false, 'das Blatt ist ein dialog über dem Hauptbereich');
+});
+
+test('form: the question is part of the address, Back leads to the entry', () => {
+  assert.equal(parse(`#eintrag/${ID}/formular`).frage, undefined);
+  assert.equal(parse(`#eintrag/${ID}/formular/3`).frage, 3);
+  assert.equal(parse(`#eintrag/${ID}/formular/alle`).frage, 'alle');
+  assert.equal(titelVon(parse(`#eintrag/${ID}/formular/3`)), 'Formular');
+  assert.equal(hatZurueck(parse(`#eintrag/${ID}/formular/3`)), true);
+  for (const a of ['formular/0', 'formular/x', 'formular/alle/x']) assert.equal(parse(`#eintrag/${ID}/${a}`), null, a);
 });

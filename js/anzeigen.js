@@ -9,6 +9,7 @@ import { antwortBlatt, einsortierenBlatt, eintragAnsicht } from './eintrag.js';
 import { ergebnisAnsicht, satzBlatt, schrittAnsicht } from './ablauf.js';
 import { erfassenAnsicht } from './erfassen.js';
 import { anmeldenAnsicht } from './anmelden.js';
+import { formAnsicht, leaveForm } from './formview.js';
 import { alleAnsicht, auswahlBlatt } from './uebersicht.js';
 import { geraetBlatt, mehrAnsicht } from './mehr.js';
 import { schlangeAnsicht } from './schlange.js';
@@ -65,6 +66,7 @@ async function ansicht(o, welt, z) {
     case 'eintrag': return eintragAnsicht(welt, z, k, o);
     case 'schritt': return schrittAnsicht(welt, z, k, o);
     case 'ergebnis': return ergebnisAnsicht(welt, z, k, o);
+    case 'formular': return formAnsicht(welt, z, k, o);
     case 'erfassen': return erfassenAnsicht(welt, z, k);
     case 'mehr': return { inhalt: await mehrAnsicht(welt, z, k) };
     case 'anmelden': return anmeldenAnsicht(k, { fertig: () => k.nachAnmeldung() });
@@ -84,7 +86,7 @@ export function fehlerInhalt(fehler, neuLaden = () => globalThis.location?.reloa
 
 // These show a draft from the database, or apply a choice at once: they restore themselves, and carrying their input over
 // would bring a discarded draft back.
-const RESTORES_ITSELF = new Set(['erfassen', 'ergebnis', 'antworten', 'einsortieren', 'auswahl']);
+const RESTORES_ITSELF = new Set(['erfassen', 'ergebnis', 'formular', 'antworten', 'einsortieren', 'auswahl']);
 
 /** The one place that puts a view or a sheet on screen. `again` says that `box` already shows this very one. */
 function put(box, children, name, again) {
@@ -139,6 +141,8 @@ export async function anzeigen(o, { automatisch = false } = {}) {
     const z = k.steuerung.zustand;
     const r = await ansicht(o, welt, z);
     if (mein !== nummer) return;
+    // Only now: a redraw of the form that was overtaken may have opened it again meanwhile
+    if (o.ansicht !== 'formular') leaveForm();
     document.title = 'LLM-Post';
     if (r.titel) $('titel').textContent = r.titel;
     plakette(welt);

@@ -16,6 +16,7 @@ import { NETZ_WIEDER_MS, RUECKGAENGIG_MS } from '../js/schreiben.js';
 import { mockQuelle } from '../tests/hilfen/mockquelle.mjs';
 import { FENSTER_PNG, MESSLAUF, anhaengeDazu } from '../tests/hilfen/anhangdaten.mjs';
 import { ERFUNDENES_TOKEN, REPO, SZENARIEN, TOKEN, eintraege, entwuerfe } from '../tests/hilfen/beispieldaten.mjs';
+import { IDS as FORM_IDS, folder as formFolder, previewRepo } from '../tests/hilfen/formdaten.mjs';
 
 const PROG = 'wege';
 const KURZ = `Aufruf: node tools/wege.mjs [OPTIONEN]
@@ -1406,6 +1407,92 @@ try {
     const m = (await p.werte('window.__melde')) ?? [];
     melde(m.length === 0, 'recordings, pictures and fields cause no CSP violation and no script error', m.join('; '));
     await p.schliesse();
+  }
+
+  // 7d. A form of claude-form (js/formview.js): from the entry through all questions, out of the enlargement with Back,
+  //     a reload in the middle, on without network, send; the mock source then has form.txt with the line Finished
+  {
+    let online = true;
+    const qf = mockQuelle({ dateien: new Map([...SZENARIEN.normal.daten, ...previewRepo()]), repo: REPO, token: TOKEN, serverzeit: () => Date.now(), amNetz: () => online });
+    abgefangen = fange(qf);
+    melde(await vorbereiten(), 'form: the first sync with the form entry shows cards', 'no cards after 15 s');
+    const id = FORM_IDS.open;
+    const form = `#eintrag/${id}/formular`;
+    const title = () => p.werte(`document.getElementById('titel').textContent`);
+    const onPage = async (n) => p.warte(`document.getElementById('titel').textContent === 'Frage ${n} von 5' && !!document.querySelector('main .form-question')`);
+    const draft = () => p.werte(`(async () => { const { oeffneDatenbank } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); try { return (await db.lies('entwuerfe', 'formular/${id}')) ?? null; } finally { db.schliesse(); } })()`);
+    const choose = (label) => p.werte(`[...document.querySelectorAll('main .choice, main .wahl')].find((e) => e.textContent.startsWith(${JSON.stringify(label)}))?.setAttribute('data-test', ${JSON.stringify(label)})`)
+      .then(() => p.tippe(`main [data-test=${JSON.stringify(label)}]`));
+    const next = () => p.tippe('#aktion .gefuellt');
+    p = await seite(t(`#eintrag/${id}`));
+    await p.synced();
+    melde(await p.werte(`document.querySelector('#aktion [data-handlung=formular]')?.textContent`) === 'Formular ausfüllen', 'form: the entry offers Fill in form', await p.werte(`document.getElementById('aktion').textContent`));
+    await p.tippe('#aktion [data-handlung=formular]');
+    melde(await onPage(1) && await p.hash() === form, 'form: the first question opens', `${await p.stand()}`);
+    const shown = `(() => { const i = document.querySelector('main .picture-slot.shown img'); return i && i.complete && i.naturalWidth === 640 ? i.src.slice(-40) : ''; })()`;
+    melde(await p.warte(shown, 8000), 'form: the picture of the question is loaded', await p.werte(`document.querySelector('main')?.textContent`));
+    const first = await p.werte(shown);
+    await p.tippe('main .picture-picks button:nth-child(2)');
+    melde(await p.warte(shown) && await p.werte(shown) !== first, 'form: B shows the other picture at the same place', 'same picture');
+    await p.tippe('main .picture-open');
+    const opened = await p.warte(`!!document.querySelector('.picture-view')`);
+    await p.taste('Escape', 'Escape', 27);
+    melde(opened && await p.warte(`!document.querySelector('.picture-view')`) && await p.hash() === form, 'form: Back closes the enlarged picture and stays on the question', await p.stand());
+    await choose('Fassung B');
+    melde((await draft())?.values.includes('Fassung B'), 'form: the answer is in the draft at once', JSON.stringify(await draft()));
+    await next();
+    melde(await onPage(2) && await p.warte(`[...document.querySelectorAll('main .sound-button')].length === 2 && [...document.querySelectorAll('main .sound-button')].every((b) => !b.disabled)`, 8000),
+      'form: question 2 with both recordings', await title());
+    await p.neuLaden();
+    melde(await onPage(2) && await p.hash() === `${form}/2`, 'form: a reload stays on the question', await p.stand());
+    await p.zurueck();
+    melde(await p.hash() === `#eintrag/${id}`, 'form: Back from a question leads to the entry', await p.stand());
+    melde(await p.warte(`document.querySelector('#aktion [data-handlung=formular]')?.textContent === 'Formular weiter ausfüllen (Frage 2 von 5)'`), 'form: the entry now says Continue filling in form', await p.werte(`document.getElementById('aktion').textContent`));
+    online = false;
+    await p.netz(false);
+    await p.tippe('#aktion [data-handlung=formular]');
+    melde(await onPage(2), 'form: without network it goes on where it was left', await p.stand());
+    await choose('Aufnahme A');
+    await next(); await onPage(3);
+    await choose('Protokoll behalten');
+    await next(); await onPage(4);
+    await choose('Jeden Monat');
+    await next(); await onPage(5);
+    await p.schreibe('main textarea', 'Unterwegs ausgefüllt.');
+    await next();
+    melde(await p.warte(`document.getElementById('titel').textContent === 'Alle Fragen' && document.querySelectorAll('main .schritt .s-ok').length === 5`),
+      'form: after the last question all five answers are listed', await p.werte(`document.querySelector('main')?.innerText`));
+    p = await seite(t(form), 360, 800, true);
+    melde(await p.warte(`document.getElementById('titel').textContent === 'Alle Fragen' && document.querySelectorAll('main .schritt .s-ok').length === 5`, 10000),
+      'form: opened again without network, the answers are still there', await p.werte(`document.querySelector('main')?.innerText`));
+    await p.navigiere(`${form}/1`);
+    melde(await p.warte(shown, 8000), 'form: without network a new page shows the picture loaded before', await p.werte(`document.querySelector('main')?.innerText`));
+    await p.navigiere(`${form}/2`);
+    melde(await p.warte(`[...document.querySelectorAll('main .sound-button')].length === 2 && [...document.querySelectorAll('main .sound-button')].every((b) => !b.disabled)`, 8000),
+      'form: without network both recordings are there too', await p.werte(`document.querySelector('main')?.innerText`));
+    await p.navigiere(`${form}/alle`);
+    await p.tippe('#aktion [data-handlung=formular]');
+    melde(await p.warte(`location.hash === '#wartet'`), 'form: Send answers leads to Wartet', await p.stand());
+    melde(qf.commits.filter((c) => !c.fremd).length === 0, 'form: nothing goes out without network', String(qf.commits.length));
+    online = true;
+    await p.netz(true);
+    const sent = () => [...qf.dateien].find(([path]) => path.startsWith(`${formFolder(id)}/attachments/`) && /\/[0-9A-Z]{26}\/form\.txt$/.test(path));
+    for (let i = 0; i < 700 && !sent(); i++) await pause(100);
+    const text = sent() ? Buffer.from(sent()[1]).toString('utf8') : '';
+    melde(/\nFinished: \d{4}-\d\d-\d\d \d\d:\d\d\n$/.test(text) && text.includes('(Fassung B)') && text.includes('(x) Jeden Monat') && text.includes('Unterwegs ausgefüllt.'),
+      'form: with network again the source has form.txt with the answers and the line Finished', text || 'no form.txt');
+    const m = (await p.werte('window.__melde')) ?? [];
+    melde(m.length === 0, 'form: no CSP violation and no script error', m.join('; '));
+    // Large text: the bar gives way to the buttons after the question, the navigation bar stays
+    await p.navigiere(`${form}/1`);
+    const ways = `[...document.querySelectorAll('.form-nav, #aktion, #leiste')].map((e) => getComputedStyle(e).display !== 'none')`;
+    const normal = await p.werte(ways);
+    await p.werte(`document.documentElement.style.fontSize = '200%'`);
+    const large = await p.werte(ways);
+    melde(JSON.stringify(normal) === '[false,true,true]' && JSON.stringify(large) === '[true,false,true]', 'form: at large text the buttons follow the question', JSON.stringify([normal, large]));
+    await p.werte(`document.documentElement.style.fontSize = ''`);
+    await p.schliesse();
+    abgefangen = fange(standardQuelle());
   }
 
   // 8. Konsole: keine Verstöße gegen die CSP, keine Fehler im Skript, in keiner Ansicht

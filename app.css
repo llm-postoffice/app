@@ -413,6 +413,8 @@ body:has(:is(main, #blatt) :is(input, textarea, select):focus) #neu { display: n
 /* Ohne Navigationsleiste (Anmeldung) trägt die Aktionsleiste den Abstand zur Gestenleiste selbst (UPL-4) */
 body:has(#leiste[hidden]) .aktion { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 .aktion .satz { flex: 1 1 100%; margin: 0; }
+.aktion > .ganz { flex-basis: 100%; }
+.aktion:not(:has(> :not([hidden]))) { display: none; }
 
 /* Untere Leiste: Hinweis, Aktion und Navigation kleben unten und verdecken nichts (UAN-4); fünf Reiter passen bei 360 px in eine Reihe (4,5 rem je Reiter), bei Schrift 200 % bricht sie um */
 .unten { position: sticky; bottom: 0; z-index: 2; }
@@ -554,3 +556,48 @@ body:has(#leiste[hidden]) .aktion { padding-bottom: calc(8px + env(safe-area-ins
 .picture-picks [aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
 .picture-full[aria-pressed="true"] { background: var(--tonal); color: var(--auf-tonal); }
 .picture-full[aria-pressed="true"]::before { content: "\2713\00a0"; }
+
+/* Form of claude-form, one question per screen (js/formview.js, docs/entwicklung/ansichten/formular) */
+.form-steps { display: flex; gap: 4px; margin: 0 0 16px; padding-top: 12px; }
+.form-steps span { flex: 1; height: 6px; border-radius: 3px; background: var(--linie); }
+.form-steps span.done { background: var(--akzent); }
+.form-steps span.now { background: var(--text); }
+.form-question h3 { font-size: 1rem; line-height: 1.5rem; margin: 16px 0 8px; }
+.form-question .row-question { margin-top: 0; }
+.form-pictures { margin: 0 0 12px; }
+.picture-frame { position: relative; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #000; }
+/* As high as the screen allows next to the switch and the answers below */
+.picture-frame { --stage: clamp(180px, min(40dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 520px)), 560px); }
+.picture-frame .picture-stage { flex: none; height: var(--stage); }
+/* A sentence and its button instead of the picture may need more than that, at large text for example */
+.picture-frame .picture-stage:has(.picture-slot.shown > :not(img)) { height: auto; min-height: var(--stage); }
+.picture-frame .picture-slot > :not(img) { justify-self: stretch; margin: 48px 16px 16px; padding: 12px 16px; border-radius: 12px; background: var(--grund); }
+/* Nothing to enlarge while a sentence stands in the place of the picture, and the button would lie on it */
+.picture-frame:has(.picture-slot.shown > :not(img)) .picture-open { display: none; }
+.picture-frame .buchstabe { position: absolute; top: 8px; left: 8px; background: #2f3033; color: #f2f0f4; }
+.picture-frame .picture-open { position: absolute; right: 8px; bottom: 8px; background: #2f3033; color: #f2f0f4; }
+.form-pictures .picture-caption { display: block; margin: 4px 0 0; color: var(--neben); font-size: 0.875rem; line-height: 1.25rem; }
+.form-pictures .picture-caption:empty { display: none; }
+.form-pictures .picture-look { margin: 8px 0 0; }
+.form-pictures .picture-picks { flex-wrap: nowrap; gap: 0; margin-top: 4px; border: 1px solid var(--neben); border-radius: 25px; overflow: hidden; }
+.form-pictures .picture-picks button { flex: 1; border-radius: 0; background: none; color: var(--text); font-size: 1rem; font-weight: 700; }
+.form-pictures .picture-picks [aria-pressed="true"] { background: var(--umgekehrt); color: var(--auf-umgekehrt); }
+.form-pictures .picture-picks button:focus-visible { outline-offset: -4px; }
+.form-question .sound { padding: 8px 12px; border-radius: 16px; background: var(--flaeche); }
+.form-question .sound .buchstabe { background: var(--umgekehrt); color: var(--auf-umgekehrt); }
+.form-question .sound-button { width: 56px; height: 56px; border-radius: 28px; background: var(--akzent); color: var(--auf-akzent); }
+.form-summary button.schritt { width: 100%; border: 0; text-align: left; flex-wrap: wrap; }
+.form-summary .was { flex-basis: 10rem; display: grid; }
+/* Large text (the query counts in rem of the page) or a short screen: Back and Next come after the question instead of
+   covering its answers; the navigation bar stays */
+body:has(.form-nav) { container: form / inline-size; }
+.form-nav { display: none; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.form-nav > * { flex: 1 1 9rem; }
+@container form (max-width: 15rem) {
+  .form-nav { display: flex; }
+  .aktion { display: none; }
+}
+@media (max-height: 560px) {
+  .form-nav { display: flex; }
+  body:has(.form-nav) .aktion { display: none; }
+}

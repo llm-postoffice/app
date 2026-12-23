@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Formulare**: Fragen und Abnahmen mit Formular füllst du in der App aus, eine Frage je Bildschirm, mit Bildern und Aufnahmen. Halb Ausgefülltes bleibt, auch ohne Netz.
+
 ## 20261223.01 (2026-12-23)
 
 - **Neu zeichnen**: Getippte Felder und auf- oder zugeklappte Abschnitte bleiben in allen Ansichten und Blättern, etwa wenn das Netz weg war und wiederkommt. Bisher gingen zum Beispiel ein eingefügtes Token oder ein neuer Gerätename verloren.

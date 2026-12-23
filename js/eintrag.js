@@ -5,7 +5,7 @@
 // ein Satz sagt warum. Nichts täuscht einen Erfolg vor: gesendet heißt nur, was GitHub angenommen hat.
 import { maySendAnyway } from './schreiben.js';
 import { el, ico } from './dom.js';
-import { annahmeVon, fadenVon, handlungenVon, karteVon, moeglichkeiten, offenSatz, ortVon, abnahmeSchritte, sendungHaengt, sendungWartet, sendungZu, stufeVon } from './welt.js';
+import { annahmeVon, fadenVon, handlungenVon, karteVon, moeglichkeiten, offenSatz, ortVon, abnahmeSchritte, sendungHaengt, sendungWartet, sendungZu, stufeVon, formPaths, formSendung, formularVon } from './welt.js';
 import { PRIO_WORTE, sendungText, sendungZustand } from './ansichtstexte.js';
 import { fristKnoten } from './frist.js';
 import { verwerfenKnopf } from './schlange.js';
@@ -19,6 +19,7 @@ import { kannSenden, SENDEN_FEHLT } from './schreiben.js';
 import { absender } from './absenden.js';
 import { URTEILE, zeitpunkt } from './ansichtstexte.js';
 import { liesEntwurf, schluessel, speichereEntwurf } from './entwuerfe.js';
+import { questionKey, formQuestions } from './form.js';
 import { naechsterOffen } from './abnahme.js';
 import { anhaengeAbschnitt } from './anhaengeansicht.js';
 import { anhangWahl } from './anhangwahl.js';
@@ -28,7 +29,7 @@ import { t } from './i18n.js';
 export const eintragsZeile = (art, id) => el('p', { class: 'eintragszeile' }, `${art} `, idSpan(idMitStrich(id)));
 
 /** Der Eintrag liegt auch nach dem Abgleich nicht vor: sagt warum und führt zurück (ein Tipp auf eine Mitteilung endet hier, wenn der Eintrag fehlt). */
-const fehltEintrag = (welt, id, z) => platz({
+export const fehltEintrag = (welt, id, z) => platz({
   bild: 'blau', symbol: 'search_off-f', titel: t('Entry not found'),
   saetze: z.fehler || z.ohneNetz
     ? [t('Entry {id} is not on this device yet. The last sync failed.', { id: idMitStrich(id) }), t('Sync under More once you are online.')]
@@ -117,10 +118,24 @@ function sendungBand(welt, e, k, z) {
 }
 
 const HANDLUNG = {
-  antworten: (id) => linkKnopf(t('Answer'), `#eintrag/${id}/antworten`, { klasse: 'gefuellt' }),
+  antworten: (id, klasse) => linkKnopf(t('Answer'), `#eintrag/${id}/antworten`, { klasse }),
   einsortieren: (id) => linkKnopf(t('File'), `#eintrag/${id}/einsortieren`, { klasse: 'gefuellt' }),
   bearbeiten: (id) => linkKnopf(t('Edit'), `#eintrag/${id}/bearbeiten`, { klasse: 'text' }),
 };
+
+/** The way into the form: filling it in is the main action, looking at sent answers is not. */
+function formKnopf(welt, e) {
+  const form = formularVon(welt, e);
+  const answered = form.state !== 'open' || Boolean(formSendung(welt, e.id));
+  const draft = welt.entwuerfe.get(schluessel.formular(e.id));
+  const started = !answered && draft?.key === questionKey(form.nodes);
+  const total = started ? formQuestions(form.nodes).length : 0;
+  // A draft on the page of all answers has no question to name
+  const at = started && draft.at < total ? draft.at + 1 : 0;
+  const text = answered ? t('View answers') : !started ? t('Fill in form')
+    : at ? t('Continue form (question {n} of {total})', { n: at, total }) : t('Continue form');
+  return linkKnopf(text, `#eintrag/${e.id}/formular`, { klasse: answered ? 'tonal' : at ? 'gefuellt ganz' : 'gefuellt' });
+}
 
 /** Ein Knopf je Handlung der Art; Senden gesperrt, solange es keine Schreibschicht gibt. Erledigt geht über `erledigen` (absenden.js). */
 function aktionsLeiste(welt, eintrag, k, extra = [], erledigen = null) {
@@ -129,7 +144,10 @@ function aktionsLeiste(welt, eintrag, k, extra = [], erledigen = null) {
   const knoepfe = [];
   for (const h of liste) {
     let b;
-    if (h === 'antworten' || h === 'einsortieren' || h === 'bearbeiten') b = HANDLUNG[h](id);
+    // Next to a form, Answer is the second way
+    if (h === 'antworten') b = HANDLUNG.antworten(id, liste.includes('formular') ? 'text' : 'gefuellt');
+    else if (h === 'formular') b = formKnopf(welt, eintrag.e);
+    else if (h === 'einsortieren' || h === 'bearbeiten') b = HANDLUNG[h](id);
     else if (h === 'erledigt') b = knopf(t('Done'), { klasse: 'tonal', gesperrt: !kannSenden(k), an: (ev) => erledigen?.los(false, ev.currentTarget) });
     else if (h === 'abnahme') { b = extra[0]; }
     if (b) { b.dataset.handlung = h; knoepfe.push(b); }
@@ -176,9 +194,11 @@ export function eintragAnsicht(welt, z, k, o) {
   if (kind === 'test') {
     const a = abnahmeInhalt(welt, e, k);
     const begonnen = Object.keys(a.entw).length;
+    // One filled button per view: with a form to fill in, the steps are the second way
+    const second = handlungenVon(welt, eintrag).includes('formular');
     const weiter = a.nachste
-      ? linkKnopf(begonnen ? t('Continue with step {n}', { n: a.nachste.n }) : t('Start with step {n}', { n: a.nachste.n }), `#eintrag/${e.id}/schritt/${a.nachste.n}`, { klasse: 'gefuellt' })
-      : linkKnopf(t('View result'), `#eintrag/${e.id}/ergebnis`, { klasse: 'gefuellt' });
+      ? linkKnopf(begonnen ? t('Continue with step {n}', { n: a.nachste.n }) : t('Start with step {n}', { n: a.nachste.n }), `#eintrag/${e.id}/schritt/${a.nachste.n}`, { klasse: second ? 'tonal' : 'gefuellt' })
+      : linkKnopf(t('View result'), `#eintrag/${e.id}/ergebnis`, { klasse: second ? 'tonal' : 'gefuellt' });
     extra = [weiter];
     teile.push(el('h2', {}, t('Steps')), el('ul', { class: 'schritte' }, abnahmeSchritte(e).schritte.map((s) => schrittZeile(welt, e, s, a.entw))), a.gesamt);
     if (a.a.runde > 1) teile.push(el('p', { class: 'neben' }, t('Round {round}: {open}. Steps with PASS or SKIP from earlier rounds no longer count.', { round: a.a.runde, open: offenSatz(e) })));
@@ -187,7 +207,7 @@ export function eintragAnsicht(welt, z, k, o) {
   }
   teile.push(...fadenListe(welt, e));
   teile.push(...planAbschnitt(e, extern));
-  teile.push(...anhaengeAbschnitt(welt, e, k));
+  teile.push(...anhaengeAbschnitt(welt, e, k, formPaths(welt, e)));
   const quelle = e.head.get('Source');
   if (quelle) teile.push(el('h2', {}, t('Source')), el('p', { class: 'quelle' }, el('code', {}, sichtbar(quelle, true))));
   return { inhalt: teile, aktion: aktionsLeiste(welt, eintrag, k, extra, erledigen), titel: m.art.wort };

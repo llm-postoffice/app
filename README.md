@@ -28,6 +28,7 @@ Melde dich beim ersten Start mit einem GitHub-Token an; die App sagt, was es bra
 installierte App, nicht für einen Browsertab: Öffne die App zum Arbeiten vom Startbildschirm.
 
 Einträge ändern, neu adressieren oder verwerfen: [docs/bearbeiten.md](docs/bearbeiten.md).
+Formulare mit Bildern und Aufnahmen ausfüllen: [docs/forms.md](docs/forms.md).
 
 ## Entwickeln
 

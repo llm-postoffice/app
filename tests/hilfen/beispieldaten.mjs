@@ -4,14 +4,16 @@
 // der Mock-Quelle (mockquelle.mjs). Die Uhr steht fest: Samstag, 2026-11-14, 14:07 Ortszeit; so zeigt jede Ansicht dieselben Zeiten.
 
 import { anhaengeDazu, entwurfAnhaenge, kurzerEintrag } from './anhangdaten.mjs';
+import { longRepo, previewDraft, previewRepo } from './formdaten.mjs';
 
 export const JETZT = new Date(2026, 10, 14, 14, 7, 0).getTime();
 export const REPO = 'beispiel/eintraege';
 export const TOKEN = 'TESTTOKEN';
 
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 /** Eine ULID mit der Zeit `ms`; der Rest ist fest, damit die Dateinamen stabil sind. */
 export function ulid(ms, nr = 1) {
+  // Inside the function: formdaten.mjs, which this module imports, calls ulid() before the module body here has run
+  const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   let t = '';
   for (let n = ms, i = 0; i < 10; i++, n = Math.floor(n / 32)) t = CROCKFORD[n % 32] + t;
   return `${t}${String(nr).padStart(16, '0')}`;
@@ -318,6 +320,15 @@ export const SZENARIEN = {
   'alle-nichts': { daten: dateien(), seed: true, live: 'ok', filter: { projekt: ['gamma'], art: ['question'] } },
   'suche-treffer': { daten: dateien(), seed: true, live: 'ok', suche: 'tpc-0e0' },
   'suche-nichts': { daten: dateien(), seed: true, live: 'ok', suche: 'zzz-999' },
+  // Forms of claude-form (js/formview.js). The data is built on use: its pictures and sounds are a few hundred KiB
+  ...Object.fromEntries(Object.entries({
+    formular: {}, 'formular-ton': {}, 'formular-halb': { draft: true }, 'formular-offen': { draft: true, klick: '[data-handlung=formular]' },
+    'formular-beantwortet': {}, 'formular-lokal': {}, 'formular-offline': { live: 'netz' }, 'formular-lang': { repo: longRepo },
+  }).map(([name, { draft = false, live = 'ok', repo = previewRepo, klick }]) => [name, {
+    seed: true, live, klick,
+    get daten() { return repo(); },
+    get entwuerfe() { return draft ? [previewDraft()] : []; },
+  }])),
 };
 
 /** Die Adressen, die die Vorschau je Szenario rendert. */
@@ -369,4 +380,12 @@ export const ADRESSEN = {
   'mehr-webpush-an': ['mehr'],
   'mehr-webpush-fehler': ['mehr'],
   'mehr-webpush-ohne': ['mehr'],
+  formular: ['eintrag/t5k9wm', 'eintrag/t5k9wm/formular/1'],
+  'formular-ton': ['eintrag/t5k9wm/formular/2'],
+  'formular-halb': ['eintrag/t5k9wm', 'eintrag/t5k9wm/formular', 'eintrag/t5k9wm/formular/alle'],
+  'formular-offen': ['eintrag/t5k9wm/formular/alle'],
+  'formular-beantwortet': ['eintrag/t5k9wn', 'eintrag/t5k9wn/formular', 'eintrag/t5k9wn/formular/1'],
+  'formular-lokal': ['eintrag/t5k9wp/formular/1'],
+  'formular-offline': ['eintrag/t5k9wm/formular/1'],
+  'formular-lang': ['eintrag/t5k9wm/formular/4', 'eintrag/t5k9wm/formular/alle'],
 };

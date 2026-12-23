@@ -9,7 +9,7 @@ export const BEREICHE = ['wartet', 'alle', 'abnahmen', 'erfassen', 'mehr'];
 
 const TITEL = {
   wartet: t('Waiting for you'), alle: t('All open'), abnahmen: t('Acceptance tests'), erfassen: t('Capture'), mehr: t('More'),
-  eingang: t('Inbox'), schlange: t('Not sent yet'), eintrag: t('Entry'), ideen: t('Idea collection'), suche: t('Search entries'), anmelden: t('Sign in'), ergebnis: t('Result'),
+  eingang: t('Inbox'), schlange: t('Not sent yet'), eintrag: t('Entry'), formular: t('Form'), ideen: t('Idea collection'), suche: t('Search entries'), anmelden: t('Sign in'), ergebnis: t('Result'),
 };
 const BLATT_TITEL = { einsortieren: t('File'), geraet: t('Device name'), antworten: t('Your answer'), bearbeiten: t('Edit') };
 /** Die Auswahlen des Blatts in Alle: Adresse `#alle/NAME` und Titel. */
@@ -20,7 +20,7 @@ export const AUSWAHL_TITEL = { status: t('Status'), projekt: t('Project'), art: 
 // Eintrag kennt.
 const BEREICH_VON = {
   wartet: 'wartet', alle: 'alle', abnahmen: 'abnahmen', erfassen: 'erfassen', mehr: 'mehr',
-  eingang: 'wartet', schlange: 'wartet', eintrag: 'wartet', schritt: 'wartet', ergebnis: 'wartet', ideen: 'mehr', suche: 'wartet', anmelden: null,
+  eingang: 'wartet', schlange: 'wartet', eintrag: 'wartet', schritt: 'wartet', ergebnis: 'wartet', formular: 'wartet', ideen: 'mehr', suche: 'wartet', anmelden: null,
 };
 
 /**
@@ -45,6 +45,8 @@ const MUSTER = [
   [new RegExp(`^#eintrag/${ID}/bearbeiten$`), (m) => ({ ansicht: 'eintrag', id: normId(m[1]), blatt: 'bearbeiten' })],
   [new RegExp(`^#eintrag/${ID}/antworten$`), (m) => ({ ansicht: 'eintrag', id: normId(m[1]), blatt: 'antworten' })],
   [new RegExp(`^#eintrag/${ID}/ergebnis$`), (m) => ({ ansicht: 'ergebnis', id: normId(m[1]) })],
+  [new RegExp(`^#eintrag/${ID}/formular$`), (m) => ({ ansicht: 'formular', id: normId(m[1]) })],
+  [new RegExp(`^#eintrag/${ID}/formular/([1-9][0-9]{0,2}|alle)$`), (m) => ({ ansicht: 'formular', id: normId(m[1]), frage: m[2] === 'alle' ? 'alle' : Number(m[2]) })],
   [new RegExp(`^#eintrag/${ID}/schritt/([1-9][0-9]{0,2})$`), (m) => ({ ansicht: 'schritt', id: normId(m[1]), schritt: Number(m[2]) })],
   [new RegExp(`^#eintrag/${ID}/schritt/([1-9][0-9]{0,2})/(fail|blocked|skip)$`), (m) => ({
     ansicht: 'schritt', id: normId(m[1]), schritt: Number(m[2]), blatt: 'satz', wort: m[3].toUpperCase(),
@@ -71,6 +73,7 @@ export function parse(hash) {
 export function adresseVon(o) {
   if (o.ansicht === 'schritt') return `#eintrag/${o.id}/schritt/${o.schritt}${o.blatt ? `/${o.wort.toLowerCase()}` : ''}`;
   if (o.ansicht === 'ergebnis') return `#eintrag/${o.id}/ergebnis`;
+  if (o.ansicht === 'formular') return `#eintrag/${o.id}/formular${o.frage ? `/${o.frage}` : ''}`;
   if (o.ansicht === 'eintrag') return `#eintrag/${o.id}${o.blatt ? `/${o.blatt}` : ''}`;
   if (o.ansicht === 'mehr' && o.blatt) return `#mehr/${o.blatt}`;
   if (o.ansicht === 'alle' && o.blatt) return `#alle/${o.welche}`;
@@ -122,7 +125,7 @@ export function stapelUnter(o, ort = () => null) {
       const unten = [...unterEintrag(o.id), `#eintrag/${o.id}`];
       return o.blatt ? [...unten, `#eintrag/${o.id}/schritt/${o.schritt}`] : unten;
     }
-    case 'ergebnis': return [...unterEintrag(o.id), `#eintrag/${o.id}`];
+    case 'ergebnis': case 'formular': return [...unterEintrag(o.id), `#eintrag/${o.id}`];
     default: return ['#wartet'];   // abnahmen, erfassen, eingang, suche
   }
 }

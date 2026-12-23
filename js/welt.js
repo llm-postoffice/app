@@ -4,8 +4,9 @@
 // ihnen. Text aus Einträgen ist fremder Text: Einzeiler laufen durch sichtbar(), die Anzeige setzt ihn nur als
 // textContent (USI-1).
 import { leseStand } from './abgleich.js';
-import { anhangPfad } from './anhaenge.js';
+import { anhaengeVon, anhangPfad } from './anhaenge.js';
 import { FIELDS, parseForm, questionKey } from './form.js';
+import { formFiles } from './formfiles.js';
 import { t, tn } from './i18n.js';
 import { absender, adressen, anDich, dateienNachId, finde, Hauptbuch, imEingang, istIdeeAnDich, ladeEintraege, ladeProjekte, projektDes, vergleiche, vertrauen, wartetAufDich } from './zustand.js';
 import { fruehereErgebnisse, leseSchritte, sichtbar } from './urteil.js';
@@ -400,7 +401,7 @@ export function fadenVon(w, e) {
  */
 export function formularVon(w, e) {
   const kind = e.head.get('Kind');
-  const texts = w.formulare.get(e.id);
+  const texts = w.formulare?.get(e.id);
   if ((kind !== 'question' && kind !== 'test') || !texts?.has('')) return null;
   const nodes = parseForm(texts.get(''));
   if (!nodes.some((n) => FIELDS.includes(n.kind))) return null;
@@ -411,6 +412,25 @@ export function formularVon(w, e) {
   const state = st.status === 'dropped' ? 'dropped' : st.status === 'done' || (kind === 'question' && sent) ? 'answered' : 'open';
   const closedAs = st.status === 'done' ? st.result : st.status === 'dropped' ? st.reason : null;
   return { nodes, state, sent, closedAs: closedAs ?? null };
+}
+
+/** The files a form names, taken from the attachments of the entry itself. */
+export const formDateien = (w, e, nodes) => formFiles(nodes, anhaengeVon(w.baum, e).filter((a) => !a.ulid));
+
+/** The filled form of this device that waits in the queue or just went out, or null. */
+export const formSendung = (w, id) => w.schlange.filter((s) => s.eintrag === id && s.formular).sort((a, b) => (a.zeit ?? 0) - (b.zeit ?? 0)).at(-1) ?? null;
+
+/** When the entry was closed, or null. */
+export const formClosedAt = (e) => geschlossenAm(e, 'done') ?? geschlossenAm(e, 'dropped');
+
+/** The paths of the attachments the form view shows itself: form.txt, the files it names and the returned copy. */
+export function formPaths(w, e) {
+  const form = formularVon(w, e);
+  if (!form || (form.state !== 'open' && !form.sent)) return new Set();
+  const texts = w.formulare.get(e.id);
+  const back = form.sent ? e.events.filter((ev) => ev.type === 'addendum' && texts.has(ev.ulid)).at(-1).ulid : null;
+  const copies = anhaengeVon(w.baum, e).filter((a) => a.name === 'form.txt' && (!a.ulid || a.ulid === back));
+  return new Set([...copies, ...formDateien(w, e, form.nodes).flatMap((f) => f.parts)].map((a) => a.pfad));
 }
 
 /** Die Möglichkeiten einer Frage: Schlüssel, Text und ob der Text „(Empfehlung)“ trägt. */
@@ -435,8 +455,12 @@ export function annahmeVon(e) {
 
 /** Welche Handlungen bietet die Ansicht eines Eintrags? Jede hat einen Knopf (UGE-2, E13). */
 export function handlungenVon(w, { e, st }) {
-  if (geschlossen(st)) return [];
-  return [...hauptHandlungen(e, st), 'bearbeiten'];
+  const form = formularVon(w, e);
+  const answers = Boolean(form && (form.sent || formSendung(w, e.id)));
+  // A closed entry still shows the answers of its form
+  if (geschlossen(st)) return answers ? ['formular'] : [];
+  const fill = form && (answers || (form.state === 'open' && wartetAufDich(e, st)));
+  return [...(fill ? ['formular'] : []), ...hauptHandlungen(e, st), 'bearbeiten'];
 }
 
 /** Die Handlungen, die zur Art gehören; Bearbeiten (Priorität, Adresse, Nachtrag, Erledigen, Verwerfen) kommt für jeden offenen Eintrag dazu. */

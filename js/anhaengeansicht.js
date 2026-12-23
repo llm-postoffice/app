@@ -101,9 +101,10 @@ function zeile(welt, a, k) {
   return li;
 }
 
-/** Der Abschnitt für einen Eintrag: Überschrift mit Zahl und die Zeilen; nichts, wenn es keine Anhänge gibt. */
-export function anhaengeAbschnitt(welt, e, k) {
-  const liste = anhaengeVon(welt.baum, e);
+/** Der Abschnitt für einen Eintrag: Überschrift mit Zahl und die Zeilen; nichts, wenn es keine Anhänge gibt. `hidden` sind
+ * die Pfade, die schon woanders stehen (die Dateien eines Formulars). */
+export function anhaengeAbschnitt(welt, e, k, hidden = new Set()) {
+  const liste = anhaengeVon(welt.baum, e).filter((a) => !hidden.has(a.pfad));
   if (!liste.length) return [];
   return [el('h2', {}, `Anhänge (${liste.length})`), el('ul', { class: 'anhaenge' }, liste.map((a) => zeile(welt, a, k)))];
 }
