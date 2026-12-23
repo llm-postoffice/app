@@ -6,6 +6,8 @@ import { abnahmeSchritte, abnahmenListe, abnahmenNachRechner, annahmeVon, baueWe
 import { stapelUnter } from '../js/adressen.js';
 import { auswahlOptionen, filtere, gruppiere, hatFilter, leererFilter, uebersichtModelle } from '../js/welt.js';
 import { JETZT, dateien, entwuerfe, schlange } from './hilfen/beispieldaten.mjs';
+import { formularVon } from '../js/welt.js';
+import { ANSWER_ULID, IDS, folder, formRepo, textPaths } from './hilfen/formdaten.mjs';
 
 const welt = (extra = {}) => baueWelt({ pfade: dateien(), jetzt: JETZT, ...extra });
 const ids = (liste) => liste.map(({ e }) => e.id);
@@ -203,4 +205,54 @@ test('Alle: nach Alter eine Liste ohne Gruppentitel, neue oder alte zuerst; leer
   assert.deepEqual(idsM(neu[0].eintraege).slice(0, 3), ['w3a9ck', 'p1cb2x', 'r2d4vn']);
   assert.deepEqual(idsM(gruppiere(m, 'alter-alt')[0].eintraege).slice(0, 2), ['z6bt3f', 'h2n9vz']);
   for (const s of ['projekt', 'prioritaet', 'art', 'status', 'alter-neu', 'alter-alt']) assert.deepEqual(gruppiere([], s), [], s);
+});
+
+/** formularVon() of one variant; `extra` changes the files before the world is built. */
+function formOf(name, extra = () => {}) {
+  const paths = textPaths(formRepo());
+  extra(paths, folder(IDS[name]));
+  const w = baueWelt({ pfade: paths, jetzt: JETZT });
+  return formularVon(w, w.eintraege.get(IDS[name]));
+}
+const closeAs = (felder) => (paths, base) => paths.set(`${base}/01M7CQZS800000000000000009-status.md`, felder);
+
+test('formularVon: an open question and test have their nodes and nothing sent', () => {
+  for (const name of ['open', 'local', 'test']) {
+    const form = formOf(name);
+    assert.deepEqual([form.state, form.sent, form.closedAs], ['open', null, null], name);
+    assert.ok(form.nodes.some((n) => n.kind === 'radio' || n.kind === 'row'), name);
+  }
+});
+
+test('formularVon: a returned form answers a question although its status is open', () => {
+  const form = formOf('answered');
+  assert.equal(form.state, 'answered');
+  assert.equal(form.sent.find((n) => n.text === 'Schärfer').value, 'A');
+  assert.equal(form.nodes.find((n) => n.text === 'Schärfer').value, '');
+});
+
+test('formularVon: a returned form without Finished or with other questions is not sent', () => {
+  const change = (from, to) => (paths, base) => {
+    const path = `${base}/attachments/${ANSWER_ULID}/form.txt`;
+    paths.set(path, paths.get(path).replace(from, to));
+  };
+  for (const extra of [change(/^Finished: .*$/m, ''), change('5 Minuten', '6 Minuten'), (paths, base) => paths.delete(`${base}/${ANSWER_ULID}-addendum.md`)]) {
+    const form = formOf('answered', extra);
+    assert.deepEqual([form.state, form.sent], ['open', null]);
+  }
+});
+
+test('formularVon: done and dropped entries say how they were closed', () => {
+  const done = formOf('open', closeAs('- By: user\n- Status: done\n- Result: Antwort: A\n'));
+  assert.deepEqual([done.state, done.closedAs], ['answered', 'Antwort: A']);
+  const dropped = formOf('open', closeAs('- By: user\n- Status: dropped\n- Reason: doppelt\n'));
+  assert.deepEqual([dropped.state, dropped.closedAs], ['dropped', 'doppelt']);
+});
+
+test('formularVon: never a form on an approval, and none without form.txt or without a field', () => {
+  assert.equal(formOf('approval'), null);
+  assert.equal(formOf('open', (paths, base) => paths.delete(`${base}/attachments/form.txt`)), null);
+  assert.equal(formOf('open', (paths, base) => paths.set(`${base}/attachments/form.txt`, '# Nur Text\n')), null);
+  const w = welt();
+  assert.equal(formularVon(w, w.eintraege.get('r2d4vn')), null);
 });

@@ -4,6 +4,8 @@
 // ihnen. Text aus Einträgen ist fremder Text: Einzeiler laufen durch sichtbar(), die Anzeige setzt ihn nur als
 // textContent (USI-1).
 import { leseStand } from './abgleich.js';
+import { anhangPfad } from './anhaenge.js';
+import { FIELDS, parseForm, questionKey } from './form.js';
 import { t, tn } from './i18n.js';
 import { absender, adressen, anDich, dateienNachId, finde, Hauptbuch, imEingang, istIdeeAnDich, ladeEintraege, ladeProjekte, projektDes, vergleiche, vertrauen, wartetAufDich } from './zustand.js';
 import { fruehereErgebnisse, leseSchritte, sichtbar } from './urteil.js';
@@ -34,6 +36,18 @@ function mitLokalen(pfade, schlange) {
   return alle;
 }
 
+/** The texts of every form.txt: Map ID to Map of the addendum's ULID ('' for the entry itself) to text. */
+function formTexts(pfade) {
+  const forms = new Map();
+  for (const [path, text] of pfade ?? []) {
+    const a = anhangPfad(path);
+    if (a?.name !== 'form.txt') continue;
+    if (!forms.has(a.id)) forms.set(a.id, new Map());
+    forms.get(a.id).set(a.ulid ?? '', text);
+  }
+  return forms;
+}
+
 /** Baut die Welt aus den Dateien (Pfad zu Text). Ohne Dateien (kein Stand auf dem Gerät) ist `hatStand` falsch. */
 export function baueWelt({ pfade, baum = null, entwuerfe = [], schlange = [], jetzt = Date.now() }) {
   pfade = mitLokalen(pfade, schlange);
@@ -48,7 +62,7 @@ export function baueWelt({ pfade, baum = null, entwuerfe = [], schlange = [], je
   const projekte = ladeProjekte(pfade?.get('projects.md') ?? '');
   return {
     jetzt, hatStand: Boolean(pfade), baum, eintraege, buch, liste, kinder, projekte,
-    entwuerfe: new Map(entwuerfe.map((d) => [d.schluessel, d])), schlange,
+    entwuerfe: new Map(entwuerfe.map((d) => [d.schluessel, d])), schlange, formulare: formTexts(pfade),
     projektNamen: [...new Set(projekte.values())].map((p) => p.name).sort((a, b) => a.localeCompare(b, 'de')),
     hostNamen: hostNamenVon(projekte, liste),
   };
@@ -376,6 +390,27 @@ export function fadenVon(w, e) {
     posten.push({ zeit: s.zeit ?? w.jetzt, kopf: t('Addendum from {who}', { who: 'user' }), wer: 'user', zeilen: s.art === 'einsortieren' ? [s.ziel === 'user' ? t('Readdressed to you.') : t('Readdressed to {target}.', { target: s.ziel })] : [], text: s.satz ?? '', gesendet: schlangeZeile(s, { jetzt: w.jetzt }).text, extern: false });
   }
   return posten.sort((a, b) => a.zeit - b.zeit);
+}
+
+/**
+ * The form of a question or test, or null: { nodes, state, sent, closedAs }. An approval never has one. `state` is open,
+ * answered or dropped; a question with a valid returned form is answered although its status may still be open. `sent`
+ * are the nodes of the last form.txt of an addendum when it asks the same and is finished, else null. `closedAs` is the
+ * result of a done entry or the reason of a dropped one, else null.
+ */
+export function formularVon(w, e) {
+  const kind = e.head.get('Kind');
+  const texts = w.formulare.get(e.id);
+  if ((kind !== 'question' && kind !== 'test') || !texts?.has('')) return null;
+  const nodes = parseForm(texts.get(''));
+  if (!nodes.some((n) => FIELDS.includes(n.kind))) return null;
+  const last = e.events.filter((ev) => ev.type === 'addendum' && texts.has(ev.ulid)).at(-1);
+  const back = last ? parseForm(texts.get(last.ulid)) : null;
+  const sent = back && questionKey(back) === questionKey(nodes) && back.some((n) => n.kind === 'done') ? back : null;
+  const st = w.buch.zustand(e);
+  const state = st.status === 'dropped' ? 'dropped' : st.status === 'done' || (kind === 'question' && sent) ? 'answered' : 'open';
+  const closedAs = st.status === 'done' ? st.result : st.status === 'dropped' ? st.reason : null;
+  return { nodes, state, sent, closedAs: closedAs ?? null };
 }
 
 /** Die Möglichkeiten einer Frage: Schlüssel, Text und ob der Text „(Empfehlung)“ trägt. */

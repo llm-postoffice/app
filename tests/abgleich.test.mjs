@@ -2,7 +2,7 @@
 // 401, 403, weitere Fehler. fetch und Datenbank sind Parameter; kein Test geht ans Netz.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AbgleichFehler, abgleichen, leseStand } from '../js/abgleich.js';
+import { AbgleichFehler, LESART, abgleichen, leseStand, liestApp } from '../js/abgleich.js';
 import { speicherDatenbank } from '../js/speicher.js';
 import { antwort, blobSha, mockQuelle } from './hilfen/mockquelle.mjs';
 
@@ -51,6 +51,39 @@ test('Anhänge und fremde Pfade bleiben aus dem Abgleich', async () => {
   await lauf(q, db);
   assert.deepEqual([...(await leseStand(db)).pfade.keys()].sort(), [
     'entries/README.md', 'entries/k7/k7m2qa/0-entry.md', 'entries/k7/k7m2qa/01M7CQZS800000000000000001-status.md', 'projects.md']);
+});
+
+test('form.txt of an entry and of an addendum is read, any other attachment not', () => {
+  const own = 'entries/k7/k7m2qa/attachments';
+  assert.ok(liestApp(`${own}/form.txt`));
+  assert.ok(liestApp(`${own}/01M7CQZS800000000000000002/form.txt`));
+  for (const path of [`${own}/foto.png`, `${own}/form.txt.part1of2`, `${own}/x/form.txt`, `${own}/a/b/form.txt`, 'entries/xx/k7m2qa/attachments/form.txt']) {
+    assert.ok(!liestApp(path), path);
+  }
+});
+
+test('a state without lesart takes the whole tree once although sha and ETag still hold, then 304 again', async () => {
+  const dateien = repo(1);
+  const form = 'entries/k7/k7m2qa/attachments/form.txt';
+  dateien.set(form, '## Frage\n[ ] ja\n');
+  const q = mockQuelle({ dateien });
+  const db = speicherDatenbank();
+  await lauf(q, db);
+  // the state an earlier version left: same tree and ETag, form.txt neither listed nor loaded
+  const { lesart, ...old } = await db.lies('baum', 'stand');
+  assert.equal(lesart, LESART);
+  const sha = old.eintraege.find((e) => e.pfad === form).sha;
+  await db.schreibe('baum', { ...old, eintraege: old.eintraege.filter((e) => e.pfad !== form) });
+  await db.aendere([{ speicher: 'dateien', entferne: sha }]);
+  const before = q.protokoll.length;
+  const r = await lauf(q, db);
+  assert.equal(q.protokoll[before].kopf.get('if-none-match'), null);
+  assert.deepEqual(r.anfragen, { baum: 1, graphql: 1, rest: 0 });
+  assert.equal((await leseStand(db)).pfade.get(form), '## Frage\n[ ] ja\n');
+  assert.equal((await db.lies('baum', 'stand')).lesart, LESART);
+  const next = await lauf(q, db);
+  assert.equal(next.art, 'unveraendert');
+  assert.match(q.protokoll.at(-1).kopf.get('if-none-match'), /^W\/"[0-9a-f]{40}"$/);
 });
 
 test('der Token geht als Bearer, der Baum mit no-store, GraphQL ohne; kein Token steht in einer Adresse', async () => {

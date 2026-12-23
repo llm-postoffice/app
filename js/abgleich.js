@@ -89,11 +89,19 @@ async function jsonVon(res) {
 }
 
 /**
- * Welche Pfade liest die App sofort? projects.md und die Dateien der Eintragsordner (entries/XX/ID/DATEI). Anhänge
- * (entries/XX/ID/attachments/...) bleiben weg: sie sind binär und groß. Der Baum nennt sie mit Name und Größe
- * (baum.anhaenge); ihren Inhalt lädt die App erst, wenn der Nutzer einen Anhang öffnet (holeAnhang).
+ * Which paths does the app read at once? projects.md, the files of the entry folders (entries/XX/ID/FILE) and form.txt
+ * among the attachments of an entry or an addendum, so that a form works without network. Other attachments stay out: they
+ * are binary and large. The tree names them with name and size (baum.anhaenge); their content is loaded when the user
+ * opens one (holeAnhang).
  */
-export const liestApp = (pfad) => pfad === 'projects.md' || (pfad.startsWith('entries/') && pfad.split('/').length <= 4);
+export const liestApp = (pfad) => pfad === 'projects.md' || (pfad.startsWith('entries/') && pfad.split('/').length <= 4)
+  || anhangPfad(pfad)?.name === 'form.txt';
+
+/**
+ * The rule by which a stored state was read. A state with another one gets no ETag, so the tree comes in full once and
+ * the paths added since are loaded. Raise it whenever liestApp reads more.
+ */
+export const LESART = 1;
 
 async function holeBaum(ctx, etag) {
   const k = kopf(ctx);
@@ -189,15 +197,16 @@ export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), 
   const neu = await db.lies('baum', 'neu');
   // Ein Stand aus einer Fassung ohne Anhänge hat keine Liste davon: ohne ETag kommt der Baum noch einmal ganz
   const vorher = neu ?? stand;
-  const baum = await holeBaum(ctx, Array.isArray(vorher?.anhaenge) ? vorher.etag ?? null : null);
+  const kennt = vorher?.lesart === LESART && Array.isArray(vorher.anhaenge);
+  const baum = await holeBaum(ctx, kennt ? vorher.etag ?? null : null);
   let ziel = neu ?? stand;
   if (baum) {
-    if (stand && stand.sha === baum.sha) {
+    if (stand && stand.sha === baum.sha && stand.lesart === LESART) {
       // Derselbe Inhalt unter neuer Kennung (etwa nach einem Revert): nichts zu laden, nur die Kennung merken.
-      ziel = { ...stand, etag: baum.etag, anhaenge: baum.anhaenge };
+      ziel = { ...stand, etag: baum.etag, anhaenge: baum.anhaenge, lesart: LESART };
       await db.aendere([{ speicher: 'baum', setze: ziel }, { speicher: 'baum', entferne: 'neu' }]);
     } else {
-      ziel = { name: 'neu', sha: baum.sha, etag: baum.etag, eintraege: baum.eintraege, anhaenge: baum.anhaenge, vollstaendig: false, zeit: jetzt(), geprueft: null };
+      ziel = { name: 'neu', sha: baum.sha, etag: baum.etag, eintraege: baum.eintraege, anhaenge: baum.anhaenge, vollstaendig: false, zeit: jetzt(), geprueft: null, lesart: LESART };
       await db.schreibe('baum', ziel);
     }
   }

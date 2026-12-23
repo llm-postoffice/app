@@ -60,7 +60,7 @@ Vorschau mit erfundenen Daten: `node tools/vorschau.mjs` startet die App mit erf
 
 ## Gegen den echten Datenbestand
 
-Vier Tests überspringen sich ohne diese Variablen:
+Fünf Tests überspringen sich ohne diese Variablen:
 
 | Variable | Inhalt |
 | --- | --- |
@@ -69,6 +69,7 @@ Vier Tests überspringen sich ohne diese Variablen:
 | `POST_BEFEHL` | Befehlszeile, die alle Einträge als JSON druckt; `{JETZT}` steht für die Rechenzeit |
 | `POST_WERKZEUG` | `post/claude_post_main.py` im Klon von claude-tools (Vergleich der Prüfmuster) |
 | `POST_PRUEFBEFEHL` | Befehlszeile der Prüfung des Werkzeugs; `{DATEN}` steht für einen Datenordner |
+| `FORM_TOOL` | Ordner `lib` im Klon von claude-tools (Vergleich der Formulare mit claude-form) |
 
 Das Werkzeug liegt seit claude-tools 20261125.02 in `post/claude_post_main.py`, die Daten in einem eigenen Repo. Es läuft
 mit `python3 -I` und liest den Datenordner aus `CLAUDE_POST_DIR`. Nimm eine Kopie ohne Fernrepo, nie den echten Ordner:
