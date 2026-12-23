@@ -109,6 +109,13 @@ test('das Stylesheet setzt keine feste Schrift und keine Höhe in vh (USC-1, UAN
   assert.doesNotMatch(css, /@import|url\(/);
 });
 
+test('jede Farb- und Maßvariable, die das Stylesheet benutzt, ist dort definiert', async () => {
+  const css = await lies('app.css');
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  const used = [...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(used.filter((name) => !defined.has(name)))], []);
+});
+
 test('die App kennt den entfernten Hinweisdienst nicht mehr: kein Treffer in index.html, sw.js und js/', async () => {
   const { readdir, readFile } = await import('node:fs/promises');
   const dateien = ['../index.html', '../sw.js', ...(await readdir(new URL('../js/', import.meta.url))).map((f) => `../js/${f}`)];
