@@ -395,7 +395,8 @@ export function fadenVon(w, e) {
 
 /**
  * The form of a question or test, or null: { nodes, state, sent, closedAs }. An approval never has one. `state` is open,
- * answered or dropped; a question with a valid returned form is answered although its status may still be open. `sent`
+ * answered or dropped; a question with a valid returned form is answered although its status may still be open, a test
+ * with a verdict while it does not wait for you. `sent`
  * are the nodes of the last form.txt of an addendum when it asks the same and is finished, else null. `closedAs` is the
  * result of a done entry or the reason of a dropped one, else null.
  */
@@ -409,7 +410,9 @@ export function formularVon(w, e) {
   const back = last ? parseForm(texts.get(last.ulid)) : null;
   const sent = back && questionKey(back) === questionKey(nodes) && back.some((n) => n.kind === 'done') ? back : null;
   const st = w.buch.zustand(e);
-  const state = st.status === 'dropped' ? 'dropped' : st.status === 'done' || (kind === 'question' && sent) ? 'answered' : 'open';
+  // A test with a verdict waits for its follow-up task (FAIL); a second verdict waits for the next round
+  const judged = kind === 'test' && !wartetAufDich(e, st) && (sent || abnahmeSchritte(e).runde > 1);
+  const state = st.status === 'dropped' ? 'dropped' : st.status === 'done' || judged || (kind === 'question' && sent) ? 'answered' : 'open';
   const closedAs = st.status === 'done' ? st.result : st.status === 'dropped' ? st.reason : null;
   return { nodes, state, sent, closedAs: closedAs ?? null };
 }
@@ -420,8 +423,11 @@ export const formDateien = (w, e, nodes) => formFiles(nodes, anhaengeVon(w.baum,
 /** The filled form of this device that waits in the queue or just went out, or null. */
 export const formSendung = (w, id) => w.schlange.filter((s) => s.eintrag === id && s.formular).sort((a, b) => (a.zeit ?? 0) - (b.zeit ?? 0)).at(-1) ?? null;
 
-/** When the entry was closed, or null. */
-export const formClosedAt = (e) => geschlossenAm(e, 'done') ?? geschlossenAm(e, 'dropped');
+/** When the entry was closed, else when its last verdict was given (a test that waits for a follow-up task), or null. */
+export function formClosedAt(e) {
+  const verdict = e.events.filter((ev) => ev.type === 'addendum' && ev.doc.get('Verdict')).at(-1);
+  return geschlossenAm(e, 'done') ?? geschlossenAm(e, 'dropped') ?? (verdict ? ulidZeit(verdict.ulid) : null);
+}
 
 /** The paths of the attachments the form view shows itself: form.txt, the files it names and the returned copy. */
 export function formPaths(w, e) {

@@ -6,6 +6,7 @@ import { aufbau } from './hilfen/schreiber.mjs';
 import { IDS, TEST_FORM, folder, formRepo } from './hilfen/formdaten.mjs';
 import { JETZT, ulid } from './hilfen/beispieldaten.mjs';
 import { fieldValues, finishedCopy, parseForm, questionKey, setField } from '../js/form.js';
+import { formClosedAt, formularVon, ladeWelt } from '../js/welt.js';
 import { datumZeit, schlangeZeile, sendungText, sendungZustand } from '../js/ansichtstexte.js';
 import { personenTreffer } from '../js/pruefen.js';
 
@@ -79,6 +80,36 @@ test('a test with PASS closes the entry, with FAIL the follow-up task is in the 
     const addendum = a.q.dateien.get(paths.find((p) => p.endsWith('-addendum.md')));
     assert.match(addendum, new RegExp(`- Verdict: ${verdict}\n(.*\n)*- Attachments: form\\.txt\n`));
     assert.equal(paths.some((p) => p.endsWith('0-entry.md')), verdict === 'FAIL');
+  }
+});
+
+test('after FAIL a test takes no second verdict until the follow-up task is done', async () => {
+  const bySteps = (a) => a.schreiber.urteilSenden(IDS.test, { text: '1: PASS\n2: FAIL Der Text fehlt.' });
+  const byForm = (a) => a.schreiber.formularSenden(IDS.test, { values: failing(a) });
+  for (const [name, send] of [['form', byForm], ['steps', bySteps]]) {
+    const a = await setup();
+    const before = new Set(a.q.dateien.keys());
+    assert.equal((await send(a)).ok, true, name);
+    await a.sende();
+    await a.abgleich();
+    const formState = async () => {
+      const w = await ladeWelt(a.db, a.uhrwerk.jetzt);
+      const entry = w.eintraege.get(IDS.test);
+      const { state } = formularVon(w, entry);
+      // The band of a locked form names a date
+      if (state === 'answered') assert.ok(formClosedAt(entry), name);
+      return state;
+    };
+    assert.equal(await formState(), 'answered', name);
+    const again = await a.schreiber.formularSenden(IDS.test, { values: passing(a) });
+    assert.deepEqual(again, { ok: false, fehler: 'Schon beantwortet. Nichts gesendet.' }, name);
+    assert.equal(own(a).length, 1, name);
+    const followUp = newPaths(a, before).find((p) => p.endsWith('0-entry.md'));
+    a.q.dateien.set(`${followUp.slice(0, -'0-entry.md'.length)}${ulid(JETZT + 9000, 9)}-status.md`, '- By: user\n- Status: done\n- Result: behoben\n');
+    await a.abgleich();
+    assert.equal(await formState(), 'open', name);
+    const next = await a.schreiber.formularSenden(IDS.test, { values: values(a, IDS.test, ['PASS', true, 1]) });
+    assert.equal(next.ok, true, `${name}: ${JSON.stringify(next)}`);
   }
 });
 
