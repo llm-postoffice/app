@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261223.02 (2026-12-23)
 
 - **Formulare**: Fragen und Abnahmen mit Formular füllst du in der App aus, eine Frage je Bildschirm, mit Bildern und Aufnahmen. Halb Ausgefülltes bleibt, auch ohne Netz.
 
