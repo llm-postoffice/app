@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261224.03 (2026-12-24)
 
 - **Senden**: Eine Eingabe wartet nicht mehr auf den Abgleich, der nach einem Update minutenlang dauern kann. Die App liest nur den Eintrag frisch, prüft auf Konflikte und sendet.
 - Die Zeile der Sendung nennt den Schritt und bei Dateien den Fortschritt.
