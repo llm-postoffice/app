@@ -13,7 +13,9 @@
 // 'ordner:NAME' as soon as it arrives. Erst wenn alle Dateien da sind, wird 'neu' zu 'stand', und was der Baum
 // nicht mehr nennt, fällt weg. Gelesen wird immer aus 'stand', der Zustand springt also nie halb um.
 
-import { ANHANG_MAX, anhangPfad } from './anhaenge.js';
+import { ANHANG_MAX, anhangPfad, anhangPfadVon } from './anhaenge.js';
+
+import { DEADLINE_MS, DeadlineError, fetchWithDeadline, withRetries } from './deadline.js';
 
 export const API = 'https://api.github.com';
 export const STAPEL = 250;
@@ -64,14 +66,18 @@ function lesbaresLimit(kopf) {
   return { verbleibend: zahl('x-ratelimit-remaining'), grenze: zahl('x-ratelimit-limit'), zuruecksetzen: reset === null ? null : reset * 1000 };
 }
 
+const noAnswer = (ms) => new AbgleichFehler('netz', 'Keine Antwort von GitHub', { frist: ms });
+
 /** Ruft fetch auf und übersetzt Netzfehler und Abbruch in AbgleichFehler; merkt Limit und Serverzeit. */
 async function anfrage(ctx, art, url, init) {
   if (ctx.signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Abgleich abgebrochen');
   ctx.anfragen[art]++;
   let res;
   try {
-    res = await ctx.fetch(url, { ...init, signal: ctx.signal });
+    res = await withRetries(() => fetchWithDeadline(ctx.fetch, url, { ...init, signal: ctx.signal }, { ms: ctx.ms, readBody: art !== 'anhang' }),
+      { onRetry: ctx.onRetry });
   } catch (e) {
+    if (e instanceof DeadlineError) throw noAnswer(ctx.ms);
     if (e?.name === 'AbortError' || ctx.signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Abgleich abgebrochen');
     throw new AbgleichFehler('netz', 'Keine Antwort von GitHub', { ursache: String(e?.message ?? e) });
   }
@@ -250,12 +256,12 @@ const ENDGUELTIG = new Set(['token', 'limit', 'verboten', 'nicht-gefunden', 'abg
  * Ergebnis: { art: 'unveraendert' | 'aktualisiert', dateien, neu, anfragen: { baum, graphql, rest }, limit, serverzeit }.
  * Fehler: AbgleichFehler.
  */
-export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), bei = () => {}, signal, stapel = STAPEL, parallel = PARALLEL }) {
+export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), bei = () => {}, signal, stapel = STAPEL, parallel = PARALLEL, ms = DEADLINE_MS }) {
   const m = REPO_RE.exec(quelle?.repo ?? '');
   const zweig = quelle?.zweig ?? 'main';
   if (!m || !ZWEIG_RE.test(zweig) || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Zweig oder Token fehlt');
   const ctx = {
-    fetch, signal, jetzt, repo: quelle.repo, eigentuemer: m[1], name: m[2], zweig, token: quelle.token, parallel,
+    fetch, signal, jetzt, ms, repo: quelle.repo, eigentuemer: m[1], name: m[2], zweig, token: quelle.token, parallel,
     anfragen: { baum: 0, graphql: 0, rest: 0 }, limit: null, serverzeit: null,
   };
   bei({ phase: 'baum' });
@@ -328,6 +334,41 @@ export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), 
   return { art, dateien: gesamt, neu: fehlend.length, anfragen: ctx.anfragen, limit: ctx.limit, serverzeit: ctx.serverzeit };
 }
 
+/**
+ * The files of single entry folders as they are on GitHub now, without a sync: a submission is checked against them before
+ * its commit, however long the full sync takes. `ids` are entry IDs; a folder that does not exist yet is simply empty.
+ * Result: { texts: Map path to text (what the app reads), paths: Set of all paths, serverzeit }. Nothing is stored.
+ * onProgress(done, total) counts the files that still have to be loaded.
+ */
+export async function fetchFolders({ fetch, db, quelle, ids, jetzt = () => Date.now(), signal, ms = DEADLINE_MS, onProgress = () => {}, onRetry }) {
+  const zweig = quelle.zweig ?? 'main';
+  if (!REPO_RE.test(quelle.repo ?? '') || !ZWEIG_RE.test(zweig) || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Zweig oder Token fehlt');
+  const ctx = { fetch, signal, jetzt, ms, onRetry, repo: quelle.repo, token: quelle.token, anfragen: { baum: 0, rest: 0 }, limit: null, serverzeit: null };
+  const folderIn = (tree, name) => tree.find((t) => t.type === 'tree' && t.path === name && SHA_RE.test(t.sha));
+  const list = { eintraege: [], anhaenge: [] };
+  const entries = folderIn((await holeBaum(ctx, zweig)).tree, 'entries');
+  if (entries) {
+    const top = (await holeBaum(ctx, entries.sha)).tree;
+    for (const xx of new Set(ids.map((id) => id.slice(0, 2)))) {
+      const folder = folderIn(top, xx);
+      if (folder) for (const t of (await holeBaum(ctx, folder.sha, { recursive: true })).tree) merke(list, t, `entries/${xx}/`);
+    }
+  }
+  const wanted = (path) => ids.some((id) => path.startsWith(`entries/${id.slice(0, 2)}/${id}/`));
+  const files = list.eintraege.filter((e) => wanted(e.pfad));
+  const texts = new Map();
+  const missing = [];
+  for (const e of files) {
+    const known = await db.lies('dateien', e.sha);
+    if (known) texts.set(e.pfad, known.text); else missing.push(e);
+  }
+  let done = 0;
+  if (missing.length) await onProgress(done, missing.length);
+  await nebenher(missing, PARALLEL, async (e) => { texts.set(e.pfad, await restBlob(ctx, e.sha)); await onProgress(++done, missing.length); });
+  const paths = new Set([...files.map((e) => e.pfad), ...list.anhaenge.map(anhangPfadVon).filter(wanted)]);
+  return { texts, paths, serverzeit: ctx.serverzeit };
+}
+
 /** Liest den vollständig geladenen Stand aus der Datenbank: Map Pfad zu Text, dazu den Baum; null, wenn es keinen gibt. */
 export async function leseStand(db) {
   const baum = await db.lies('baum', 'stand');
@@ -346,7 +387,7 @@ export async function leseStand(db) {
 export async function holeAnhang({ fetch, quelle, sha, jetzt = () => Date.now(), signal }) {
   const m = REPO_RE.exec(quelle?.repo ?? '');
   if (!m || !SHA_RE.test(sha ?? '') || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Token oder Anhang fehlt');
-  const ctx = { fetch, signal, jetzt, repo: quelle.repo, token: quelle.token, anfragen: { anhang: 0 }, limit: null, serverzeit: null };
+  const ctx = { fetch, signal, jetzt, ms: DEADLINE_MS, repo: quelle.repo, token: quelle.token, anfragen: { anhang: 0 }, limit: null, serverzeit: null };
   const res = await anfrage(ctx, 'anhang', `${API}/repos/${ctx.repo}/git/blobs/${sha}`, { headers: kopf(ctx) });
   if (!res.ok) throw await antwortFehler(res, jetzt);
   const blob = await jsonVon(res);

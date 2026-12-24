@@ -34,15 +34,16 @@ import { anhangPfadVon, bytesZuBasis } from './anhaenge.js';
 import { fieldValues, finishedCopy, questionAnswer, questionKey, testAnswer, withValues } from './form.js';
 import { schluessel } from './entwuerfe.js';
 import { t, tn } from './i18n.js';
-import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, normText, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from './dateien.js';
+import { anlegenDateien, antwortDateien, erledigtDateien, kurz, moeglichkeitenRoh, normText, pfadEintrag, pruefeSendung, rangDateien, routeDateien, urteilDateien, verwerfenDateien, postponeFiles } from './dateien.js';
 import { korrigierteZeit, merkeUhr, stempel, ulidErzeuger, zufallsbytes } from './erzeugen.js';
 import { idMitStrich, ulidZeit, lokalesDatum } from './format.js';
 import { uhrzeit } from './texte.js';
 import { einstellung } from './speicher.js';
+import { DEADLINE_MS } from './deadline.js';
 import { schreibTakt, sendeCommit } from './senden.js';
-import { AbgleichFehler } from './abgleich.js';
+import { AbgleichFehler, fetchFolders, leseStand } from './abgleich.js';
 import { Fehler } from './urteil.js';
-import { abnahmeSchritte, formularVon, ladeWelt } from './welt.js';
+import { abnahmeSchritte, baueWelt, formularVon, ladeWelt } from './welt.js';
 import { absender, adressListe, finde, imEingang, umadressierungen, wirksamerKopf } from './zustand.js';
 
 /** Der Satz, den Ansichten neben einen gesperrten Knopf stellen, wenn kein Schreiber da ist (nur in Tests; die App baut ihn immer). */
@@ -143,6 +144,7 @@ export class Schreiber {
    * @param {Function} o.fetch       wie window.fetch
    * @param {()=>number} [o.jetzt]   Uhr des Geräts in ms
    * @param {()=>Promise<{ok:boolean, fehler?:object}>} o.abgleich   gleicht ab (bedingte Anfrage) und meldet das Ergebnis
+   * @param {number} [o.ms]          deadline per request (deadline.js)
    * @param {()=>Promise<object|null>} o.anmeldung   { repo, token } oder null
    * @param {(h:{text:string, rueckgaengig:()=>void, nicht?:string})=>void} [o.hinweis]  zeigt den Hinweis mit Rückgängig
    * @param {(text:string)=>boolean} [o.meldung]  zeigt einen Satz ohne Knopf; `false` heißt: gerade nicht möglich, später noch einmal
@@ -151,9 +153,10 @@ export class Schreiber {
    * @param {object} [o.takt]        schreibTakt(): Abstand der schreibenden Anfragen
    * @param {(n:number)=>Uint8Array} [o.zufall]
    */
-  constructor({ db, fetch, jetzt = () => Date.now(), abgleich, anmeldung, hinweis = () => {}, meldung = () => true, amNetz = () => true, pruefeNetz = async () => {}, beiAenderung = () => {},
+  constructor({ db, fetch, jetzt = () => Date.now(), abgleich, anmeldung, hinweis = () => {}, meldung = () => true, amNetz = () => true, pruefeNetz = async () => {}, beiAenderung = () => {}, ms = DEADLINE_MS,
     zeitgeber = { setze: (f, ms) => setTimeout(f, ms), loesche: (t) => clearTimeout(t) }, takt = schreibTakt(), zufall = zufallsbytes, rueckgaengigMs = RUECKGAENGIG_MS }) {
-    Object.assign(this, { db, fetch, jetzt, abgleich, anmeldung, hinweis, meldung, amNetz, pruefeNetz, beiAenderung, zeitgeber, takt, zufall, rueckgaengigMs });
+    Object.assign(this, { db, fetch, jetzt, abgleich, anmeldung, hinweis, meldung, amNetz, pruefeNetz, beiAenderung, ms, zeitgeber, takt, zufall, rueckgaengigMs });
+    this.nachlauf = Promise.resolve();   // the sync after a submission, which nothing waits for
     this.timer = null;
     this.laeuft = null;
     this.nochmal = false;
@@ -492,14 +495,51 @@ export class Schreiber {
     }
   }
 
-  /** Eine Sendung: abgleichen, auf Konflikte prüfen, Commit schreiben. Ergebnis 'weiter' oder 'halt' (nichts mehr versuchen). */
+  /** The IDs of the entry folders a submission writes into or is about. */
+  folderIds(s) {
+    const ids = s.dateien.map((d) => /^entries\/[^/]+\/([^/]+)\//.exec(d.pfad)?.[1]).filter(Boolean);
+    return [...new Set([...ids, ...(s.eintrag ? [s.eintrag] : [])])];
+  }
+
+  /**
+   * The world as the conflict check needs it: the stored state with the folders of this submission read just now. It does
+   * not wait for the sync, which after an update can take minutes (it then loads every folder of the list again).
+   */
+  async freshWorld(s, quelle, step) {
+    const ids = this.folderIds(s);
+    const r = await fetchFolders({ fetch: this.fetch, db: this.db, quelle, ids, jetzt: this.jetzt, ms: this.ms,
+      onProgress: (fertig, gesamt) => step({ was: 'pruefen', fertig, gesamt }), onRetry: (versuch, gesamt) => step({ was: 'wiederholen', versuch, gesamt }) });
+    await merkeUhr(this.db, r.serverzeit, this.jetzt());
+    const stand = await leseStand(this.db);
+    const pfade = new Map([...(stand?.pfade ?? [])].filter(([p]) => !ids.some((id) => p.startsWith(`${pfadEintrag(id)}/`))));
+    for (const [p, text] of r.texts) pfade.set(p, text);
+    const welt = baueWelt({ pfade, baum: stand?.baum ?? null, schlange: await this.db.alle('schlange'), jetzt: this.jetzt() });
+    return { welt, paths: r.paths };
+  }
+
+  /** Syncs in the background after a submission and then clears it from the queue. */
+  nachziehen(id) {
+    this.nachlauf = (async () => {
+      // Twice at most: the first call may join a sync that started before the commit
+      for (let i = 0; i < 2; i++) {
+        const a = await this.abgleich();
+        if (!a.ok) return;
+        await this.raeume();
+        if (!await this.sendung(id)) return;
+      }
+    })().catch(() => {});   // the sync shows its own errors, and the next one clears the queue
+  }
+
+  /** Eine Sendung: Ordner des Eintrags frisch lesen, auf Konflikte prüfen, Commit schreiben. Ergebnis 'weiter' oder 'halt' (nichts mehr versuchen). */
   async sendeEine(s0) {
     const quelle = await this.anmeldung();
     if (!quelle) return 'halt';
     let s = s0;
-    const liegen = async (teil) => { await this.setze(s, { zustand: 'liegt', warteArt: undefined, gewartet: true, ...teil }); return 'halt'; };
+    const liegen = async (teil) => { await this.setze(s, { zustand: 'liegt', warteArt: undefined, schritt: undefined, gewartet: true, ...teil }); return 'halt'; };
     // Fehler des Abgleichs und des Sendens: netz und limit bleiben liegen, 401 wird zum Token, der Rest steht in der Zeile
     const behandle = async (f) => {
+      // A request without an answer: the line says so and counts down to the next attempt
+      if (f.frist) return liegen({ nichtVor: this.jetzt() + NETZ_WIEDER_MS, grund: t('GitHub did not answer within {n} seconds.', { n: Math.ceil(f.frist / 1000) }) });
       if (f.art === 'netz' || f.art === 'abgebrochen') {
         // Einmal je Sendung sagen, dass sie auf Netz wartet: nach Ablauf von Rückgängig verschwindet sonst jedes Zeichen von ihr
         const wer = sendungText(s) || t('The submission');
@@ -518,47 +558,65 @@ export class Schreiber {
     // Meldet das Gerät kein Netz, wartet die Sendung gleich, ohne je „wird gesendet“ zu zeigen
     await this.pruefeNetz();   // Probe: ein VPN hält navigator.onLine im Flugmodus auf true
     if (!this.amNetz()) return behandle(new AbgleichFehler('netz', t('The device reports no network')));
-    s = await this.setze(s0, { zustand: 'sendet' });
+    // A new entry has nothing to conflict with; only a repeated attempt looks whether its files arrived after all
+    const check = s.art !== 'anlegen' || Boolean(s0.versucht);
+    const total = check ? 3 : 2;
+    const step = async (schritt) => {
+      s = await this.setze(s, { schritt: { ...schritt, nr: schritt.was === 'speichern' ? total : schritt.was === 'hochladen' ? total - 1 : schritt.was === 'pruefen' ? 1 : s.schritt?.nr, total } });
+    };
+    s = await this.setze(s0, { zustand: 'sendet', versucht: true, schritt: undefined, grund: undefined });
     let dateien = s.dateien;
     let nachricht = s.nachricht;
     let schonDa = false;
-    if (s.art !== 'anlegen') {
-      const a = await this.abgleich();
-      if (!a.ok) return behandle(a.fehler);
-      const welt = await ladeWelt(this.db, this.jetzt());
-      const baum = await this.db.lies('baum', 'stand');
-      const pfade = baumPfade(baum);
-      schonDa = Boolean(baum) && s.dateien.every((d) => pfade.has(d.pfad));
-      if (!schonDa && !s.trotzdem) {
-        const k = konfliktVon(welt, s);
-        if (k) { await this.setze(s, { zustand: 'konflikt', ...k }); return 'weiter'; }
-      } else if (!schonDa && !s.alsNachtrag && (s.art === 'antwort' || s.art === 'urteil') && finde(welt.eintraege, s.eintrag)) {
-        // Als Nachtrag senden: allein der Text, ohne Answer, Verdict und Status. A form goes without form.txt: claude-form
-        // reads the last form.txt of an addendum and would replace the valid answer with this one.
-        const { e, st, ctx } = await this.vorbereiten(s.eintrag);
-        const neu = s.art === 'antwort'
-          ? antwortDateien(ctx, e, { wahl: s.wahl, text: s.text, nachtrag: true, anhaenge: s.formular ? [] : s.anhaenge ?? [] })
-          : urteilDateien(ctx, e, st, s.antwort, { nachtrag: true });
-        dateien = neu.dateien; nachricht = neu.nachricht;
-        s = await this.setze(s, { dateien, nachricht, alsNachtrag: true });
+    try {
+      if (check) {
+        await step({ was: 'pruefen' });
+        const { welt, paths } = await this.freshWorld(s, quelle, step);
+        schonDa = s.dateien.every((d) => paths.has(d.pfad));
+        if (!schonDa && !s.trotzdem) {
+          const k = konfliktVon(welt, s);
+          if (k) {
+            await this.setze(s, { zustand: 'konflikt', schritt: undefined, ...k });
+            this.nachziehen(s.id);
+            return 'weiter';
+          }
+        } else if (!schonDa && !s.alsNachtrag && (s.art === 'antwort' || s.art === 'urteil') && finde(welt.eintraege, s.eintrag)) {
+          // Als Nachtrag senden: allein der Text, ohne Answer, Verdict und Status. A form goes without form.txt: claude-form
+          // reads the last form.txt of an addendum and would replace the valid answer with this one.
+          const e = finde(welt.eintraege, s.eintrag);
+          const st = welt.buch.zustand(e);
+          const ctx = await this.kontext(welt, await this.zeit());
+          const neu = s.art === 'antwort'
+            ? antwortDateien(ctx, e, { wahl: s.wahl, text: s.text, nachtrag: true, anhaenge: s.formular ? [] : s.anhaenge ?? [] })
+            : urteilDateien(ctx, e, st, s.antwort, { nachtrag: true });
+          dateien = neu.dateien; nachricht = neu.nachricht;
+          s = await this.setze(s, { dateien, nachricht, alsNachtrag: true });
+        }
       }
-    }
-    if (!schonDa) {
-      try {
-        const r = await sendeCommit({ fetch: this.fetch, quelle: { repo: quelle.repo, token: quelle.token, zweig: quelle.zweig ?? 'main' }, dateien, nachricht, takt: this.takt, jetzt: this.jetzt });
+      if (!schonDa) {
+        const bei = (z) => {
+          const was = { blobs: 'hochladen', zweig: 'speichern', baum: 'speichern', wiederholen: 'wiederholen' }[z.phase];
+          // Not awaited: the display must not slow the requests down. The writes keep their order in the database.
+          if (was) progress = progress.then(() => step({ was, fertig: z.fertig, gesamt: z.gesamt, versuch: z.versuch }));
+        };
+        let progress = Promise.resolve();
+        let r;
+        try {
+          r = await sendeCommit({ fetch: this.fetch, quelle: { repo: quelle.repo, token: quelle.token, zweig: quelle.zweig ?? 'main' }, dateien, nachricht, takt: this.takt, jetzt: this.jetzt, ms: this.ms, bei });
+        } finally { await progress; }   // no late progress write may overwrite the result
         await merkeUhr(this.db, r.serverzeit, this.jetzt());
-        s = await this.setze(s, { zustand: 'gesendet', zeit: this.jetzt(), dateien, commit: r.commit });
-      } catch (e) {
-        if (e?.name !== 'AbgleichFehler') throw e;
-        return behandle(e);
+        s = await this.setze(s, { zustand: 'gesendet', zeit: this.jetzt(), schritt: undefined, dateien, commit: r.commit });
+      } else {
+        s = await this.setze(s, { zustand: 'gesendet', zeit: this.jetzt(), schritt: undefined });
       }
-    } else {
-      s = await this.setze(s, { zustand: 'gesendet', zeit: this.jetzt() });
+    } catch (e) {
+      if (e?.name !== 'AbgleichFehler') throw e;
+      return behandle(e);
     }
     if (s0.gewartet) this.nachgeholt.push({ wer: sendungText(s), zeit: s.zeit });
-    // Danach gleicht der Schreiber ab: die Dateien stehen dann im Stand, und die Sendung verlässt die Warteschlange
-    const a = await this.abgleich();
-    if (a.ok) await this.raeume();
+    // Danach gleicht der Schreiber ab: die Dateien stehen dann im Stand, und die Sendung verlässt die Warteschlange.
+    // Nothing waits for that sync, so the next submission goes out right away.
+    this.nachziehen(s.id);
     return 'weiter';
   }
 

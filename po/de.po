@@ -2268,3 +2268,21 @@ msgstr "Verstanden"
 
 msgid "Finish"
 msgstr "Fertig"
+
+msgid "Sending, step {n} of {total}: checking the entry, file {done} of {all}"
+msgstr "Senden, Schritt {n} von {total}: Eintrag prüfen, Datei {done} von {all}"
+
+msgid "Sending, step {n} of {total}: checking the entry"
+msgstr "Senden, Schritt {n} von {total}: Eintrag prüfen"
+
+msgid "Sending, step {n} of {total}: uploading file {done} of {all}"
+msgstr "Senden, Schritt {n} von {total}: Datei {done} von {all} hochladen"
+
+msgid "Sending, step {n} of {total}: saving"
+msgstr "Senden, Schritt {n} von {total}: speichern"
+
+msgid "Sending, step {n} of {total}: no answer, attempt {attempt} of {all}"
+msgstr "Senden, Schritt {n} von {total}: keine Antwort, Versuch {attempt} von {all}"
+
+msgid "GitHub did not answer within {n} seconds."
+msgstr "GitHub hat nach {n} Sekunden nicht geantwortet."

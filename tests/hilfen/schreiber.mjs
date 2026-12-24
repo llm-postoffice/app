@@ -36,6 +36,6 @@ export async function aufbau({ daten = dateien(), quelle: qo = {}, schreiber: so
   });
   await abgleich();
   /** Lässt die zehn Sekunden Rückgängig verstreichen und sendet. */
-  const sende = async (ms = 10_001) => { uhrwerk.jetzt += ms; await schreiber.lauf(); };
+  const sende = async (ms = 10_001) => { uhrwerk.jetzt += ms; await schreiber.lauf(); await schreiber.nachlauf; };
   return { db, q, schreiber, uhrwerk, hinweise, meldungen, abgleich, sende, jetzt, quelle: anm };
 }

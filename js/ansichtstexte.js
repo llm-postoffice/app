@@ -158,9 +158,19 @@ export function schlangeZeile(s, { ohneNetz = false, jetzt = Date.now() } = {}) 
  * Der Zustand einer Sendung auf der Seite „Noch nicht gesendet“ und im Eintrag: Symbol, Rolle, Text und ein Satz, der sagt,
  * was geschieht oder was hilft. `neu` ist wahr, wenn die Sendung ein neuer Eintrag ist.
  */
+function stepText(step) {
+  if (!step?.nr) return { text: t('Sending …'), satz: null };
+  const v = { n: step.nr, total: step.total, done: Math.min((step.fertig ?? 0) + 1, step.gesamt ?? 1), all: step.gesamt, attempt: step.versuch };
+  const text = step.was === 'pruefen' ? (step.gesamt ? t('Sending, step {n} of {total}: checking the entry, file {done} of {all}', v) : t('Sending, step {n} of {total}: checking the entry', v))
+    : step.was === 'hochladen' ? t('Sending, step {n} of {total}: uploading file {done} of {all}', v)
+      : step.was === 'speichern' ? t('Sending, step {n} of {total}: saving', v)
+        : t('Sending, step {n} of {total}: no answer, attempt {attempt} of {all}', v);
+  return { text, satz: null };
+}
+
 export function sendungZustand(s, { ohneNetz = false, jetzt = Date.now() } = {}) {
   switch (s.zustand) {
-    case 'sendet': return { symbol: 'sync', rolle: 's-neutral', text: t('Sending …'), satz: null };
+    case 'sendet': return { symbol: 'sync', rolle: 's-neutral', ...stepText(s.schritt) };
     case 'gesendet': return { symbol: 'check_circle-f', rolle: 's-ok', text: t('Sent at {time}', { time: uhrzeit(s.zeit ?? jetzt) }), satz: null };
     case 'token': return { symbol: 'error-f', rolle: 's-fehler', text: t('Not sent: GitHub rejects the token'), satz: t('Enter a new token, then it goes out. Your input stays on this device.') };
     case 'verboten': return { symbol: 'error-f', rolle: 's-fehler', text: t('Not sent: the token lacks write permission'), satz: t('Enter a token with the Contents permission set to read and write. Your input stays on this device.') };

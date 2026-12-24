@@ -727,4 +727,10 @@ export const MESSAGES = {
   "End tour": "Tour beenden",
   "Got it": "Verstanden",
   "Finish": "Fertig",
+  "Sending, step {n} of {total}: checking the entry, file {done} of {all}": "Senden, Schritt {n} von {total}: Eintrag prüfen, Datei {done} von {all}",
+  "Sending, step {n} of {total}: checking the entry": "Senden, Schritt {n} von {total}: Eintrag prüfen",
+  "Sending, step {n} of {total}: uploading file {done} of {all}": "Senden, Schritt {n} von {total}: Datei {done} von {all} hochladen",
+  "Sending, step {n} of {total}: saving": "Senden, Schritt {n} von {total}: speichern",
+  "Sending, step {n} of {total}: no answer, attempt {attempt} of {all}": "Senden, Schritt {n} von {total}: keine Antwort, Versuch {attempt} von {all}",
+  "GitHub did not answer within {n} seconds.": "GitHub hat nach {n} Sekunden nicht geantwortet.",
 };
