@@ -6,7 +6,7 @@
 // GitHub verlangt mindestens eine Sekunde zwischen zwei schreibenden Anfragen; eine Sendung hat darum mindestens vier
 // Sekunden (drei Blobs und der Rest kommen dazu). Fetch, Uhr und Warten sind Parameter, damit node --test sie prüft.
 import { API, AbgleichFehler, antwortFehler } from './abgleich.js';
-import { EREIGNIS_RE, ID_RE } from './format.js';
+import { ID_RE } from './format.js';
 import { ANHANG_MAX, basisGroesse, nameGueltig } from './anhaenge.js';
 
 export const SCHREIBABSTAND_MS = 1000;
@@ -32,12 +32,14 @@ export function schreibTakt({ uhr = () => performance.now(), warte = (ms) => new
 /** So groß darf eine Datei einer Sendung höchstens sein (wie das Postwerkzeug: größere liest es nicht). */
 export const DATEI_MAX = 1024 * 1024;
 const ULID_RE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+// Narrower than the events the app reads: it never writes ULID-edit.md, which would replace the title and text of an entry.
+const WRITABLE_EVENT_RE = /^[0-9A-HJKMNP-TV-Z]{26}-(status|addendum)\.md$/;
 
 /** Darf die App diesen Pfad schreiben? Nur die Dateien eines Eintragsordners: 0-entry.md, ULID-status.md, ULID-addendum.md, Anhänge. */
 export function pfadErlaubt(pfad) {
   const t = String(pfad ?? '').split('/');
   if (t[0] !== 'entries' || t.length < 4 || !ID_RE.test(t[2]) || t[1] !== t[2].slice(0, 2)) return false;
-  if (t.length === 4) return t[3] === '0-entry.md' || EREIGNIS_RE.test(t[3]);
+  if (t.length === 4) return t[3] === '0-entry.md' || WRITABLE_EVENT_RE.test(t[3]);
   if (t[3] !== 'attachments') return false;
   if (t.length === 5) return nameGueltig(t[4]);
   return t.length === 6 && ULID_RE.test(t[4]) && nameGueltig(t[5]);

@@ -457,7 +457,7 @@ test('pfadErlaubt: nur die Dateiarten des Postsystems unter entries/', () => {
   for (const p of ['entries/r2/r2d4vn/0-entry.md', 'entries/r2/r2d4vn/01M7CQZS800000000000000009-status.md', 'entries/r2/r2d4vn/01M7CQZS800000000000000009-addendum.md',
     'entries/r2/r2d4vn/attachments/bild.png', 'entries/r2/r2d4vn/attachments/01M7CQZS800000000000000009/notiz.txt']) assert.equal(pfadErlaubt(p), true, p);
   for (const p of ['.github/workflows/x.yml', 'bin/claude-post', 'plugin/a.md', 'projects.md', 'entries/r2/r2d4vn/../../bin/x', 'entries/ab/r2d4vn/0-entry.md',
-    'entries/r2/r2d4vn/x.md', 'entries/r2/r2d4vn/attachments/.versteckt', 'entries/r2/r2d4vn/attachments/a/b/c']) assert.equal(pfadErlaubt(p), false, p);
+    'entries/r2/r2d4vn/x.md', 'entries/r2/r2d4vn/01M7CQZS800000000000000009-edit.md', 'entries/r2/r2d4vn/attachments/.versteckt', 'entries/r2/r2d4vn/attachments/a/b/c']) assert.equal(pfadErlaubt(p), false, p);
 });
 
 test('sendeCommit lehnt einen Pfad außerhalb der Eintragsordner ab, bevor eine Anfrage rausgeht', async () => {
