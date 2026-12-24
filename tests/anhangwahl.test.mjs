@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { installiereFakeDom, suche as finde, textVon } from './hilfen/fakedom.mjs';
 import { JETZT, dateien } from './hilfen/beispieldaten.mjs';
-import { ANHANG_MAX, basisZuBytes } from '../js/anhaenge.js';
+import { ANHANG_MAX, basisZuBytes, bytesZuBasis } from '../js/anhaenge.js';
+import { GPS_MARK, jpegWithGps, png } from './hilfen/pictures.mjs';
 
 let aufraeumen;
 let M;
@@ -40,7 +41,7 @@ test('Nach der Wahl steht sofort, dass geladen wird, noch ehe die Datei gelesen 
   const k = kontext();
   const w = await M.wahl.anhangWahl(k, 'erfassen');
   let frei;
-  const langsam = { name: 'gross.png', size: 5, type: 'image/png', arrayBuffer: () => new Promise((r) => { frei = () => r(Uint8Array.from([1, 2, 3, 4, 5]).buffer); }) };
+  const langsam = { name: 'gross.png', size: 5, type: 'image/png', arrayBuffer: () => new Promise((r) => { frei = () => r(png().buffer); }) };
   const eingabe = finde(w.platz, 'input[type="file"]')[0];
   eingabe.files = [langsam];
   const fertig = Promise.all((eingabe.horcher.change ?? []).map((f) => f({ target: eingabe })));
@@ -54,11 +55,11 @@ test('Nach der Wahl steht sofort, dass geladen wird, noch ehe die Datei gelesen 
 test('Gewählte Dateien stehen mit Größe in der Liste, Entfernen nimmt eine heraus, der Entwurf folgt auf dem Gerät', async () => {
   const k = kontext();
   const w = await M.wahl.anhangWahl(k, 'erfassen');
-  await waehle(w.platz, datei('log.txt', new TextEncoder().encode('Zeile 1')), datei('bild.png', Uint8Array.from([1, 2, 3, 0, 255]), 'image/png'));
-  assert.deepEqual(w.liste().map((a) => [a.name, a.groesse, a.typ]), [['log.txt', 7, 'text/plain'], ['bild.png', 5, 'image/png']]);
-  assert.deepEqual([...basisZuBytes(w.liste()[1].daten)], [1, 2, 3, 0, 255]);
+  await waehle(w.platz, datei('log.txt', new TextEncoder().encode('Zeile 1')), datei('bild.png', png(), 'image/png'));
+  assert.deepEqual(w.liste().map((a) => [a.name, a.groesse, a.typ]), [['log.txt', 7, 'text/plain'], ['bild.png', png().length, 'image/png']]);
+  assert.deepEqual([...basisZuBytes(w.liste()[1].daten)], [...png()]);
   assert.match(t(w.platz), /log\.txt\s*7 B/);
-  assert.match(t(w.platz), /bild\.png\s*5 B/);
+  assert.match(t(w.platz), new RegExp(`bild\\.png\\s*${png().length} B`));
   assert.equal((await k.db.lies('entwuerfe', 'anhaenge/erfassen')).anhaenge.length, 2);
   await finde(w.platz, 'button').find((b) => b.getAttribute('aria-label') === 'log.txt entfernen').klick();
   assert.deepEqual(w.liste().map((a) => a.name), ['bild.png']);
@@ -159,7 +160,7 @@ test('Datei anhängen: ein Bild, das sich nicht verkleinern lässt, nennt den Gr
   const riesig = { name: 'riesig.jpg', size: 25 * 1024 * 1024, type: 'image/jpeg', arrayBuffer: async () => new ArrayBuffer(0) };
   await waehle(w.platz, heic, riesig, datei('a.txt', new TextEncoder().encode('a')));
   assert.deepEqual(w.liste().map((a) => a.name), ['a.txt']);
-  assert.match(t(w.platz), /IMG_2\.heic ist 4,0 MiB groß, und die App kann es nicht verkleinern/);
+  assert.match(t(w.platz), /IMG_2\.heic ist nicht angehängt: Die App kann die Ortsangabe nicht aus dem Bild entfernen\./);
   assert.match(t(w.platz), /riesig\.jpg ist 25,0 MiB groß; Bilder verkleinert die App bis 20,0 MiB/);
 });
 
@@ -170,12 +171,28 @@ test('Wird die Ansicht während der Dateiauswahl neu gezeichnet, zeigt und sende
   const neu = await M.wahl.anhangWahl(k, 'redraw');
   assert.equal(finde(neu.platz, 'li').length, 0);
   // Die Auswahl endet am alten Feld
-  await waehle(alt.platz, datei('shot.png', Uint8Array.from([1, 2, 3]), 'image/png'));
+  await waehle(alt.platz, datei('shot.png', png(), 'image/png'));
   assert.deepEqual(neu.liste().map((a) => a.name), ['shot.png'], 'das neue Formular kennt die Datei');
-  assert.match(t(neu.platz), /shot\.png\s*3 B/);
+  assert.match(t(neu.platz), new RegExp(`shot\\.png\\s*${png().length} B`));
   // Auch wenn das neue Formular noch liest, während die Wahl fertig wird
   const dritte = M.wahl.anhangWahl(k, 'redraw');
   await waehle(alt.platz, datei('zwei.txt', new TextEncoder().encode('x')));
   const d = await dritte;
   assert.deepEqual(d.liste().map((a) => a.name).sort(), ['shot.png', 'zwei.txt']);
+});
+
+test('A draft of an older version loses the location of its photo before it can be sent; a photo the app cannot clean is dropped', async () => {
+  const k = kontext();
+  const photo = jpegWithGps();
+  const old = (name) => ({ name, groesse: photo.length, typ: 'image/jpeg', daten: bytesZuBasis(photo) });
+  await k.db.schreibe('entwuerfe', { schluessel: 'anhaenge/old', anhaenge: [old('a.jpg'), old('b.jpg'), { name: 'log.txt', groesse: 1, typ: 'text/plain', daten: 'eA==' }], zeit: JETZT });
+  let calls = 0;
+  const verkleinere = async (blob, name) => { calls++; return name === 'b.jpg' ? { ok: false, grund: 'nicht-lesbar' } : { ok: true, blob: new Blob([new Uint8Array(900)]), typ: 'image/jpeg', name }; };
+  const w = await M.wahl.anhangWahl(k, 'old', { verkleinere });
+  assert.deepEqual(w.liste().map((a) => a.name), ['a.jpg', 'log.txt']);
+  assert.ok(!Buffer.from(basisZuBytes(w.liste()[0].daten)).includes(GPS_MARK));
+  assert.match(t(w.platz), /b\.jpg ist nicht angehängt/);
+  assert.ok(!JSON.stringify(await k.db.lies('entwuerfe', 'anhaenge/old')).includes(bytesZuBasis(photo)), 'the original is gone from the device');
+  await M.wahl.anhangWahl(k, 'old', { verkleinere });
+  assert.equal(calls, 2, 'the second opening does not encode again');
 });

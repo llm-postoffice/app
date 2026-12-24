@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KANTEN, QUALITAETEN, mitEndung, verkleinereBild } from '../js/verkleinern.js';
-import { ANHANG_MAX, BILD_QUELLE_MAX, bereiteVor, verkleinerbar, wirdUmkodiert } from '../js/anhaenge.js';
+import { ANHANG_MAX, BILD_QUELLE_MAX, bereiteVor, bytesZuBasis, verkleinerbar, wirdUmkodiert } from '../js/anhaenge.js';
+import { png, pngChunk } from './hilfen/pictures.mjs';
 
 /**
  * Eine Umgebung, in der die Größe des Ergebnisses aus Fläche, Qualität und Format folgt: Bytes = Pixel × Qualität × `dichte`
@@ -87,13 +88,13 @@ test('verkleinerbar: JPEG, PNG, WebP, HEIC nach Typ oder Endung; GIF, SVG und de
   for (const [n, t] of [['a.gif', 'image/gif'], ['a.svg', 'image/svg+xml'], ['a.pdf', 'application/pdf'], ['a.jpg', 'image/gif'], ['a', '']]) assert.ok(!verkleinerbar(n, t), `${n} ${t}`);
 });
 
-test('bereiteVor: bis 1 MiB bleibt alles, wie es ist', async () => {
-  const bytes = Uint8Array.from([1, 2, 3]);
+test('bereiteVor: bis 1 MiB bleiben ein PNG ohne Metadaten und jede andere Datei, wie sie sind', async () => {
+  const bytes = png();
   let gerufen = 0;
-  const r = await bereiteVor({ name: 'a.png', typ: 'image/png', groesse: 3, bytes }, async () => { gerufen++; return { ok: false }; });
-  assert.deepEqual(r, { ok: true, name: 'a.png', typ: 'image/png', groesse: 3, daten: 'AQID' });
+  const r = await bereiteVor({ name: 'a.png', typ: 'image/png', groesse: bytes.length, bytes }, async () => { gerufen++; return { ok: false }; });
+  assert.deepEqual(r, { ok: true, name: 'a.png', typ: 'image/png', groesse: bytes.length, daten: bytesZuBasis(bytes) });
   assert.equal(gerufen, 0);
-  const aus = await bereiteVor({ name: 'b.jpg', typ: 'image/jpeg', groesse: ANHANG_MAX, blob: new Blob([bytes]) }, null);
+  const aus = await bereiteVor({ name: 'b.bin', typ: '', groesse: ANHANG_MAX, blob: new Blob([Uint8Array.from([1, 2, 3])]) }, null);
   assert.equal(aus.daten, 'AQID');
   assert.equal(aus.vorher, undefined);
 });
@@ -113,7 +114,7 @@ test('bereiteVor: abgelehnt wird mit Satz, ohne die Datei zu lesen', async () =>
   const riesig = await bereiteVor({ name: 'r.jpg', typ: 'image/jpeg', groesse: BILD_QUELLE_MAX + 1, blob: nie }, async () => ({ ok: true }), 'wähle');
   assert.match(riesig.fehler, /^r\.jpg ist 20,0 MiB groß; Bilder verkleinert die App bis 20,0 MiB\. Verkleinere das Bild und wähle es noch einmal\.$/);
   const lesbar = await bereiteVor({ name: 'x.heic', typ: 'image/heic', groesse: 2 * ANHANG_MAX, blob: nie }, async () => ({ ok: false, grund: 'nicht-lesbar' }));
-  assert.match(lesbar.fehler, /^x\.heic ist 2,0 MiB groß, und die App kann es nicht verkleinern\. Erlaubt sind höchstens 1,0 MiB\. Verkleinere das Bild und wähle es noch einmal\.$/);
+  assert.match(lesbar.fehler, /^x\.heic ist nicht angehängt: Die App kann die Ortsangabe nicht aus dem Bild entfernen\. Speichere es als JPEG oder mach ein Bildschirmfoto davon und wähle dieses\.$/);
   const gross = await bereiteVor({ name: 'y.png', typ: 'image/png', groesse: 9 * ANHANG_MAX, blob: nie }, async () => ({ ok: false, grund: 'zu-gross' }));
   assert.match(gross.fehler, /^y\.png ist 9,0 MiB groß, lässt sich aber nicht auf 1,0 MiB verkleinern\. Wähle eine kleinere Fassung\.$/);
   const ohne = await bereiteVor({ name: 'z.png', typ: 'image/png', groesse: 2 * ANHANG_MAX, blob: nie }, null);
@@ -139,21 +140,12 @@ test('bereiteVor: ein Foto unter 1 MiB wird neu kodiert, wenn das Ergebnis klein
   assert.deepEqual([r.ok, r.name, r.groesse, r.vorher], [true, 'IMG_7.jpg', 200, 500]);
 });
 
-test('bereiteVor: ist das Ergebnis nicht kleiner oder lässt sich das Foto nicht lesen, bleibt das Original', async () => {
-  const original = Uint8Array.from([1, 2, 3, 4]);
-  const gleich = await bereiteVor({ name: 'a.jpg', typ: 'image/jpeg', groesse: 4, bytes: original }, async () => ({ ok: true, blob: new Blob([new Uint8Array(9)], { type: 'image/jpeg' }), typ: 'image/jpeg', name: 'a.jpg' }));
-  assert.deepEqual(gleich, { ok: true, name: 'a.jpg', typ: 'image/jpeg', groesse: 4, daten: 'AQIDBA==' });
-  const heic = await bereiteVor({ name: 'a.heic', typ: 'image/heic', groesse: 4, bytes: original }, async () => ({ ok: false, grund: 'nicht-lesbar' }));
-  assert.deepEqual(heic, { ok: true, name: 'a.heic', typ: 'image/heic', groesse: 4, daten: 'AQIDBA==' });
-  const wirft = await bereiteVor({ name: 'a.webp', typ: 'image/webp', groesse: 4, bytes: original }, async () => { throw new Error('x'); });
-  assert.equal(wirft.ok, true);
-  assert.equal(wirft.vorher, undefined);
-});
-
 test('bereiteVor: ein PNG bis 1 MiB bleibt, ein PNG darüber wird wie ein Foto umgewandelt', async () => {
   let gerufen = 0;
   const verkleinere = async () => { gerufen++; return { ok: true, blob: new Blob([new Uint8Array(7)], { type: 'image/jpeg' }), typ: 'image/jpeg', name: 'kamera.jpg' }; };
-  const klein = await bereiteVor({ name: 'beleg.png', typ: 'image/png', groesse: ANHANG_MAX, bytes: new Uint8Array(ANHANG_MAX) }, verkleinere);
+  const voll = png([pngChunk('IDAT', new Uint8Array(ANHANG_MAX - png().length - 12))]);
+  const klein = await bereiteVor({ name: 'beleg.png', typ: 'image/png', groesse: ANHANG_MAX, bytes: voll }, verkleinere);
+  assert.equal(klein.groesse, ANHANG_MAX);
   assert.equal(klein.vorher, undefined);
   assert.equal(gerufen, 0);
   const gross = await bereiteVor({ name: 'kamera.png', typ: 'image/png', groesse: ANHANG_MAX + 1, bytes: new Uint8Array(ANHANG_MAX + 1) }, verkleinere);

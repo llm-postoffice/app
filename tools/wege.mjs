@@ -15,6 +15,7 @@ import { VERSION } from '../js/version.js';
 import { NETZ_WIEDER_MS, RUECKGAENGIG_MS } from '../js/schreiben.js';
 import { mockQuelle } from '../tests/hilfen/mockquelle.mjs';
 import { FENSTER_PNG, MESSLAUF, anhaengeDazu } from '../tests/hilfen/anhangdaten.mjs';
+import { GPS_MARK, heic, jpegWithGps } from '../tests/hilfen/pictures.mjs';
 import { TOUR_KEY } from '../js/tourstate.js';
 import { tourSteps } from '../js/toursteps.js';
 import { ERFUNDENES_TOKEN, REPO, SZENARIEN, TOKEN, eintraege, entwuerfe } from '../tests/hilfen/beispieldaten.mjs';
@@ -1382,6 +1383,27 @@ try {
       && fotoEintrag.vorher === Buffer.byteLength(fotoB64, 'base64') && fotoEintrag.kante < 4000 && /\.(jpg|webp)$/.test(fotoEintrag.name) && /^image\/(jpeg|webp)$/.test(fotoEintrag.typ)
       && fotoEintrag.skizzeVorher === null && fotoEintrag.zeile.includes('verkleinert von'),
       'ein Foto über 1 MiB wird beim Anhängen auf höchstens 1 MiB verkleinert (Typ, Endung, Zeile verkleinert von … auf …), ein kleines PNG bleibt unverändert', JSON.stringify(fotoEintrag));
+    // Photos up to 1 MiB with invented GPS data: a strongly compressed JPEG grows when it is encoded again and still goes out
+    // without the location; a HEIC that Chromium cannot decode is refused with a message
+    const smallB64 = await p.werte(`(async () => {
+      const c = new OffscreenCanvas(800, 600); const z = c.getContext('2d');
+      const g = z.createLinearGradient(0, 0, 800, 600); g.addColorStop(0, '#1b3a5c'); g.addColorStop(1, '#d9a441'); z.fillStyle = g; z.fillRect(0, 0, 800, 600);
+      for (let i = 0; i < 400; i++) { z.fillStyle = 'hsl(' + (i * 47 % 360) + ' 60% 50%)'; z.fillRect(i * 131 % 800, i * 77 % 600, 9, 7); }
+      const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.05 })).arrayBuffer());
+      return btoa(String.fromCharCode(...bytes)); })()`);
+    const gpsPhoto = jpegWithGps(Uint8Array.from(Buffer.from(smallB64, 'base64')));
+    const gpsFile = join(hochladen, 'gps.jpg'); const heicFile = join(hochladen, 'gps.heic');
+    await writeFile(gpsFile, gpsPhoto); await writeFile(heicFile, heic());
+    await p.datei('input[type=file]', [gpsFile, heicFile]);
+    await p.warte(`document.querySelector('.anhangwahl [role=status]').textContent.includes('gps.heic ist nicht angehängt')`, 20000);
+    const gps = await p.werte(`(async () => { const { oeffneDatenbank } = await import('/js/speicher.js'); const db = await oeffneDatenbank(); const e = await db.lies('entwuerfe', 'anhaenge/erfassen'); db.schliesse();
+      const a = (e?.anhaenge ?? []).filter((x) => x.name.startsWith('gps')); const row = [...document.querySelectorAll('.gewaehlt li')].map((l) => l.textContent).find((x) => x.startsWith('gps')) ?? '';
+      const bild = a[0] ? await createImageBitmap(new Blob([Uint8Array.from(atob(a[0].daten), (ch) => ch.charCodeAt(0))], { type: a[0].typ })) : null;
+      return { names: a.map((x) => x.name), daten: a[0]?.daten ?? '', breite: bild?.width ?? 0, row, status: document.querySelector('.anhangwahl [role=status]').textContent }; })()`);
+    const sentPhoto = Buffer.from(gps.daten, 'base64');
+    melde(Buffer.from(gpsPhoto).includes(GPS_MARK) && gps.names.length === 1 && gps.breite === 800 && sentPhoto.length > gpsPhoto.length && !sentPhoto.includes(GPS_MARK) && !sentPhoto.includes('Exif') && !gps.row.includes('verkleinert'),
+      'ein Foto unter 1 MiB verliert die Ortsangabe, auch wenn die neue Fassung größer ist', JSON.stringify({ ...gps, daten: undefined, vorher: gpsPhoto.length, nachher: sentPhoto.length }));
+    melde(gps.status.includes('Speichere es als JPEG oder mach ein Bildschirmfoto davon'), 'ein Foto, das Chromium nicht lesen kann (HEIC), wird abgelehnt, und die Meldung sagt, was hilft', gps.status);
     const m3 = [...((await p.werte('window.__melde')) ?? [])];
     melde(m3.length === 0, 'Verkleinern beim Anhängen löst keine Verstöße gegen die CSP und keine Skriptfehler aus', m3.join('; '));
     await p.schliesse();

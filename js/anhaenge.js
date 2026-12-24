@@ -8,6 +8,8 @@
 // beginnt und endet nicht mit . oder Leerzeichen. Zu einem Nachtrag gehört, was in attachments/ULID/ liegt, wenn die
 // Datei ULID-addendum.md da ist; ein Ordner ohne Nachtrag zählt nicht.
 import { ID_RE, ulidZeit } from './format.js';
+import { t } from './i18n.js';
+import { imageKind, stripGif, stripPng } from './imagemeta.js';
 
 export const ANHANG_MAX = 1024 * 1024;
 /** Darüber warnt das Werkzeug: Der Datenklon wird belastet, kleiner ist besser. */
@@ -156,6 +158,7 @@ export function nimmAuf(liste, neu) {
   const hinweis = neu.groesse > ANHANG_WARNUNG ? `${name} ist ${groessenWort(neu.groesse)} groß. Über ${groessenWort(ANHANG_WARNUNG)} belastet ein Anhang das Datenrepo; kleiner ist besser.` : null;
   const a = { name, groesse: neu.groesse, typ: neu.typ || typVon(name), daten: neu.daten };
   if (neu.vorher) a.vorher = neu.vorher;
+  if (neu.clean) a.clean = true;   // die Metadaten sind entfernt (bereiteVor)
   return { ok: true, liste: [...liste, a], hinweis };
 }
 
@@ -164,13 +167,13 @@ export function nimmAuf(liste, neu) {
 /** Bis zu dieser Größe nimmt die App ein Bild an, um es auf ANHANG_MAX zu verkleinern. */
 export const BILD_QUELLE_MAX = 20 * 1024 * 1024;
 
-const FOTO_TYP = /^image\/(jpeg|webp|heic|heif)$/;
-const FOTO_ENDUNG = new Set(['jpg', 'jpeg', 'webp', 'heic', 'heif']);
+const KEIN_FOTO = new Set(['image/png', 'image/gif', 'image/svg+xml']);
+const FOTO_ENDUNG = new Set(['jpg', 'jpeg', 'webp', 'heic', 'heif', 'avif', 'jxl', 'tif', 'tiff', 'dng']);
 
-/** 'foto' (JPEG, WebP, HEIC/HEIF), 'png' oder null (alles andere, auch GIF und SVG). Der Typ gilt, sonst die Endung. */
+/** 'foto' (JPEG, WebP, HEIC und jedes andere Bildformat), 'png' oder null (GIF, SVG und was kein Bild ist). Der Typ gilt, sonst die Endung. */
 function bildArt(name, typ) {
-  const t = String(typ ?? '').toLowerCase();
-  if (t.startsWith('image/')) return FOTO_TYP.test(t) ? 'foto' : t === 'image/png' ? 'png' : null;
+  const mime = String(typ ?? '').toLowerCase();
+  if (mime.startsWith('image/')) return mime === 'image/png' ? 'png' : KEIN_FOTO.has(mime) ? null : 'foto';
   const e = endung(String(name ?? ''));
   return FOTO_ENDUNG.has(e) ? 'foto' : e === 'png' ? 'png' : null;
 }
@@ -189,35 +192,40 @@ export function wirdUmkodiert(name, typ, groesse) {
 
 /**
  * Bereitet eine gewählte Datei zum Anhängen vor. `datei` ist { name, typ, groesse, bytes oder blob }.
- * Ein Foto kodiert `verkleinere(blob, name)` (verkleinern.js) immer neu, ein PNG über ANHANG_MAX auch; bleibt das Ergebnis nicht
- * kleiner als das Original, gilt das Original. Ein Bild über ANHANG_MAX, das sich nicht verkleinern lässt, wird abgelehnt; ein
- * kleineres bleibt, wie es ist. Alles andere über ANHANG_MAX wird abgelehnt, ohne es zu lesen. Fehlt `verkleinere`, bleibt alles,
- * wie es ist.
- * Ergebnis: { ok: true, name, typ, groesse, daten (Base64), vorher (nur nach dem Neukodieren) } oder { ok: false, fehler }.
+ * Kein Bild geht mit Ortsangabe oder anderen Metadaten raus; bis ANHANG_MAX entscheidet der Inhalt, nicht nur Name und Typ:
+ * Ein Foto kodiert `verkleinere(blob, name)` (verkleinern.js) immer neu, und das Ergebnis gilt auch, wenn es größer ist als das
+ * Original. Ein PNG über ANHANG_MAX geht denselben Weg. PNG und GIF bis ANHANG_MAX behalten ihre Pixel und verlieren die
+ * Metadaten (imagemeta.js). Geht das nicht (HEIC ohne Decoder, beschädigtes Bild, kein `verkleinere`), wird das Bild abgelehnt.
+ * Alles andere bleibt, wie es ist, und wird über ANHANG_MAX abgelehnt, ohne es zu lesen.
+ * Ergebnis: { ok: true, name, typ, groesse, daten (Base64), vorher (nur wenn das Bild kleiner wurde) } oder { ok: false, fehler }.
  */
 export async function bereiteVor(datei, verkleinere = null) {
   const { name, typ } = datei;
-  const gross = groessenWort(datei.groesse);
-  const satz = (s) => `${name} ist ${gross} groß${s}`;
+  const satz = (s) => `${name} ist ${groessenWort(datei.groesse)} groß${s}`;
+  const abgelehnt = () => ({ ok: false, fehler: t('{name} is not attached: The app cannot remove the location from this picture. Save it as JPEG or take a screenshot of it and choose that one.', { name }) });
   const ueber = datei.groesse > ANHANG_MAX;
-  const lesen = async () => bytesZuBasis(datei.bytes ?? new Uint8Array(await datei.blob.arrayBuffer()));
   if (ueber && (!verkleinerbar(name, typ) || !verkleinere)) {
     const r = nimmAuf([], { name, groesse: datei.groesse, typ, daten: '' });
     return { ok: false, fehler: r.fehler };
   }
   if (ueber && datei.groesse > BILD_QUELLE_MAX) return { ok: false, fehler: satz(`; Bilder verkleinert die App bis ${groessenWort(BILD_QUELLE_MAX)}. Verkleinere das Bild und wähle es noch einmal.`) };
-  if (!verkleinere || !wirdUmkodiert(name, typ, datei.groesse) || datei.groesse > BILD_QUELLE_MAX) return { ok: true, name, typ, groesse: datei.groesse, daten: await lesen() };
+  if (!ueber) {
+    const bytes = datei.bytes ?? new Uint8Array(await datei.blob.arrayBuffer());
+    const inhalt = imageKind(bytes);
+    if (inhalt !== 'photo' && !wirdUmkodiert(name, typ, datei.groesse)) {
+      // Heißt die Datei PNG oder GIF, ist aber kein lesbares Bild, geht sie nicht raus
+      const heisstBild = bildArt(name, typ) === 'png' || typ === 'image/gif' || typVon(name) === 'image/gif';
+      const sauber = inhalt === 'png' ? stripPng(bytes) : inhalt === 'gif' ? stripGif(bytes) : heisstBild ? null : bytes;
+      return sauber ? { ok: true, name, typ, groesse: sauber.length, daten: bytesZuBasis(sauber) } : abgelehnt();
+    }
+  }
   let v;
   try { v = await verkleinere(datei.blob ?? new Blob([datei.bytes], { type: typ || typVon(name) }), name); } catch { v = { ok: false, grund: 'nicht-lesbar' }; }
-  if (!v.ok) {
-    // Ein Foto bis 1 MiB, das sich nicht neu kodieren lässt (etwa HEIC ohne Decoder), geht so, wie es ist
-    if (!ueber) return { ok: true, name, typ, groesse: datei.groesse, daten: await lesen() };
-    return { ok: false, fehler: satz(v.grund === 'zu-gross' ? `, lässt sich aber nicht auf ${groessenWort(ANHANG_MAX)} verkleinern. Wähle eine kleinere Fassung.`
-      : `, und die App kann es nicht verkleinern. Erlaubt sind höchstens ${groessenWort(ANHANG_MAX)}. Verkleinere das Bild und wähle es noch einmal.`) };
-  }
-  if (!ueber && v.blob.size >= datei.groesse) return { ok: true, name, typ, groesse: datei.groesse, daten: await lesen() };
+  if (!v.ok) return v.grund === 'zu-gross' ? { ok: false, fehler: satz(`, lässt sich aber nicht auf ${groessenWort(ANHANG_MAX)} verkleinern. Wähle eine kleinere Fassung.`) } : abgelehnt();
   const bytes = new Uint8Array(await v.blob.arrayBuffer());
-  return { ok: true, name: v.name, typ: v.typ, groesse: bytes.length, daten: bytesZuBasis(bytes), vorher: datei.groesse };
+  const aus = { ok: true, name: v.name, typ: v.typ, groesse: bytes.length, daten: bytesZuBasis(bytes) };
+  if (bytes.length < datei.groesse) aus.vorher = datei.groesse;
+  return aus;
 }
 
 /** Die Texte der Textanhänge für die Prüfung auf Geheimnisse und Personendaten: [{ wo, text }]. */

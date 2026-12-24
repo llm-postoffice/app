@@ -1,9 +1,9 @@
 // Dateien anhängen: der Knopf „Datei anhängen“ öffnet die Dateiauswahl des Systems, darunter steht die Liste der gewählten Dateien mit Größe und Entfernen. Die Dateien liegen als Base64 im
 // Entwurf `anhaenge/SCHLÜSSEL` auf dem Gerät, damit Zurück, Neuladen und das Beenden der App sie nicht kosten. Prüfen und
 // Annehmen macht anhaenge.js (nimmAuf): zu groß, doppelter Name, Hinweis über 300 KiB; ein Foto kodiert
-// verkleinern.js (bereiteVor) immer neu, ein PNG über 1 MiB auch.
+// verkleinern.js (bereiteVor) immer neu, ein PNG über 1 MiB auch; kein Bild kommt mit Ortsangabe in den Entwurf.
 import { el } from './dom.js';
-import { ANHANG_MAX, BILD_QUELLE_MAX, bereiteVor, groessenWort, nimmAuf, wirdUmkodiert } from './anhaenge.js';
+import { ANHANG_MAX, BILD_QUELLE_MAX, basisZuBytes, bereiteVor, groessenWort, nimmAuf, wirdUmkodiert } from './anhaenge.js';
 import { verkleinereBild } from './verkleinern.js';
 import { knopf } from './karten.js';
 import { liesEntwurf, speichereEntwurf } from './entwuerfe.js';
@@ -29,11 +29,27 @@ export async function anhangWahl(k, schluessel, { gesperrt = false, nach = null,
   const meldung = el('p', { class: 'neben', role: 'status' }, standard);
   const zeilen = el('ul', { class: 'gewaehlt' });
   const eingabe = el('input', { type: 'file', multiple: true, hidden: true, tabindex: '-1', 'aria-hidden': 'true' });
+  // Ein Entwurf aus einer Fassung bis 20261224.03 kann ein Foto samt Ortsangabe enthalten: was `clean` nicht trägt, geht einmal
+  // durch bereiteVor, und der Entwurf merkt sich das Ergebnis
+  const saeubere = async (anhaenge) => {
+    if (anhaenge.every((a) => a.clean)) return { sauber: anhaenge, fehler: [] };
+    const sauber = [];
+    const fehler = [];
+    for (const a of anhaenge) {
+      if (a.clean) { sauber.push(a); continue; }
+      const b = await bereiteVor({ name: a.name, typ: a.typ, groesse: a.groesse, bytes: basisZuBytes(a.daten) }, verkleinere);
+      if (b.ok) sauber.push({ ...a, name: b.name, typ: b.typ, groesse: b.groesse, daten: b.daten, clean: true }); else fehler.push(b.fehler);
+    }
+    await speichereEntwurf(k.db, key, { anhaenge: sauber }, sauber.length === 0, k.jetzt());
+    return { sauber, fehler };
+  };
   const lade = async () => {
     const nr = ++lesung;
     const gemerkt = await liesEntwurf(k.db, key);
+    const { sauber, fehler } = await saeubere(gemerkt?.anhaenge ?? []);
     if (nr !== lesung) return;   // ein neueres Lesen oder eine eigene Änderung gilt
-    liste = gemerkt?.anhaenge ?? [];
+    liste = sauber;
+    if (fehler.length) { meldung.textContent = fehler.join(' '); meldung.setAttribute('class', 'neben fehler'); }
     zeichne();
   };
   const ich = { lade };
@@ -66,7 +82,7 @@ export async function anhangWahl(k, schluessel, { gesperrt = false, nach = null,
       let b;
       try { b = await bereiteVor({ name: f.name, typ: f.type, groesse: f.size, blob: f }, verkleinere); } catch { fehler_.push(`${f.name} lässt sich nicht lesen. Wähle sie noch einmal.`); continue; }
       if (!b.ok) { fehler_.push(b.fehler); continue; }
-      const r = nimmAuf(liste, { name: b.name, groesse: b.groesse, typ: b.typ, daten: b.daten, vorher: b.vorher });
+      const r = nimmAuf(liste, { name: b.name, groesse: b.groesse, typ: b.typ, daten: b.daten, vorher: b.vorher, clean: true });
       if (r.ok) { liste = r.liste; if (r.hinweis) hinweise_.push(r.hinweis); } else fehler_.push(r.fehler);
     }
     eingabe.value = '';

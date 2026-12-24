@@ -733,4 +733,5 @@ export const MESSAGES = {
   "Sending, step {n} of {total}: saving": "Senden, Schritt {n} von {total}: speichern",
   "Sending, step {n} of {total}: no answer, attempt {attempt} of {all}": "Senden, Schritt {n} von {total}: keine Antwort, Versuch {attempt} von {all}",
   "GitHub did not answer within {n} seconds.": "GitHub hat nach {n} Sekunden nicht geantwortet.",
+  "{name} is not attached: The app cannot remove the location from this picture. Save it as JPEG or take a screenshot of it and choose that one.": "{name} ist nicht angehängt: Die App kann die Ortsangabe nicht aus dem Bild entfernen. Speichere es als JPEG oder mach ein Bildschirmfoto davon und wähle dieses.",
 };

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 20261224.04 (2026-12-24)
+
+- **Anhänge**: Kein Bild geht mehr mit Ortsangabe oder anderen Metadaten raus. Bisher sendete die App ein Foto bis 1 MiB unverändert, wenn die neu kodierte Fassung nicht kleiner war oder wenn der Browser es nicht lesen konnte, etwa HEIC.
+- Kann die App die Ortsangabe nicht entfernen, hängt sie das Bild nicht an und sagt, was hilft.
+- Bildschirmfotos (PNG) und GIF behalten ihre Pixel und verlieren nur die Metadaten.
+- Ein Bild, das schon in einem Entwurf hängt, verliert die Metadaten beim nächsten Öffnen.
+
 ## 20261224.03 (2026-12-24)
 
 - **Senden**: Eine Eingabe wartet nicht mehr auf den Abgleich, der nach einem Update minutenlang dauern kann. Die App liest nur den Eintrag frisch, prüft auf Konflikte und sendet.
