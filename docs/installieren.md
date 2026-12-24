@@ -13,6 +13,8 @@ Rechner, auf dem `claude-post` läuft: Er schickt die Hinweise.
 8. Tippe **Abo kopieren**, führe `claude-post webpush setup` noch einmal aus und füge das Abo ein.
 9. Prüfe es mit `claude-post webpush test`: Auf dem Handy erscheint „Neue Einträge für dich“.
 
+Beim ersten Start zeigt eine kurze Tour die fünf Bereiche. **Mehr**, **Einführung** öffnet sie wieder.
+
 Ein Update kommt von selbst: Die App zeigt **Neue Fassung geladen** mit **Neu starten**. Anmeldung, Entwürfe und die
 Warteschlange bleiben.
 

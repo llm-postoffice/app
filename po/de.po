@@ -2219,3 +2219,49 @@ msgstr "Gesendet."
 
 msgid "Your answers are not sent yet."
 msgstr "Noch nicht gesendet."
+
+# Introduction tour (js/toursteps.js, js/tour.js)
+msgid "Waiting"
+msgstr "Wartet"
+
+msgid "Acceptances"
+msgstr "Abnahmen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "Tour"
+msgstr "Einführung"
+
+msgid "Lists what is waiting for you. Tap an entry to answer."
+msgstr "Hier steht, was auf dich wartet. Tippe einen Eintrag an und antworte."
+
+msgid "Check finished work one step at a time. Then give your verdict."
+msgstr "Prüfe fertige Arbeit Schritt für Schritt. Dann gib dein Urteil ab."
+
+msgid "Write down a task, bug or idea. This works without network too."
+msgstr "Schreib eine Aufgabe, einen Fehler oder eine Idee auf. Das geht auch ohne Netz."
+
+msgid "Every open entry, not only yours. You can filter and sort them."
+msgstr "Alle offenen Einträge, nicht nur deine. Du kannst sie filtern und sortieren."
+
+msgid "Sort your inbox here. You find this tour under More > Tour."
+msgstr "Hier sortierst du den Eingang. Diese Einführung findest du unter Mehr > Einführung."
+
+msgid "New: {title}"
+msgstr "Neu: {title}"
+
+msgid "{n} of {count}"
+msgstr "{n} von {count}"
+
+msgid "End tour"
+msgstr "Tour beenden"
+
+msgid "Got it"
+msgstr "Verstanden"
+
+msgid "Finish"
+msgstr "Fertig"

@@ -11,6 +11,7 @@ arbeitet offline mit einer Warteschlange.
   100 Zeilen), `docs/` für Nutzer (eine Seite je Aufgabe), `docs/entwicklung/` für Entwickler, diese Datei für Sitzungen;
   README plus `docs/` bleiben kurz (Entwurfsdateien unter `docs/entwicklung/ansichten/` zählen nicht). Prüfung:
   `python3 -I PFAD/examples/acceptance.py .` im p94-hig-Klon.
+- Einführungstour (p94-hig GTO-1 bis GTO-5): jede neue sichtbare Funktion bringt ihren Schritt mit (`js/toursteps.js`, neue Kennung, Texte in `po/de.po`; höchstens fünf Schritte; reicht das Element als Erklärung, steht der Grund im Commit). `js/tourstate.js` (rein) merkt die gesehenen Schritte in `localStorage`, `js/tour.js` zeigt sie. Von selbst startet sie nur über `start.js`, nicht unter Automatisierung oder mit `?no-tour`; Szenarien `tour-*` rendern jeden Schritt, `tools/wege.mjs` prüft den Weg.
 - Sprachregel (2026-11-26): Code und neue Dateinamen englisch; Texte für Menschen mit englischer Quelle über `t()` und `tn()` aus `js/i18n.js`, Deutsch in `po/de.po` (`make catalog`). Die Umstellung läuft: bis alle Texte im Katalog sind, bleibt die App deutsch; Stand und Ablauf: `docs/entwicklung/translating.md`.
 - Stack ohne Build: HTML, CSS, ES-Module, Tests mit `node --test` (Node ab 22). Keine npm-Pakete, keine Bibliothek,
   keine Fremdskripte. Die CSP steht als `<meta http-equiv>`, weil Pages keine Kopfzeilen setzt; darum kein Inline-Skript,

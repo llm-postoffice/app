@@ -278,6 +278,7 @@ export const SZENARIEN = {
   'neue-fassung-schlange': { daten: dateien(), seed: true, live: 'ok', neu: true, schlange: schlange(), entwuerfe: entwuerfe() },
   installiert: { daten: dateien(), seed: true, live: 'ok', installiert: true },
   'mehr-installiert': { daten: dateien(), seed: true, live: 'ok', installiert: true, scroll: 'App installieren' },
+  'mehr-hilfe': { daten: dateien(), seed: true, live: 'ok', scroll: 'Hilfe' },
   'mehr-fassung': { daten: dateien(), seed: true, live: 'ok', neu: true, scroll: 'fassung' },
   'mehr-installieren': { daten: dateien(), seed: true, live: 'ok', scroll: 'App installieren' },
   // Web-Push: ein nachgebauter Browser (tools/vorschau.mjs); der Schlüssel ist erfunden.
@@ -329,6 +330,11 @@ export const SZENARIEN = {
     get daten() { return repo(); },
     get entwuerfe() { return draft ? [previewDraft()] : []; },
   }])),
+  // Introduction tour (js/tour.js): one picture per step, in German and English
+  ...Object.fromEntries(['de', 'en'].flatMap((language) => ['waiting', 'acceptances', 'capture', 'all', 'more'].map((step, i) => [
+    language === 'de' ? `tour-${step}` : `tour-en-${step}`,
+    { daten: dateien(), seed: true, live: 'ok', tour: i + 1, ...(language === 'de' ? {} : { language }) },
+  ]))),
 };
 
 /** Die Adressen, die die Vorschau je Szenario rendert. */
@@ -375,6 +381,8 @@ export const ADRESSEN = {
   installiert: ['mehr'],
   'mehr-installiert': ['mehr'],
   'mehr-fassung': ['mehr'],
+  'mehr-hilfe': ['mehr'],
+  ...Object.fromEntries(['', 'en-'].flatMap((l) => ['waiting', 'acceptances', 'capture', 'all', 'more'].map((step) => [`tour-${l}${step}`, ['wartet']]))),
   'mehr-installieren': ['mehr'],
   'mehr-webpush': ['mehr'],
   'mehr-webpush-an': ['mehr'],

@@ -2,6 +2,10 @@
 // als Parameter: start.js setzt die echten, eine Vorschau oder ein Test setzt eigene (Datenbank, fetch, Uhr). Eine
 // Die Schreibschicht (schreiben.js) baut die App selbst, wenn ein `fetch` kommt; ein Test kann einen fertigen `schreiben`
 // geben. Ohne beides liest die App nur und sagt es.
+import { closeTour, startTour, tourRunning } from './tour.js';   // before navigation.js: its history listener has to run first
+import { TOUR_KEY, tourState } from './tourstate.js';
+import { tourSteps } from './toursteps.js';
+import { BEREICHE } from './adressen.js';
 import { anzeigen, setzeKontext, setzeSuchText, suchText } from './anzeigen.js';
 import { blattGeschlossen, ersetze, gehe, geheUeberWartet, ort as navigationOrt, schliesseUndGehe, starten, zurueck } from './navigation.js';
 import { netzZeile } from './netz.js';
@@ -21,13 +25,16 @@ import { browserProbe } from './webpush.js';
 import { ladeWelt, ortVon } from './welt.js';
 
 const $ = (id) => document.getElementById(id);
+// Blocked storage throws on access: then no tour starts by itself
+const localStorageOrNone = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
 /**
  * `aktualisierung` und `installiert` sind für die Vorschau da: sie zeigt die Zustände „neue Fassung wartet“ und „läuft als
  * installierte App“, die ein Renderer nicht herstellen kann. Ohne sie fragt die App den Browser. `webpush` ersetzt die Probe mit Web-Push (js/webpush.js), etwa in der Vorschau; ohne sie baut
- * die App die Probe im Browser; `null` lässt den Abschnitt in Mehr weg.
+ * die App die Probe im Browser; `null` lässt den Abschnitt in Mehr weg. `tour` lässt die Einführung von selbst starten; aus in
+ * Tests, Vorschau und Renderer.
  */
-export async function starteApp({ db, steuerung, fetch = null, schreiben = null, jetzt = () => Date.now(), zeitgeber = undefined, aktualisierung = undefined, installiert = undefined, webpush = undefined }) {
+export async function starteApp({ db, steuerung, fetch = null, schreiben = null, jetzt = () => Date.now(), zeitgeber = undefined, aktualisierung = undefined, installiert = undefined, webpush = undefined, tour = false }) {
   statusleiste();
   $('zurueck').addEventListener('click', zurueck);
 
@@ -62,6 +69,18 @@ export async function starteApp({ db, steuerung, fetch = null, schreiben = null,
     nachAnmeldung: () => { schreiben?.erneutAlle(); return (history.state?.tiefe ?? 0) > 0 ? zurueck() : ersetze('#wartet'); },
   };
   const ortJetzt = () => navigationOrt();
+  // Einführungstour: von selbst einmal, sobald ein Hauptbereich steht (nach einem Update nur die neuen Schritte); in Mehr jederzeit wieder
+  const touren = () => tourState(localStorageOrNone(), TOUR_KEY, tourSteps());
+  k.tour = () => startTour(touren().replay(), touren());
+  let tourOffen = tour && !kamDurchTipp(globalThis.location?.search);
+  const bieteTour = async (o) => {
+    if (!tourOffen || !BEREICHE.includes(o.ansicht) || o.blatt || !(await steuerung.anmeldung())) return;
+    if (!tourOffen || tourRunning() || navigationOrt().adresse !== o.adresse) return;
+    tourOffen = false;
+    const stand = touren();
+    const faellig = stand.automatic();
+    if (faellig.kind !== 'none') startTour(faellig, stand);
+  };
   setzeKontext(k);
   netzZeile($('stand'), steuerung);
   starteFristen($('inhalt'), { jetzt, zeitgeber });   // Fristen („Nächster Abgleich in etwa 40 s“) laufen im Text mit; Uhr und Zeitgeber sind die der App
@@ -82,7 +101,7 @@ export async function starteApp({ db, steuerung, fetch = null, schreiben = null,
   if (tippStart) history.replaceState(history.state, '', `${location.pathname}${location.hash}`);
   const folgeTipp = (ziel, vorher = null) => tippFolgen({
     ziel, vorher, abgleichen: () => steuerung.lauf('push'), ladeWelt: () => ladeWelt(db, jetzt()),
-    gesperrt: () => navigationOrt().ansicht === 'anmelden', oeffne: geheUeberWartet,
+    gesperrt: () => navigationOrt().ansicht === 'anmelden', oeffne: (adresse) => closeTour(() => geheUeberWartet(adresse)),
   });
 
   // Der Stapel unter einem tiefen Link hängt davon ab, woher der Eintrag kommt (Eingang, Ideensammlung, Abnahmen)
@@ -98,7 +117,7 @@ export async function starteApp({ db, steuerung, fetch = null, schreiben = null,
   }
   let neuBand = { ansicht() {} };
   let firstRender = null;
-  starten((o) => { neuBand.ansicht(o.ansicht); const rendering = anzeigen(o); firstRender ??= rendering; return rendering; }, { woher: (id) => ortVon(welt0, id) });
+  starten((o) => { neuBand.ansicht(o.ansicht); const rendering = anzeigen(o); rendering.then(() => bieteTour(o)); firstRender ??= rendering; return rendering; }, { woher: (id) => ortVon(welt0, id) });
   // Gerollt wird erst, wenn die Ansicht steht; vorher wäre die Seite zu kurz
   await firstRender;
   if (resumed?.scroll) scrollTo(0, resumed.scroll);

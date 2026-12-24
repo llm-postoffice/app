@@ -21,7 +21,9 @@ const steuerung = new Abgleichsteuerung({
 pruefer.beiAenderung((da) => (da ? steuerung.netzDa() : steuerung.netzWeg()));
 verbindePruefer(pruefer);
 try {
-  await starteApp({ db, steuerung, fetch: (...a) => fetch(...a) });
+  // The tour does not start by itself under automation or with ?no-tour (screenshots, tests)
+  const tour = !navigator.webdriver && !new URLSearchParams(location.search).has('no-tour');
+  await starteApp({ db, steuerung, fetch: (...a) => fetch(...a), tour });
 } catch (e) {
   document.getElementById('inhalt')?.replaceChildren(...fehlerInhalt(e));
 }

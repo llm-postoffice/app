@@ -15,6 +15,8 @@ import { VERSION } from '../js/version.js';
 import { NETZ_WIEDER_MS, RUECKGAENGIG_MS } from '../js/schreiben.js';
 import { mockQuelle } from '../tests/hilfen/mockquelle.mjs';
 import { FENSTER_PNG, MESSLAUF, anhaengeDazu } from '../tests/hilfen/anhangdaten.mjs';
+import { TOUR_KEY } from '../js/tourstate.js';
+import { tourSteps } from '../js/toursteps.js';
 import { ERFUNDENES_TOKEN, REPO, SZENARIEN, TOKEN, eintraege, entwuerfe } from '../tests/hilfen/beispieldaten.mjs';
 import { IDS as FORM_IDS, folder as formFolder, previewRepo } from '../tests/hilfen/formdaten.mjs';
 
@@ -132,8 +134,11 @@ for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
   process.on(sig, async () => { await aufraeumen(); process.exit(code); });
 }
 
+// Die Einführungstour läge über jeder Seite: sie gilt als gesehen, außer die Adresse trägt `?tour` (Weg „Tour“)
+const TOUR_GESEHEN = JSON.stringify({ seen: tourSteps().map((s) => s.id), first_done: true });
 // Zeichnet Verstöße gegen die CSP und Fehler im Skript auf, ehe die Seite läuft.
 const WAECHTER = `window.__melde = [];
+  try { if (location.search !== '?tour') localStorage.setItem(${JSON.stringify(TOUR_KEY)}, ${JSON.stringify(TOUR_GESEHEN)}); } catch {}
   document.addEventListener('securitypolicyviolation', (e) => __melde.push('CSP ' + e.violatedDirective + ' ' + e.blockedURI), true);
   addEventListener('error', (e) => __melde.push('Fehler ' + e.message));
   addEventListener('unhandledrejection', (e) => __melde.push('Zusage abgelehnt ' + e.reason));`;
@@ -352,6 +357,32 @@ try {
   melde(await p.hash() === '#wartet', 'Zurück aus einem Hauptbereich führt nach Wartet, auch nach einem Wechsel zwischen Bereichen', await p.stand());
   await p.zurueck();
   melde(await p.draussen(), 'Zurück aus Wartet verlässt die App', await p.werte('location.href'));
+
+  // 1a. Einführungstour: einmal von selbst, Weiter und Zurück, das gezeigte Element führt weiter, unter Mehr wieder
+  const karte = `document.querySelector('.tour-card #tour-position')?.textContent ?? ''`;
+  const tourWeg = `${basis}?tour`;
+  p = await seite(t(''));
+  await p.werte(`localStorage.removeItem(${JSON.stringify(TOUR_KEY)})`);
+  // Unter CDP meldet Chromium navigator.webdriver, die App startet die Tour dann nicht: dieser Weg spielt das Gerät
+  p = await seite(`${tourWeg}#wartet`, 360, 800, false, `\nObject.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });`);
+  melde(await p.warte(`(${karte}) === '1 von 5'`), 'Tour: startet beim ersten Start von selbst', await p.werte(karte));
+  await p.tippe('.tour-card .gefuellt');
+  await p.tippe('#leiste a[href="#abnahmen"]');
+  melde(await p.warte(`(${karte}) === '3 von 5' && location.hash === '#abnahmen'`), 'Tour: das gezeigte Element führt zum Ziel und zum nächsten Schritt', `${await p.werte(karte)} ${await p.hash()}`);
+  await p.werte('history.back()');
+  melde(await p.warte(`(${karte}) === '2 von 5' && location.hash === '#abnahmen'`), 'Tour: Zurück geht einen Schritt zurück', `${await p.werte(karte)} ${await p.hash()}`);
+  await p.tippe('.tour-card .tour-end');
+  melde(await p.warte(`!document.querySelector('.tour') && !history.state?.tour && !document.querySelector('[inert]')`), 'Tour: Tour beenden räumt alles weg', await p.stand());
+  await p.neuLaden();
+  await p.ruhig();
+  melde(await p.werte(`!document.querySelector('.tour')`), 'Tour: startet nach dem Beenden nicht wieder', await p.werte(karte));
+  await p.tippe('#leiste a[href="#mehr"]');
+  await p.tippe('#einfuehrung');
+  melde(await p.warte(`(${karte}) === '1 von 5'`), 'Tour: Mehr öffnet sie wieder', await p.werte(karte));
+  for (let i = 0; i < 5; i++) await p.tippe('.tour-card .gefuellt');
+  melde(await p.warte(`!document.querySelector('.tour') && location.hash === '#mehr'`), 'Tour: Fertig schließt sie, Mehr bleibt stehen', await p.stand());
+  const tourMeldungen = (await p.werte('window.__melde')) ?? [];
+  melde(tourMeldungen.length === 0, 'Tour: keine Verstöße gegen die CSP, keine Skriptfehler', tourMeldungen.join('; '));
 
   // 2. Tiefer Link: der Stapel darunter wird aufgebaut
   p = await seite(t(`#eintrag/${ID}`));

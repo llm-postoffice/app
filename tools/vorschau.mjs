@@ -121,6 +121,20 @@ for (const wahl of [].concat(sz?.klick ?? [])) {
   (document.querySelector(wahl) ?? knopf).click();   // neu suchen: ein Abgleich kann die Ansicht in der Pause neu gezeichnet haben
   await new Promise((r) => setTimeout(r, 400));
 }
+// Introduction tour: a scenario with step N opens it as Help does (the same at every load, whatever was seen before)
+// and presses Next until that step stands
+if (sz?.tour) {
+  const gezeichnet = Date.now();
+  while (!document.querySelector('main > *') && Date.now() - gezeichnet < 4000) await new Promise((r) => setTimeout(r, 100));
+  app.tour();
+  const next = () => document.querySelector('.tour-card .gefuellt');
+  for (let i = 1; i <= sz.tour; i++) {
+    const erst = Date.now();
+    while (!next() && Date.now() - erst < 4000) await new Promise((r) => setTimeout(r, 100));
+    if (!next()) throw new Error('Tour fehlt');
+    if (i < sz.tour) next().click();
+  }
+}
 if (sz?.scroll) {
   // Der Renderer macht ein Bild vom sichtbaren Teil: ein Szenario kann Mehr zu einem Abschnitt scrollen (Überschrift oder id)
   const erst = Date.now();
@@ -168,6 +182,12 @@ export async function starteVorschau() {
       if (name && pfad === '/js/start.js') {
         a.writeHead(200, { 'content-type': TYP['.js'], 'cache-control': 'no-store' });
         a.end(einstieg(name));
+        return;
+      }
+      if (name && pfad === '/js/i18n.js' && SZENARIEN[name].language) {
+        // The app is fixed to German until every text is in the catalogue; a scenario may show another language
+        a.writeHead(200, { 'content-type': TYP['.js'], 'cache-control': 'no-store' });
+        a.end(`globalThis.APP_LANGUAGE = '${SZENARIEN[name].language}';\n${await readFile(join(wurzel, 'js/i18n.js'), 'utf8')}`);
         return;
       }
       if (name && pfad === '/sw.js') {

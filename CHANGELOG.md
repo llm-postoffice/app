@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+- **Einführung**: Eine kurze Tour mit fünf Schritten zeigt beim ersten Start die fünf Bereiche der unteren Leiste. **Mehr → Einführung** öffnet sie wieder. Wer die App schon nutzt, sieht sie nach dem Update einmal.
+
+## Unveröffentlicht
+
 - **Geänderte Einträge**: Nach `claude-post edit` zeigt die App den neuen Titel und Text statt der alten Fassung.
 - **Proben**: Einträge mit dem Etikett `probe` gelten 24 Stunden nach dem Anlegen als verworfen, wie im Postwerkzeug.
 - **Geheimnisse**: Vor dem Senden erkennt die App auch JWT, Bearer-Token, Web-Push-Abos, Werte hinter `private_key` und weitere Schlüsselarten.

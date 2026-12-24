@@ -152,6 +152,7 @@ export async function mehrAnsicht(welt, z, k) {
       el('p', {}, inst.satz),
       inst.schritte.length ? el('ol', { class: 'ablauf-schritte' }, inst.schritte.map((s) => el('li', {}, mitFett(s)))) : null,
       ...inst.hinweise.map((h) => el('p', { class: 'neben' }, mitFett(h)))),
+    ...(k.tour ? abschnitt(t('Help'), knopf(t('Tour'), { klasse: 'tonal', id: 'einfuehrung', an: () => k.tour() })) : []),
     ...abschnitt(t('This device'), werte, neu, el('div', { id: 'abgleich-stand' }, stand(z, k))),
     welt.hatStand ? el('p', { class: 'neben' }, t('Stored on this device: {entries}.', { entries: eintraegeText(welt.eintraege.size) })) : null,
   ];

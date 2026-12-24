@@ -601,3 +601,28 @@ body:has(.form-nav) { container: form / inline-size; }
   .form-nav { display: flex; }
   body:has(.form-nav) .aktion { display: none; }
 }
+
+/* Introduction tour: card at the element, the rest dimmed; js/tour.js sets the places. Nothing moves (GTO-3). */
+.tour {
+  position: fixed; inset: 0; z-index: 5; pointer-events: none;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);   /* read by tour.js */
+}
+.tour-shade { position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); pointer-events: auto; touch-action: none; }
+.tour-ring { position: absolute; border-radius: 12px; border: 3px solid var(--akzent); box-shadow: inset 0 0 0 2px var(--grund); }
+.tour-card {
+  --tip: 50%;   /* set by tour.js: where the tip points */
+  position: absolute; pointer-events: auto; width: min(400px, 100% - 32px); padding: 16px; border-radius: 16px;
+  display: flex; flex-direction: column; background: var(--flaeche); color: var(--text); outline: none;
+}
+.tour-card::before {
+  content: ""; position: absolute; left: calc(var(--tip) - 8px); top: -7px; width: 16px; height: 16px;
+  background: inherit; rotate: 45deg;
+}
+.tour-card.above::before { top: auto; bottom: -7px; }
+.tour-head { display: flex; align-items: baseline; gap: 16px; }
+.tour-head h2 { flex: 1; margin: 0; font-size: 1.125rem; line-height: 1.5rem; }
+.tour-head .neben { white-space: nowrap; }
+.tour-card p { margin: 4px 0 12px; overflow-y: auto; }
+.tour-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: none; }
+.tour-buttons .text { padding-inline: 12px; }
+.tour-buttons .tour-end { margin-right: auto; }
