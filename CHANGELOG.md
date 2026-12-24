@@ -1,5 +1,11 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Senden**: Eine Eingabe wartet nicht mehr auf den Abgleich, der nach einem Update minutenlang dauern kann. Die App liest nur den Eintrag frisch, prüft auf Konflikte und sendet.
+- Die Zeile der Sendung nennt den Schritt und bei Dateien den Fortschritt.
+- Antwortet GitHub 30 Sekunden lang nicht, versucht die App es erneut und schreibt dabei nichts doppelt.
+
 ## 20261224.02 (2026-12-24)
 
 - **Abgleich**: Die App holt die Dateiliste in Teilen. Sie bricht darum nicht mehr ab, wenn das Datenrepo groß wird. Der erste Abgleich nach dem Update holt die ganze Liste neu und dauert einmalig länger.

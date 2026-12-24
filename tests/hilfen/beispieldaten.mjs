@@ -211,7 +211,7 @@ export function schlangeWeiter() {
   const antwort = { eintrag: 'r2d4vn', art: 'antwort', wahl: 'A', zeit: z, gewartet: true };
   const nachtrag = { eintrag: 'k7m2qa', art: 'einsortieren', ziel: 'alpha', zeit: z + 60000, gewartet: true };
   return {
-    sendet: [{ id: 'x1', ...antwort, zustand: 'sendet' }, { id: 'x2', ...nachtrag, zustand: 'liegt' }, { id: 'x3', eintrag: 'm7q2ke', art: 'antwort', zeit: z + 90000, gewartet: true, zustand: 'liegt' }],
+    sendet: [{ id: 'x1', ...antwort, zustand: 'sendet', schritt: { was: 'hochladen', nr: 2, total: 3, fertig: 0, gesamt: 2 } }, { id: 'x2', ...nachtrag, zustand: 'liegt' }, { id: 'x3', eintrag: 'm7q2ke', art: 'antwort', zeit: z + 90000, gewartet: true, zustand: 'liegt' }],
     versuch: [{ id: 'x4', ...antwort, zustand: 'liegt', nichtVor: JETZT + 40000, grund: 'GitHub antwortet mit Status 503.' }, { id: 'x5', ...nachtrag, zustand: 'liegt', nichtVor: JETZT + 40000 }],
     raus: [{ id: 'x6', ...antwort, zustand: 'gesendet', zeit: JETZT - 8000 }, { id: 'x7', ...nachtrag, zustand: 'gesendet', zeit: JETZT - 5000 }],
   };

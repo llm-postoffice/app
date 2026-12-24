@@ -290,6 +290,7 @@ test('Die Warteschlange hält den Inhalt der Anhänge auf dem Gerät: ohne Netz 
   netz = true;
   a.uhrwerk.jetzt += 60_000;
   await a.schreiber.lauf();
+  await a.schreiber.nachlauf;
   assert.equal(eigene(a.q).length, 1);
   assert.deepEqual(await a.db.alle('schlange'), []);
   assert.ok([...a.q.dateien.keys()].some((p) => /attachments\/[0-9A-Z]{26}\/fenster\.png$/.test(p)));

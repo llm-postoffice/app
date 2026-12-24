@@ -34,9 +34,12 @@ arbeitet offline mit einer Warteschlange.
   `erledigen`, `einsortieren`, `anlegen` reihen eine Sendung in die Warteschlange (Speicher `schlange`) und geben
   `{ ok, id }`, `{ ok: false, fehler }` oder `{ ok: false, pruefung }` zurück; `rangAendern`, `eintragVerwerfen`, `neuAdressieren`, `nachtragen` und `erledigen` mit Ergebnis gehören zum Blatt Bearbeiten (`js/bearbeiten.js`, Adresse `#eintrag/ID/bearbeiten`, Variante A laut Wahl, Entwürfe in `docs/entwicklung/ansichten/bearbeiten/`; `handlungenVon` nennt `bearbeiten` für jeden offenen Eintrag, `welt.hostNamen` liefert die Rechner); `senden`, `erneut`, `verwerfen` (Sendung, nicht `eintragVerwerfen`) und
   `rueckgaengig` sind die Eingriffe des Nutzers. Eine Sendung wartet zehn Sekunden (Hinweis mit **Rückgängig**,
-  `hinweis.js`), gleicht dann bedingt ab, prüft auf Konflikte (schon beantwortet, einsortiert, erledigt) und geht als ein
+  `hinweis.js`), liest dann nur die betroffenen Eintragsordner frisch (`fetchFolders` in `abgleich.js`, nie den vollen
+  Abgleich abwarten: der läuft nach dem Senden im Hintergrund, Tests warten auf `nachlauf`), prüft auf Konflikte (schon
+  beantwortet, einsortiert, erledigt), zeigt Schritt und Fortschritt in ihrer Zeile (`schritt`) und geht als ein
   Commit über die Git-Data-API raus (`senden.js`: Kopf, Blobs, Baum, Commit, Zweig ohne force, mindestens 1 s zwischen
-  schreibenden Anfragen, Neubau bei 409 und 422). Die Dateien einer Sendung baut `dateien.js` Zeichen für Zeichen wie das
+  schreibenden Anfragen, Neubau bei 409 und 422). Jede Anfrage hat ein Zeitlimit von 30 s und drei Versuche (`deadline.js`);
+  das Verschieben des Zweigs wird nie blind wiederholt, erst liest die App den Kopf. Die Dateien einer Sendung baut `dateien.js` Zeichen für Zeichen wie das
   Postwerkzeug (Testfälle `write`), ULIDs und neue IDs `erzeugen.js` (`crypto.getRandomValues`, Uhr gegen den `Date`-Kopf
   korrigiert). Die Ansichten gehen über `absenden.js`: eine abgelehnte Eingabe zeigt ein Band (ein Geheimnis geht nie raus,
   Personendaten mit **Trotzdem senden**). `app.js` baut den Schreiber, wenn ein `fetch` kommt; ohne Schreiber (nur in Tests)

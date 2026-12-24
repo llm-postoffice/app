@@ -6,12 +6,14 @@
 // GitHub verlangt mindestens eine Sekunde zwischen zwei schreibenden Anfragen; eine Sendung hat darum mindestens vier
 // Sekunden (drei Blobs und der Rest kommen dazu). Fetch, Uhr und Warten sind Parameter, damit node --test sie prüft.
 import { API, AbgleichFehler, antwortFehler } from './abgleich.js';
+import { DEADLINE_MS, DeadlineError, TRIES, fetchWithDeadline, withRetries } from './deadline.js';
 import { ID_RE } from './format.js';
 import { ANHANG_MAX, basisGroesse, nameGueltig } from './anhaenge.js';
 
 export const SCHREIBABSTAND_MS = 1000;
 /** So oft baut die App auf einem bewegten Zweig neu auf, bevor sie aufgibt. */
 export const NEUBAU_MAX = 5;
+const WALK_MAX = 20;   // parents read to find an own commit below a newer head
 const REPO_RE = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/;
 const ZWEIG_RE = /^[A-Za-z0-9_./-]+$/;
 
@@ -61,11 +63,14 @@ export function pruefeDateien(dateien) {
  *   dateien  neue Dateien; ein Pfad, der es schon gibt, wäre überschrieben: die ULIDs und IDs machen das unmöglich
  *   nachricht  Text des Commits
  *   takt     schreibTakt()
- *   bei(zustand)  meldet { phase: 'kopf' | 'blobs' | 'baum' | 'commit' | 'zweig', versuch }
+ *   bei(zustand)  meldet { phase: 'kopf' | 'blobs' | 'baum' | 'commit' | 'zweig', versuch }; for 'blobs' also fertig and
+ *                 gesamt; { phase: 'wiederholen', versuch, gesamt } before a request without an answer is sent again
+ *   ms      deadline per request. Reads, blobs, trees and commits are sent again (they change nothing a reader sees);
+ *           the move of the branch is not: first the branch is read, and if an own commit is on it, the submission is done.
  * Ergebnis: { commit, versuche, serverzeit } (serverzeit: Date-Kopf der letzten Antwort in ms oder null).
  * Fehler: AbgleichFehler mit art token, limit, verboten, nicht-gefunden, netz, antwort, einstellung, ungueltig.
  */
-export async function sendeCommit({ fetch, quelle, dateien, nachricht, takt = schreibTakt(), jetzt = () => Date.now(), bei = () => {}, signal }) {
+export async function sendeCommit({ fetch, quelle, dateien, nachricht, takt = schreibTakt(), jetzt = () => Date.now(), bei = () => {}, signal, ms = DEADLINE_MS }) {
   const m = REPO_RE.exec(quelle?.repo ?? '');
   const zweig = quelle?.zweig ?? 'main';
   if (!m || !ZWEIG_RE.test(zweig) || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Zweig oder Token fehlt');
@@ -73,18 +78,30 @@ export async function sendeCommit({ fetch, quelle, dateien, nachricht, takt = sc
   pruefeDateien(dateien);
   let serverzeit = null;
 
+  const noAnswer = () => new AbgleichFehler('netz', 'Keine Antwort von GitHub', { frist: ms });
   async function rufe(methode, pfad, body, erlaubt = []) {
+    const tries = methode === 'PATCH' ? 1 : TRIES;
+    try {
+      return await withRetries(() => einmal(methode, pfad, body, erlaubt), { tries, onRetry: (versuch, gesamt) => bei({ phase: 'wiederholen', versuch, gesamt }) });
+    } catch (e) {
+      if (e instanceof DeadlineError) throw noAnswer();
+      throw e;
+    }
+  }
+
+  async function einmal(methode, pfad, body, erlaubt) {
     const schreibt = methode !== 'GET';
     if (schreibt) await takt.vorSchreiben();
     if (signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Senden abgebrochen');
     let res;
     try {
-      res = await fetch(`${API}/repos/${quelle.repo}${pfad}`, {
+      res = await fetchWithDeadline(fetch, `${API}/repos/${quelle.repo}${pfad}`, {
         method: methode, signal, cache: 'no-store',
         headers: { Authorization: `Bearer ${quelle.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
-      });
+      }, { ms });
     } catch (e) {
+      if (e instanceof DeadlineError) throw e;
       if (e?.name === 'AbortError' || signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Senden abgebrochen');
       throw new AbgleichFehler('netz', 'Keine Antwort von GitHub', { ursache: String(e?.message ?? e) });
     } finally {
@@ -113,14 +130,24 @@ export async function sendeCommit({ fetch, quelle, dateien, nachricht, takt = sc
 
   bei({ phase: 'kopf', versuch: 1 });
   let k = await kopf();
-  bei({ phase: 'blobs', versuch: 1 });
   const eintraege = [];
   for (const d of dateien) {
+    bei({ phase: 'blobs', versuch: 1, fertig: eintraege.length, gesamt: dateien.length });
     // Text geht als UTF-8, Anhänge als Base64: GitHub legt die Bytes unverändert ab
     const { daten } = await rufe('POST', '/git/blobs', d.base64 !== undefined ? { content: d.base64, encoding: 'base64' } : { content: d.inhalt, encoding: 'utf-8' });
     if (typeof daten?.sha !== 'string') throw new AbgleichFehler('antwort', 'GitHub legt den Blob nicht an');
     eintraege.push({ path: d.pfad, mode: '100644', type: 'blob', sha: daten.sha });
   }
+  // Own commits whose move of the branch got no answer: one of them may be on the branch after all
+  const open = [];
+  async function landed(head) {
+    for (let n = 0, sha = head; n < WALK_MAX && typeof sha === 'string'; n++) {
+      if (open.includes(sha)) return sha;
+      sha = await lies((d) => d?.parents?.[0]?.sha, `/git/commits/${sha}`);
+    }
+    return null;
+  }
+
   for (let versuch = 1; versuch <= NEUBAU_MAX; versuch++) {
     bei({ phase: 'baum', versuch });
     const baum = (await rufe('POST', '/git/trees', { base_tree: k.baum, tree: eintraege })).daten;
@@ -128,11 +155,20 @@ export async function sendeCommit({ fetch, quelle, dateien, nachricht, takt = sc
     const commit = (await rufe('POST', '/git/commits', { message: nachricht, tree: baum?.sha, parents: [k.sha] })).daten;
     if (typeof baum?.sha !== 'string' || typeof commit?.sha !== 'string') throw new AbgleichFehler('antwort', 'GitHub legt Baum oder Commit nicht an');
     bei({ phase: 'zweig', versuch });
-    const r = await rufe('PATCH', `/git/refs/heads/${zweig}`, { sha: commit.sha, force: false }, [409, 422]);
-    if (r.status < 300) return { commit: commit.sha, versuche: versuch, serverzeit };
-    // 409 oder 422: der Zweig ist weitergerückt oder die Anfrage ist falsch. Bewegt hat er sich, wenn der Kopf ein anderer ist.
+    let r = null;
+    try { r = await rufe('PATCH', `/git/refs/heads/${zweig}`, { sha: commit.sha, force: false }, [409, 422]); } catch (e) {
+      if (!e.frist) throw e;
+      open.push(commit.sha);
+    }
+    if (r && r.status < 300) return { commit: commit.sha, versuche: versuch, serverzeit };
+    // No answer, 409 or 422: look at the branch before writing again. It moved if its head is another one.
     const neu = await kopf();
-    if (neu.sha === k.sha) throw new AbgleichFehler('antwort', `GitHub lehnt das Verschieben des Zweigs ab (Status ${r.status})`, { status: r.status });
+    if (neu.sha !== k.sha && open.length) {
+      const da = await landed(neu.sha);
+      if (da) return { commit: da, versuche: versuch, serverzeit };
+    }
+    if (r && neu.sha === k.sha) throw new AbgleichFehler('antwort', `GitHub lehnt das Verschieben des Zweigs ab (Status ${r.status})`, { status: r.status });
+    if (!r && versuch >= TRIES) throw noAnswer();
     k = neu;
   }
   throw new AbgleichFehler('antwort', 'Der Zweig bewegt sich zu oft; die Sendung bleibt in der Schlange', { status: 409 });

@@ -131,6 +131,7 @@ test('without network the form waits and goes out with the next run', async () =
   assert.match(a.meldungen[0], /^Formular wartet auf Netz/);
   online = true;
   await a.schreiber.weckeNetz();
+  await a.schreiber.nachlauf;
   assert.equal(own(a).length, 1);
   assert.deepEqual(await queue(a), []);
 });
