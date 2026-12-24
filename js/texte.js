@@ -36,6 +36,12 @@ export function abgleichZeile(zustand, jetzt) {
 
 /** Fortschritt mit echter Gesamtzahl (URM-3): Text und Werte für den Balken; ohne Gesamtzahl unbestimmt. */
 export function fortschrittAnzeige(fortschritt) {
+  if (fortschritt?.phase === 'baum' && fortschritt.gesamt) {
+    return {
+      text: t('Syncing: file list, part {done} of {total}', { done: fortschritt.fertig, total: fortschritt.gesamt }),
+      wert: fortschritt.fertig, max: fortschritt.gesamt,
+    };
+  }
   if (!fortschritt || fortschritt.phase !== 'dateien' || !fortschritt.gesamt) {
     return { text: t('Syncing: fetching the file list'), wert: null, max: null };
   }

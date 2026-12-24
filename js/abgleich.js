@@ -1,13 +1,16 @@
 // Abgleich: liest die Einträge aus dem Datenrepo über die GitHub-API in die Datenbank des Geräts. Gewählt nach der
 // Probe E6 (Archiv scheitert an CORS, verschachtelte GraphQL-Bäume sind unzuverlässig):
-//  1. Baum per REST (git/trees, recursive) mit eigenem If-None-Match und cache 'no-store' (GitHub sendet max-age=60);
-//     304 kostet kein Limit. Gefiltert auf projects.md und die Dateien der Eintragsordner unter entries/.
+//  1. Baum per REST (git/trees) mit cache 'no-store' (GitHub sendet max-age=60). The whole tree never comes in one
+//     request, since GitHub cuts a list off at 100,000 entries or 7 MB: first the root (with our own If-None-Match; a 304
+//     costs no limit), then entries/, both without recursive, then recursive only the folders below entries/ whose tree
+//     sha is new. Gefiltert auf projects.md und die Dateien der Eintragsordner unter entries/.
 //  2. Fehlende Prüfsummen per GraphQL object(oid:) in Stapeln bis 250 Aliase (485 gingen in einem Aufruf, 2,1 s, 1 Punkt).
 //     Der POST bleibt ohne no-store, damit der Preflight im Cache bleibt.
 //  3. Rückfall bei Fehlern von GraphQL: REST-Blobs mit vier gleichzeitigen Anfragen.
 // Der Abgleich bekommt fetch und die Datenbank als Parameter und läuft so unter node --test gegen eine Mock-Quelle.
 // Fortsetzung: Ein neuer Baum steht als 'neu' in der Datenbank, jede geladene Datei ist sofort gespeichert; bricht der
-// Abgleich ab, macht der nächste dort weiter. Erst wenn alle Dateien da sind, wird 'neu' zu 'stand', und was der Baum
+// Abgleich ab, macht der nächste dort weiter. The same holds for the list itself: each folder of it is stored in 'baum' as
+// 'ordner:NAME' as soon as it arrives. Erst wenn alle Dateien da sind, wird 'neu' zu 'stand', und was der Baum
 // nicht mehr nennt, fällt weg. Gelesen wird immer aus 'stand', der Zustand springt also nie halb um.
 
 import { ANHANG_MAX, anhangPfad } from './anhaenge.js';
@@ -15,6 +18,8 @@ import { ANHANG_MAX, anhangPfad } from './anhaenge.js';
 export const API = 'https://api.github.com';
 export const STAPEL = 250;
 export const PARALLEL = 4;
+const FOLDER = 'ordner:';            // key prefix of a stored folder of the list in the store 'baum'
+const PROGRESS_FROM = 10;            // report the list as progress only when more folders than this are due
 const SHA_RE = /^[0-9a-f]{40}$/;
 const REPO_RE = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/;
 const ZWEIG_RE = /^[A-Za-z0-9_./-]+$/;
@@ -99,30 +104,87 @@ export const liestApp = (pfad) => pfad === 'projects.md' || (pfad.startsWith('en
 
 /**
  * The rule by which a stored state was read. A state with another one gets no ETag, so the tree comes in full once and
- * the paths added since are loaded. Raise it whenever liestApp reads more.
+ * the paths added since are loaded. Raise it whenever liestApp reads more or the stored form of the list changes.
  */
-export const LESART = 1;
+export const LESART = 2;
 
-async function holeBaum(ctx, etag) {
+/** One request for one tree (a branch or a tree sha); null on 304. */
+async function holeBaum(ctx, ref, { etag = null, recursive = false } = {}) {
   const k = kopf(ctx);
   if (etag) k['If-None-Match'] = etag;
-  const res = await anfrage(ctx, 'baum', `${API}/repos/${ctx.repo}/git/trees/${ctx.zweig}?recursive=1`, { headers: k, cache: 'no-store' });
+  const res = await anfrage(ctx, 'baum', `${API}/repos/${ctx.repo}/git/trees/${ref}${recursive ? '?recursive=1' : ''}`, { headers: k, cache: 'no-store' });
   if (res.status === 304) return null;
   if (!res.ok) throw await antwortFehler(res, ctx.jetzt);
   const j = await jsonVon(res);
   if (j.truncated) throw new AbgleichFehler('zu-gross', 'Die Liste der Dateien ist zu groß für eine Anfrage');
   // Eine Antwort ohne Liste darf nie als leeres Repo gelten: der Abschluss räumt, was der Baum nicht nennt, weg.
   if (!Array.isArray(j.tree) || typeof j.sha !== 'string') throw new AbgleichFehler('antwort', 'GitHub liefert keine Dateiliste', { status: res.status });
-  const eintraege = j.tree
-    .filter((t) => t.type === 'blob' && SHA_RE.test(t.sha) && liestApp(t.path))
-    .map((t) => ({ pfad: t.path, sha: t.sha }));
-  const anhaenge = [];
-  for (const t of j.tree) {
-    if (t.type !== 'blob' || !SHA_RE.test(t.sha)) continue;
-    const a = anhangPfad(t.path);
-    if (a) anhaenge.push({ ...a, sha: t.sha, groesse: Number.isFinite(t.size) ? t.size : 0 });
+  return { sha: j.sha, etag: res.headers.get('etag'), tree: j.tree };
+}
+
+/** Adds what the app keeps of one blob of a tree to { eintraege, anhaenge }; `praefix` is the folder of the tree. */
+function merke(liste, t, praefix) {
+  if (t.type !== 'blob' || !SHA_RE.test(t.sha)) return;
+  const pfad = praefix + t.path;
+  if (liestApp(pfad)) liste.eintraege.push({ pfad, sha: t.sha });
+  const a = anhangPfad(pfad);
+  if (a) liste.anhaenge.push({ ...a, sha: t.sha, groesse: Number.isFinite(t.size) ? t.size : 0 });
+}
+
+const anhaengen = (liste, teil) => {
+  for (const e of teil.eintraege) liste.eintraege.push(e);
+  for (const a of teil.anhaenge) liste.anhaenge.push(a);
+};
+
+/**
+ * The files below entries/ (tree `sha`). Only folders whose tree sha is not stored yet are asked for; each one is stored as
+ * soon as it arrives, so an interrupted first sync continues instead of starting over.
+ */
+async function listeEntries(ctx, db, sha, bei) {
+  const oben = await holeBaum(ctx, sha);
+  const gemerkt = new Map((await db.alle('baum')).filter((s) => s.name.startsWith(FOLDER)).map((s) => [s.name, s]));
+  const ordner = oben.tree.filter((t) => t.type === 'tree' && SHA_RE.test(t.sha));
+  const offen = ordner.filter((o) => {
+    const s = gemerkt.get(FOLDER + o.path);
+    return s?.sha !== o.sha || s.lesart !== LESART;
+  });
+  let fertig = 0;
+  const melde = () => { if (offen.length > PROGRESS_FROM) bei({ phase: 'baum', fertig, gesamt: offen.length }); };
+  melde();
+  await nebenher(offen, ctx.parallel, async (o) => {
+    const teil = await holeBaum(ctx, o.sha, { recursive: true });
+    const satz = { name: FOLDER + o.path, sha: o.sha, lesart: LESART, eintraege: [], anhaenge: [] };
+    for (const t of teil.tree) merke(satz, t, `entries/${o.path}/`);
+    await db.schreibe('baum', satz);
+    gemerkt.set(satz.name, satz);
+    fertig++;
+    melde();
+  });
+  const liste = { eintraege: [], anhaenge: [] };
+  for (const t of oben.tree) {
+    if (t.type === 'tree') { const s = gemerkt.get(FOLDER + t.path); if (s) anhaengen(liste, s); } else merke(liste, t, 'entries/');
   }
-  return { sha: j.sha, etag: res.headers.get('etag'), eintraege, anhaenge };
+  const namen = new Set(ordner.map((o) => FOLDER + o.path));
+  const alt = [...gemerkt.keys()].filter((n) => !namen.has(n));
+  if (alt.length) await db.aendere(alt.map((n) => ({ speicher: 'baum', entferne: n })));
+  return liste;
+}
+
+/**
+ * The file list of the root tree `wurzel`. `vorher` is a stored state read by the same rule, or null: if entries/ did not
+ * change since, its list is taken over without a request.
+ */
+async function listeVon(ctx, db, wurzel, vorher, bei) {
+  const liste = { entries: null, eintraege: [], anhaenge: [] };
+  for (const t of wurzel.tree) {
+    if (t.type === 'tree' && t.path === 'entries' && SHA_RE.test(t.sha)) {
+      liste.entries = t.sha;
+      anhaengen(liste, vorher?.entries === t.sha ? {
+        eintraege: vorher.eintraege.filter((e) => e.pfad.startsWith('entries/')), anhaenge: vorher.anhaenge,
+      } : await listeEntries(ctx, db, t.sha, bei));
+    } else merke(liste, t, '');
+  }
+  return liste;
 }
 
 /** Holt Blobs per GraphQL; liefert Map sha zu Text für alles, was ganz und als Text kam. */
@@ -163,13 +225,16 @@ async function restBlob(ctx, sha) {
 async function nebenher(liste, n, arbeit) {
   let i = 0;
   let gestoppt = false;
+  let fehler;
   const lauf = async () => {
     while (!gestoppt && i < liste.length) {
       const x = liste[i++];
-      try { await arbeit(x); } catch (e) { gestoppt = true; throw e; }
+      try { await arbeit(x); } catch (e) { if (!gestoppt) fehler = e; gestoppt = true; }
     }
   };
+  // Waits for the running calls too: nothing may still write into the database after the sync has ended (sign-out).
   await Promise.all(Array.from({ length: Math.min(n, liste.length) }, lauf));
+  if (gestoppt) throw fehler;
 }
 
 const ENDGUELTIG = new Set(['token', 'limit', 'verboten', 'nicht-gefunden', 'abgebrochen', 'einstellung']);
@@ -179,7 +244,8 @@ const ENDGUELTIG = new Set(['token', 'limit', 'verboten', 'nicht-gefunden', 'abg
  *   fetch   wie window.fetch
  *   db      Datenbank (speicher.js)
  *   quelle  { repo: 'EIGENTÜMER/NAME', token, zweig: 'main' }
- *   jetzt   Uhr in ms; bei(zustand) meldet { phase: 'baum' | 'dateien' | 'fertig', fertig, gesamt }
+ *   jetzt   Uhr in ms; bei(zustand) meldet { phase: 'baum' | 'dateien' | 'fertig', fertig, gesamt }; for 'baum' the two
+ *           numbers count folders of the list and are missing while only a few are due
  *   signal  AbortSignal; stapel und parallel ändern die Größen (für Tests)
  * Ergebnis: { art: 'unveraendert' | 'aktualisiert', dateien, neu, anfragen: { baum, graphql, rest }, limit, serverzeit }.
  * Fehler: AbgleichFehler.
@@ -189,7 +255,7 @@ export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), 
   const zweig = quelle?.zweig ?? 'main';
   if (!m || !ZWEIG_RE.test(zweig) || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Zweig oder Token fehlt');
   const ctx = {
-    fetch, signal, jetzt, repo: quelle.repo, eigentuemer: m[1], name: m[2], zweig, token: quelle.token,
+    fetch, signal, jetzt, repo: quelle.repo, eigentuemer: m[1], name: m[2], zweig, token: quelle.token, parallel,
     anfragen: { baum: 0, graphql: 0, rest: 0 }, limit: null, serverzeit: null,
   };
   bei({ phase: 'baum' });
@@ -198,15 +264,16 @@ export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), 
   // Ein Stand aus einer Fassung ohne Anhänge hat keine Liste davon: ohne ETag kommt der Baum noch einmal ganz
   const vorher = neu ?? stand;
   const kennt = vorher?.lesart === LESART && Array.isArray(vorher.anhaenge);
-  const baum = await holeBaum(ctx, kennt ? vorher.etag ?? null : null);
+  const baum = await holeBaum(ctx, zweig, { etag: kennt ? vorher.etag ?? null : null });
   let ziel = neu ?? stand;
   if (baum) {
-    if (stand && stand.sha === baum.sha && stand.lesart === LESART) {
+    if (stand && stand.sha === baum.sha && stand.lesart === LESART && Array.isArray(stand.anhaenge)) {
       // Derselbe Inhalt unter neuer Kennung (etwa nach einem Revert): nichts zu laden, nur die Kennung merken.
-      ziel = { ...stand, etag: baum.etag, anhaenge: baum.anhaenge, lesart: LESART };
+      ziel = { ...stand, etag: baum.etag };
       await db.aendere([{ speicher: 'baum', setze: ziel }, { speicher: 'baum', entferne: 'neu' }]);
     } else {
-      ziel = { name: 'neu', sha: baum.sha, etag: baum.etag, eintraege: baum.eintraege, anhaenge: baum.anhaenge, vollstaendig: false, zeit: jetzt(), geprueft: null, lesart: LESART };
+      const liste = await listeVon(ctx, db, baum, kennt ? vorher : null, bei);
+      ziel = { name: 'neu', sha: baum.sha, etag: baum.etag, ...liste, vollstaendig: false, zeit: jetzt(), geprueft: null, lesart: LESART };
       await db.schreibe('baum', ziel);
     }
   }

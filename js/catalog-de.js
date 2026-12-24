@@ -25,6 +25,7 @@ export const MESSAGES = {
   "not signed in": "nicht angemeldet",
   "not synced yet": "noch nicht abgeglichen",
   "Syncing: fetching the file list": "Abgleich läuft: Dateiliste wird geholt",
+  "Syncing: file list, part {done} of {total}": "Abgleich läuft: Dateiliste, Teil {done} von {total}",
   "If syncing is interrupted, it continues where it stopped the next time you open the app.": "Wenn der Abgleich abbricht, geht er beim nächsten Öffnen dort weiter, wo er aufgehört hat.",
   "in memory only": "nur im Arbeitsspeicher",
   "This browser does not allow persistent storage. Everything is gone once you close the app.": "Dieser Browser erlaubt keinen dauerhaften Speicher. Nach dem Schließen der App ist alles weg.",

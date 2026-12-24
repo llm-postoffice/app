@@ -8,6 +8,8 @@
 //   baum           Schlüssel name      { name, sha, etag, eintraege, vollstaendig, zeit, geprueft }
 //                                        name 'stand': der zuletzt vollständig geladene Baum, aus ihm wird gelesen
 //                                        name 'neu':   ein Baum, der noch lädt; der Abgleich setzt dort fort
+//                                        name 'ordner:XX': { name, sha, lesart, eintraege, anhaenge } one folder of the
+//                                        file list below entries/, kept while its tree sha stays the same
 //                                        eintraege: [{ pfad, sha }] nur entries/ und projects.md
 //                                        anhaenge: [{ id, ulid, name, sha, groesse }] die Anhänge im Baum (ohne Inhalt)
 //   schlange       Schlüssel id        { id, zustand, ... }          Antworten und Einträge, die noch nicht gesendet

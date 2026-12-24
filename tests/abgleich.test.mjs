@@ -28,7 +28,7 @@ test('erster Abgleich: Baum, ein GraphQL-Aufruf, nur entries/ und projects.md, F
   const r = await lauf(q, db, { bei: (z) => meldungen.push(z) });
   assert.equal(r.art, 'aktualisiert');
   assert.equal(r.dateien, 11);   // 5 * 2 + projects.md
-  assert.deepEqual(r.anfragen, { baum: 1, graphql: 1, rest: 0 });
+  assert.deepEqual(r.anfragen, { baum: 3, graphql: 1, rest: 0 });
   assert.equal(r.limit.verbleibend, 4990);
   const stand = await leseStand(db);
   assert.deepEqual([...stand.pfade.keys()].filter((p) => !p.startsWith('entries/')), ['projects.md']);
@@ -74,11 +74,11 @@ test('a state without lesart takes the whole tree once although sha and ETag sti
   assert.equal(lesart, LESART);
   const sha = old.eintraege.find((e) => e.pfad === form).sha;
   await db.schreibe('baum', { ...old, eintraege: old.eintraege.filter((e) => e.pfad !== form) });
-  await db.aendere([{ speicher: 'dateien', entferne: sha }]);
+  await db.aendere([{ speicher: 'dateien', entferne: sha }, { speicher: 'baum', entferne: 'ordner:k7' }]);
   const before = q.protokoll.length;
   const r = await lauf(q, db);
   assert.equal(q.protokoll[before].kopf.get('if-none-match'), null);
-  assert.deepEqual(r.anfragen, { baum: 1, graphql: 1, rest: 0 });
+  assert.deepEqual(r.anfragen, { baum: 3, graphql: 1, rest: 0 });
   assert.equal((await leseStand(db)).pfade.get(form), '## Frage\n[ ] ja\n');
   assert.equal((await db.lies('baum', 'stand')).lesart, LESART);
   const next = await lauf(q, db);
@@ -89,8 +89,8 @@ test('a state without lesart takes the whole tree once although sha and ETag sti
 test('der Token geht als Bearer, der Baum mit no-store, GraphQL ohne; kein Token steht in einer Adresse', async () => {
   const q = mockQuelle({ dateien: repo(2) });
   await lauf(q, speicherDatenbank());
-  const [baum, graphql] = q.protokoll;
-  assert.equal(baum.cache, 'no-store');
+  const [wurzel, entries, ordner, graphql] = q.protokoll;
+  for (const b of [wurzel, entries, ordner]) assert.equal(b.cache, 'no-store');
   assert.equal(graphql.cache, undefined);
   assert.equal(graphql.methode, 'POST');
   assert.ok(q.protokoll.every((p) => p.kopf.get('authorization') === 'Bearer TESTTOKEN' && !p.url.includes('TESTTOKEN')));
@@ -119,7 +119,7 @@ test('neue Datei: der Baum kommt neu, GraphQL holt allein die neue Prüfsumme', 
   const r = await lauf(q, db);
   assert.equal(r.art, 'aktualisiert');
   assert.equal(r.neu, 1);
-  assert.deepEqual(r.anfragen, { baum: 1, graphql: 1, rest: 0 });
+  assert.deepEqual(r.anfragen, { baum: 3, graphql: 1, rest: 0 });   // root, entries/ and the changed folder
   assert.deepEqual(q.graphqlGroessen(), [7, 1]);   // erster Abgleich 7 Prüfsummen, danach eine
   assert.equal((await leseStand(db)).pfade.size, 8);
 });
@@ -208,7 +208,7 @@ test('GraphQL liefert ein Objekt nicht: genau dieses kommt per REST', async () =
   };
   const db = speicherDatenbank();
   const r = await abgleichen({ fetch: fetchOhneA0, db, quelle: QUELLE });
-  assert.deepEqual(r.anfragen, { baum: 1, graphql: 1, rest: 1 });
+  assert.deepEqual(r.anfragen, { baum: 3, graphql: 1, rest: 1 });
   assert.equal((await leseStand(db)).pfade.size, 7);
 });
 
@@ -271,4 +271,77 @@ test('ein Fehler mitten im Lauf lässt den bisherigen Stand unberührt', async (
   const nachher = await leseStand(db);
   assert.deepEqual([...nachher.pfade], [...vorher.pfade]);
   assert.equal((await db.lies('baum', 'neu')).vollstaendig, false);
+});
+
+/** A data repository whose whole tree is longer than one listing may be: `ordner` folders below entries/, one entry each. */
+function bigRepo(ordner = 30) {
+  const d = new Map([['projects.md', '# Projekte\n\n## demo\n']]);
+  const zeichen = 'abcdefghjkmnpqrstvwxyz0123456789';
+  for (let i = 0; i < ordner; i++) {
+    const id = `${zeichen[i % zeichen.length]}7m2qa`;
+    d.set(`entries/${id.slice(0, 2)}/${id}/0-entry.md`, `# Eintrag ${i}\n`);
+    d.set(`entries/${id.slice(0, 2)}/${id}/attachments/bild.png`, `png ${i}`);
+  }
+  return d;
+}
+const trees = (q, ab = 0) => q.protokoll.slice(ab).filter((p) => p.art === 'baum' || p.art === 'unterbaum').map((p) => new URL(p.url).pathname.split('/trees/')[1] + new URL(p.url).search);
+const GRENZE = 40;   // the whole tree of bigRepo() has 151 lines, entries/ 30, one folder at most 4
+
+test('a tree above the limit: root and entries/ flat, the folders one by one; one changed entry costs three requests', async () => {
+  const q = mockQuelle({ dateien: bigRepo(), grenze: GRENZE });
+  const whole = await q.fetch('https://api.github.com/repos/org/daten/git/trees/main?recursive=1', { headers: { authorization: 'Bearer TESTTOKEN' } });
+  assert.equal((await whole.json()).truncated, true);
+  q.protokoll.length = 0;
+  const db = speicherDatenbank();
+  const meldungen = [];
+  const r = await lauf(q, db, { bei: (m) => meldungen.push(m) });
+  assert.equal(r.dateien, 31);
+  assert.deepEqual(r.anfragen, { baum: 32, graphql: 1, rest: 0 });
+  assert.equal(trees(q).filter((t) => t.endsWith('?recursive=1')).length, 30);
+  assert.equal(trees(q)[0], 'main');
+  assert.equal((await db.lies('baum', 'stand')).anhaenge.length, 30);
+  const liste = meldungen.filter((m) => m.phase === 'baum' && m.gesamt);
+  assert.deepEqual([liste[0].fertig, liste.at(-1).fertig, liste.at(-1).gesamt], [0, 30, 30]);
+
+  q.dateien.set('entries/a7/a7m2qa/01M7CQZS800000000000000002-addendum.md', 'neu');
+  const before = q.protokoll.length;
+  const next = await lauf(q, db);
+  assert.equal(next.neu, 1);
+  assert.equal(next.anfragen.baum, 3);
+  assert.equal(trees(q, before).filter((t) => t.endsWith('?recursive=1')).length, 1);
+  const stand = await leseStand(db);
+  assert.equal(stand.pfade.get('entries/a7/a7m2qa/01M7CQZS800000000000000002-addendum.md'), 'neu');
+  assert.equal(stand.pfade.size, 32);
+  assert.equal(stand.baum.anhaenge.length, 30);
+
+  const unchanged = await lauf(q, db);
+  assert.equal(unchanged.art, 'unveraendert');
+  assert.equal(unchanged.anfragen.baum, 1);
+});
+
+test('entries/ unchanged: only the root is asked; a folder that is gone takes its stored list with it', async () => {
+  const q = mockQuelle({ dateien: bigRepo(3) });
+  const db = speicherDatenbank();
+  await lauf(q, db);
+  q.dateien.set('projects.md', '# Projekte\n');
+  assert.equal((await lauf(q, db)).anfragen.baum, 1);
+  assert.equal((await leseStand(db)).pfade.size, 4);
+  for (const p of [...q.dateien.keys()]) if (p.startsWith('entries/a7/')) q.dateien.delete(p);
+  assert.equal((await lauf(q, db)).anfragen.baum, 2);
+  assert.deepEqual((await db.schluessel('baum')).sort(), ['ordner:b7', 'ordner:c7', 'stand']);
+  assert.equal((await leseStand(db)).pfade.size, 3);
+});
+
+test('an interrupted list continues: stored folders are not asked again', async () => {
+  let gebremst = true;
+  const q = mockQuelle({ dateien: bigRepo(), grenze: GRENZE, vorher: (a) => (gebremst && a.art === 'unterbaum' && a.n === 12 ? antwort(403, { 'x-ratelimit-remaining': '0' }) : undefined) });
+  const db = speicherDatenbank();
+  assert.equal((await fehlerArt(lauf(q, db, { parallel: 1 }))).art, 'limit');
+  assert.equal(await leseStand(db), null);
+  gebremst = false;
+  const before = q.protokoll.length;
+  await lauf(q, db);
+  // 11 answers were entries/ and ten folders
+  assert.equal(trees(q, before).filter((t) => t.endsWith('?recursive=1')).length, 20);
+  assert.equal((await leseStand(db)).pfade.size, 31);
 });

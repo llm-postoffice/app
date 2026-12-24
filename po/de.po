@@ -80,6 +80,9 @@ msgstr "noch nicht abgeglichen"
 msgid "Syncing: fetching the file list"
 msgstr "Abgleich läuft: Dateiliste wird geholt"
 
+msgid "Syncing: file list, part {done} of {total}"
+msgstr "Abgleich läuft: Dateiliste, Teil {done} von {total}"
+
 msgid "If syncing is interrupted, it continues where it stopped the next time you open the app."
 msgstr "Wenn der Abgleich abbricht, geht er beim nächsten Öffnen dort weiter, wo er aufgehört hat."
 

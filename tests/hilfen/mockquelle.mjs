@@ -77,8 +77,9 @@ const json = (obj, status = 200, kopf = {}) => new Response(JSON.stringify(obj),
  * @param {boolean} [o.darfSchreiben]      false: schreibende Anfragen antworten 403 wie bei einem Token ohne Schreibrecht
  * @param {(c:object)=>void} [o.beiCommit] wird gerufen, sobald ein Commit den Zweig verschoben hat ({ sha, message, dateien })
  * @param {string} [o.zweig]               Name des Zweigs
+ * @param {number} [o.grenze]              most entries one tree listing gives; more come cut off (truncated: true)
  */
-export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', vorher, verzoegerung = 0, amNetz = () => true, serverzeit = () => 1700000000000, darfSchreiben = true, beiCommit = null, zweig = 'main' }) {
+export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', vorher, verzoegerung = 0, grenze = Infinity, amNetz = () => true, serverzeit = () => 1700000000000, darfSchreiben = true, beiCommit = null, zweig = 'main' }) {
   const protokoll = [];
   const zaehler = { baum: 0, graphql: 0, blob: 0 };
   let gleichzeitig = 0;
@@ -93,12 +94,25 @@ export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', v
     const eintraege = [...dateien].map(([path, text]) => ({ path, mode: '100644', type: 'blob', sha: blobSha(text), size: byteLaenge(text) }));
     const ordner = new Set();
     for (const [path] of dateien) for (let i = path.indexOf('/'); i > 0; i = path.indexOf('/', i + 1)) ordner.add(path.slice(0, i));
-    const baeume = [...ordner].map((path) => ({ path, mode: '040000', type: 'tree', sha: blobSha(`ordner ${path}`) }));
+    // as in Git, the sha of a folder changes exactly when something below it changes
+    const inhalt = new Map([...ordner].map((path) => [path, []]));
+    for (const e of eintraege) for (const [path, liste] of inhalt) if (e.path.startsWith(`${path}/`)) liste.push(`${e.path.slice(path.length + 1)}:${e.sha}`);
+    const baeume = [...ordner].map((path) => ({ path, mode: '040000', type: 'tree', sha: sha1Hex(kodiere(`ordner\n${inhalt.get(path).sort().join('\n')}`)) }));
     const alle = [...baeume, ...eintraege].sort((a, b) => (a.path < b.path ? -1 : 1));
     const sha = sha1Hex(kodiere(alle.map((e) => `${e.path}:${e.sha}`).join('\n')));
     return { sha, tree: alle, truncated: false };
   }
-  const baum = () => baumVon(dateien);
+  // One listing as GitHub gives it: of the root (branch) or of a folder (tree sha), paths relative to it. A list longer
+  // than `grenze` comes cut off.
+  function listing(ref, recursive) {
+    const b = baumVon(dateien);
+    const folder = ref === zweig || ref === b.sha ? null : b.tree.find((e) => e.type === 'tree' && e.sha === ref);
+    if (folder === undefined) return null;
+    const praefix = folder ? `${folder.path}/` : '';
+    const tree = b.tree.filter((e) => e.path.startsWith(praefix)).map((e) => ({ ...e, path: e.path.slice(praefix.length) }))
+      .filter((e) => recursive || !e.path.includes('/'));
+    return { sha: folder ? folder.sha : b.sha, tree: tree.slice(0, grenze), truncated: tree.length > grenze };
+  }
 
   // Der Kopf des Zweigs. Ändert ein Test das Map `dateien` selbst, gilt das als fremder Push: es entsteht ein Commit darauf.
   let kopf = null;
@@ -169,7 +183,7 @@ export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', v
     const k = new Headers(init.headers);
     const methode = (init.method ?? 'GET').toUpperCase();
     const git = u.pathname.replace(/^\/repos\/[^/]+\/[^/]+\/git\//, '');
-    const art = u.pathname === '/graphql' ? 'graphql' : u.pathname.includes('/git/trees/') ? 'baum' : u.pathname.includes('/git/blobs/') ? 'blob'
+    const art = u.pathname === '/graphql' ? 'graphql' : u.pathname.includes('/git/trees/') ? (git === `trees/${zweig}` ? 'baum' : 'unterbaum') : u.pathname.includes('/git/blobs/') ? 'blob'
       : methode === 'POST' && git === 'blobs' ? 'blobNeu' : methode === 'POST' && git === 'trees' ? 'baumNeu' : methode === 'POST' && git === 'commits' ? 'commitNeu'
         : methode === 'PATCH' && git === `refs/heads/${zweig}` ? 'refNeu' : methode === 'GET' && git === `ref/heads/${zweig}` ? 'ref' : methode === 'GET' && /^commits\/[0-9a-f]{40}$/.test(git) ? 'commit' : 'sonst';
     zaehler[art] = (zaehler[art] ?? 0) + 1;
@@ -179,8 +193,9 @@ export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', v
     if (vor) return vor;
     if (k.get('authorization') !== `Bearer ${token}`) return json({ message: 'Bad credentials' }, 401);
     const prefix = `/repos/${repo}`;
-    if (art === 'baum' && u.pathname.startsWith(prefix)) {
-      const b = baum();
+    if ((art === 'baum' || art === 'unterbaum') && u.pathname.startsWith(prefix)) {
+      const b = listing(decodeURIComponent(git.slice(6)), u.searchParams.has('recursive'));
+      if (!b) return json({ message: 'Not Found' }, 404, kopfLimit());
       const etag = `"${b.sha}"`;
       // wie GitHub: die Antwort trägt ein schwaches ETag, verglichen wird schwach, der 304 trägt es ohne W/
       if ((k.get('if-none-match') ?? '').replace(/^W\//, '') === etag) return new Response(null, { status: 304, headers: { etag, ...kopfLimit() } });
