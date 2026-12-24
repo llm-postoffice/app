@@ -12,7 +12,7 @@ import { absender, adressen, anDich, dateienNachId, finde, Hauptbuch, imEingang,
 import { fruehereErgebnisse, leseSchritte, sichtbar } from './urteil.js';
 import { idMitStrich, normId, ulidZeit } from './format.js';
 import { afkStand, arbeitVon, bewegtAm } from './afkstand.js';
-import { ARTEN, PRIO_WORTE, STATUS_WORTE, absenderText, adressText, afkText, datumZeit, artVon, entwurfZeile, kurz, schlangeZeile, schritte as schritteText, um, zeitpunkt } from './ansichtstexte.js';
+import { ARTEN, PRIO_WORTE, STATUS_WORTE, absenderText, adressText, afkText, datumZeit, artVon, entwurfZeile, kurz, schlangeZeile, schritte as schritteText, sendungZustand, um, zeitpunkt } from './ansichtstexte.js';
 
 const OFFEN_WORTE = new Set(['PASS', 'SKIP']);
 const geschlossen = (st) => st.status === 'done' || st.status === 'dropped';
@@ -135,6 +135,9 @@ function geschlossenAm(e, status) {
 /** Offene Sendungen (nicht gesendet) zu einem Eintrag aus der Warteschlange; die jüngste gilt. */
 export const sendungZu = (w, id) => w.schlange.filter((s) => s.eintrag === id && s.zustand !== 'gesendet').sort((a, b) => (a.zeit ?? 0) - (b.zeit ?? 0)).at(-1) ?? null;
 
+/** The youngest submission of an entry that is on GitHub but not yet in the stored state; the next full sync clears it. */
+const sentTo = (w, id) => w.schlange.filter((s) => s.eintrag === id && s.zustand === 'gesendet').sort((a, b) => (a.zeit ?? 0) - (b.zeit ?? 0)).at(-1) ?? null;
+
 const SENDUNG_STECKT = ['konflikt', 'token', 'verboten', 'fehler'];
 /** Hängt die Sendung, bis der Nutzer etwas tut? */
 export const sendungHaengt = (s) => SENDUNG_STECKT.includes(s.zustand);
@@ -164,6 +167,9 @@ export function offeneSendungen(w, { ohneNetz = false } = {}) {
 export function zustandVon(w, e, st, { ohneNetz = false } = {}) {
   const sendung = sendungZu(w, e.id);
   if (sendung) return { ...schlangeZeile(sendung, { ohneNetz, jetzt: w.jetzt }), chip: true };
+  // Sent, but the sync that brings it may take minutes: the stored state would still say “waiting for your answer”
+  const sent = sentTo(w, e.id);
+  if (sent) return { ...sendungZustand(sent, { jetzt: w.jetzt }), chip: true };
   const kind = e.head.get('Kind');
   if (kind === 'test' && !geschlossen(st)) {
     const urteile = Object.keys(entwurfUrteile(w, e.id)).length;

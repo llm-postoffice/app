@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { LESART, abgleichen } from '../js/abgleich.js';
 import { DeadlineError, TRIES, fetchWithDeadline, withRetries } from '../js/deadline.js';
 import { schlangeZeile, sendungZustand } from '../js/ansichtstexte.js';
+import { ladeWelt, zustandVon } from '../js/welt.js';
+import { finde } from '../js/zustand.js';
 import { aufbau } from './hilfen/schreiber.mjs';
 
 const hang = () => new Promise(() => {});
@@ -65,6 +67,9 @@ test('with a state read by an older rule an answer does not wait for the sync', 
   assert.equal((await queue(a))[0].zustand, 'gesendet');
   assert.equal(syncs, 1, 'the sync runs beside it');
   assert.equal(a.q.zaehler.graphql, 1, 'only the sync of the setup: the check loads no batch');
+  const world = await ladeWelt(a.db, a.uhrwerk.jetzt);
+  const entry = finde(world.eintraege, 'r2d4vn');
+  assert.match(zustandVon(world, entry, world.buch.zustand(entry)).text, /^Gesendet um /, 'not “waiting for your answer” while the sync runs');
   release();
   await a.schreiber.nachlauf;
 });
@@ -114,4 +119,16 @@ test('the line of a submission names its step and how far it is', async () => {
   assert.match(all, /Schritt 2 von 3: Datei 1 von 2 hochladen/);
   assert.match(all, /Schritt 3 von 3: speichern/);
   assert.match(all, /Antwort „B“ · Senden, Schritt 1 von 3/, 'the line on the card in a list');
+});
+
+test('after a conflict the sync runs once', async () => {
+  let syncs = 0;
+  const a = await aufbau({ schreiber: { abgleich: async () => { syncs++; return { ok: true }; } } });
+  await a.schreiber.antworten('r2d4vn', { wahl: 'B' });
+  await a.sende();
+  syncs = 0;
+  await a.schreiber.antworten('r2d4vn', { wahl: 'A' });   // the stored state still shows the question as open
+  await a.sende();
+  assert.ok((await queue(a)).some((s) => s.zustand === 'konflikt'));
+  assert.equal(syncs, 1);
 });

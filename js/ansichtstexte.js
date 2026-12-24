@@ -156,10 +156,6 @@ export function schlangeZeile(s, { ohneNetz = false, jetzt = Date.now() } = {}) 
   }
 }
 
-/**
- * Der Zustand einer Sendung auf der Seite „Noch nicht gesendet“ und im Eintrag: Symbol, Rolle, Text und ein Satz, der sagt,
- * was geschieht oder was hilft. `neu` ist wahr, wenn die Sendung ein neuer Eintrag ist.
- */
 function stepText(step) {
   if (!step?.nr) return { text: t('Sending …'), satz: null };
   const v = { n: step.nr, total: step.total, done: Math.min((step.fertig ?? 0) + 1, step.gesamt ?? 1), all: step.gesamt, attempt: step.versuch };
@@ -170,6 +166,10 @@ function stepText(step) {
   return { text, satz: null };
 }
 
+/**
+ * Der Zustand einer Sendung auf der Seite „Noch nicht gesendet“ und im Eintrag: Symbol, Rolle, Text und ein Satz, der sagt,
+ * was geschieht oder was hilft. `neu` ist wahr, wenn die Sendung ein neuer Eintrag ist.
+ */
 export function sendungZustand(s, { ohneNetz = false, jetzt = Date.now() } = {}) {
   switch (s.zustand) {
     case 'sendet': return { symbol: 'sync', rolle: 's-neutral', ...stepText(s.schritt) };

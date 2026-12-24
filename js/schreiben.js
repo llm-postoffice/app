@@ -525,7 +525,8 @@ export class Schreiber {
         const a = await this.abgleich();
         if (!a.ok) return;
         await this.raeume();
-        if (!await this.sendung(id)) return;
+        // Only a sent submission waits for the state; a conflict stays in the queue until the user decides
+        if ((await this.sendung(id))?.zustand !== 'gesendet') return;
       }
     })().catch(() => {});   // the sync shows its own errors, and the next one clears the queue
   }
