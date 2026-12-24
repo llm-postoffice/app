@@ -164,6 +164,13 @@ export function dateien(liste = eintraege()) {
   return d;
 }
 
+/** The same with entries in many folders below entries/, so that the file list of a first sync reports progress. */
+const manyFolders = () => {
+  const d = dateien();
+  for (let i = 0; i < 30; i++) d.set(`entries/z${'0123456789abcdefghjkmnpqrstvwxyz'[i]}/placeholder`, `${i}`);
+  return d;
+};
+
 /** Ein erfundener öffentlicher VAPID-Schlüssel: 65 Byte, das erste ist 4, base64url (nur für das Bild der Probe in Mehr). */
 const SCHLUESSEL = btoa(String.fromCharCode(4, ...Array.from({ length: 64 }, (_, i) => (i * 7 + 1) % 256))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 /** Ein erfundenes Token von GitHub für die Prüfung vor dem Senden; zur Laufzeit verkettet, damit kein Scanner es im Quelltext findet. */
@@ -234,7 +241,7 @@ export function entwuerfe() {
 /**
  * Die Szenarien der Vorschau: Daten, was vor dem Start auf dem Gerät liegt (`seed`: erst abgleichen, dann ändern sich die
  * Bedingungen), wie GitHub danach antwortet (`live`) und was die Seite zusätzlich vorfindet.
- *   live: ok | haengt (der Abgleich bleibt stehen) | 503 | 401 | netz (kein Netz)
+ *   live: ok | haengt (der Abgleich bleibt stehen) | haengt-liste (er bleibt in der Dateiliste stehen) | 503 | 401 | netz (kein Netz)
  */
 export const SZENARIEN = {
   normal: { daten: dateien(), seed: true, live: 'ok' },
@@ -242,6 +249,7 @@ export const SZENARIEN = {
   entwurf: { daten: dateien(), seed: true, live: 'ok', entwuerfe: entwuerfe() },
   leer: { daten: dateien([]), seed: true, live: 'ok' },
   laedt: { daten: dateien(), seed: false, live: 'haengt' },
+  'laedt-liste': { daten: manyFolders(), seed: false, live: 'haengt-liste' },
   fehler: { daten: dateien(), seed: false, live: '503' },
   token: { daten: dateien(), seed: true, live: '401', schlange: schlange().filter((s) => s.id === 's2') },
   offline: { daten: dateien(), seed: true, live: 'netz', schlange: [schlange()[0], schlange()[2]] },
@@ -348,6 +356,7 @@ export const ADRESSEN = {
   entwurf: ['abnahmen', 'eintrag/8k3m1x', 'eintrag/8k3m1x/ergebnis'],
   leer: ['wartet', 'alle', 'abnahmen', 'eingang', 'ideen', 'suche'],
   laedt: ['wartet', 'alle', 'eingang', 'mehr'],
+  'laedt-liste': ['wartet', 'mehr'],
   fehler: ['wartet', 'alle', 'ideen', 'mehr'],
   token: ['wartet', 'mehr'],
   offline: ['wartet', 'alle', 'eingang', 'mehr', 'eintrag/r2d4vn', 'eintrag/zzzzzz'],

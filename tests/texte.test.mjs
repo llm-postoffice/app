@@ -30,6 +30,7 @@ test('die Zeile Abgleich nennt Zeitpunkt und Dateien oder den Zustand', () => {
 test('der Fortschritt hat nur mit echter Gesamtzahl einen Wert (URM-3)', () => {
   assert.deepEqual(fortschrittAnzeige({ phase: 'dateien', fertig: 212, gesamt: 514 }), { text: 'Abgleich läuft: 212 von 514 Dateien', wert: 212, max: 514 });
   assert.deepEqual(fortschrittAnzeige({ phase: 'dateien', fertig: 0, gesamt: 1 }), { text: 'Abgleich läuft: 0 von 1 Datei', wert: 0, max: 1 });
+  assert.deepEqual(fortschrittAnzeige({ phase: 'baum', fertig: 4, gesamt: 40 }), { text: 'Abgleich läuft: Dateiliste, Teil 4 von 40', wert: 4, max: 40 });
   for (const f of [null, { phase: 'baum' }, { phase: 'dateien', fertig: 0, gesamt: 0 }]) {
     assert.deepEqual(fortschrittAnzeige(f), { text: 'Abgleich läuft: Dateiliste wird geholt', wert: null, max: null });
   }
