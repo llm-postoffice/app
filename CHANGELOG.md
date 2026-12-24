@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261224.02 (2026-12-24)
 
 - **Abgleich**: Die App holt die Dateiliste in Teilen. Sie bricht darum nicht mehr ab, wenn das Datenrepo groß wird. Der erste Abgleich nach dem Update holt die ganze Liste neu und dauert einmalig länger.
 
