@@ -93,7 +93,7 @@ test('Seite: jede Sendung nennt ihren Zustand in Worten mit Frist oder Uhrzeit',
   const sicht = (liste) => finde(M.schlange.schlangeAnsicht(welt(liste), z(), kontext()), '.sendung').map(t);
   const a = sicht(schlangeWeiter().sendet);
   assert.equal(a.length, 3);
-  assert.match(a[0], /Wird gesendet …/);
+  assert.match(a[0], /Senden, Schritt 2 von 3: Datei 1 von 2 hochladen/);
   assert.match(a[1], /Geht gleich raus/);
   const b = sicht(schlangeWeiter().versuch);
   assert.match(b[0], /Nächster Versuch in etwa 40 s/);
