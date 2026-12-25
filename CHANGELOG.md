@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 20261225.01 (2026-12-25)
 
 - **Erster Abgleich**: Die App holt die Dateiliste und die Dateien gebündelt und ist darum deutlich schneller. Anmeldung und Geladenes bleiben.
 - Fällt eine Anfrage an GitHub aus, wiederholt die App sie, teilt sie und holt nur diesen Teil einzeln.
