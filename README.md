@@ -42,6 +42,11 @@ make check HIG=PFAD
 `PFAD` ist der Ordner des p94-hig-Klons. Einzelne Stufen, Vorschau mit erfundenen Daten und Prüfung gegen echte Daten:
 [docs/entwicklung/pruefen.md](docs/entwicklung/pruefen.md).
 
+## Mit einem LLM erstellt
+
+Claude, ein großes Sprachmodell (LLM) von Anthropic, hat Code, Tests und Doku dieses Projekts
+geschrieben. Der Maintainer gab die Richtung vor und traf die Entscheidungen.
+
 ## Fehler und Lizenz
 
 Fehler meldest du unter https://github.com/llm-postoffice/app/issues. Lizenz: GPL-3.0-or-later, siehe
