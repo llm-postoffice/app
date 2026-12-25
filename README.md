@@ -1,5 +1,8 @@
 # LLM-Post
 
+**Eingestellt am 2026-12-25.** Die App wird nicht mehr weiterentwickelt, und ihre Adresse ist abgeschaltet. Der Quelltext bleibt
+zum Nachlesen hier. Die Anleitung unten beschreibt den letzten Stand.
+
 LLM-Post ist eine Web-App für das Handy: Sie zeigt, was auf dich wartet, und sendet deine Antworten,
 Urteile und neuen Einträge an ein Postsystem auf GitHub.
 
