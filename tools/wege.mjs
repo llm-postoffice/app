@@ -1018,7 +1018,7 @@ try {
   await p.bild('mit-stand');
   await p.schliesse();
 
-  // Ein Repo mit 150 Einträgen zu je zwei Dateien: 301 Dateien, also zwei GraphQL-Aufrufe (250 und 51)
+  // A repository with 150 entries of two files each: 301 files, one GraphQL query
   const daten = new Map([['projects.md', '# Projekte\n\n## demo\n']]);
   for (let i = 0; i < 150; i++) {
     const kenn = `k7${String(i).padStart(4, '0')}`;
@@ -1042,7 +1042,7 @@ try {
   melde(await p.warte(`new RegExp('^heute um ${hh}, 301 Dateien$').test(document.getElementById("abgleich").textContent)`, 15000),
     'danach zeigt Mehr „heute um HH:MM, 301 Dateien“', await p.werte('document.getElementById("abgleich").textContent'));
   q.verzoegerung = 50;   // der Rest der Wege soll nicht auf die Quelle warten
-  melde(q.zaehler.baum === 1 && q.graphqlGroessen().join() === '250,51' && q.zaehler.blob === 0, 'der Abgleich brauchte einen Baum und zwei GraphQL-Aufrufe (250 und 51), keinen Blob', `${JSON.stringify(q.zaehler)}, ${q.graphqlGroessen()}`);
+  melde(q.zaehler.baum === 1 && q.graphqlGroessen().join() === '301' && q.zaehler.blob === 0, 'der Abgleich brauchte einen Baum und einen GraphQL-Aufruf (301), keinen Blob', `${JSON.stringify(q.zaehler)}, ${q.graphqlGroessen()}`);
   melde(q.protokoll.every((a) => a.url.startsWith('https://api.github.com/')), 'alle Anfragen gehen an api.github.com', q.protokoll.find((a) => !a.url.startsWith('https://api.github.com/'))?.url);
   melde(await p.werte('document.querySelector("#abgleich-stand button")?.textContent') === 'Jetzt abgleichen', 'nach dem Abgleich steht der Knopf Jetzt abgleichen da', await text());
   await p.bild('abgleich-fertig');

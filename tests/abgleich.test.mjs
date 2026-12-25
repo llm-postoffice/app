@@ -156,7 +156,7 @@ test('Abbruch und Fortsetzung: die geladenen Stapel bleiben, der nächste Lauf h
   const q = mockQuelle({ dateien: repo(6), vorher: (a) => (a.art === 'blob' || (a.art === 'graphql' && a.n >= 3) ? netzWeg() : undefined) });
   const db = speicherDatenbank();
   // Ab dem dritten Stapel scheitern GraphQL und der Rückfall am Netz: Stapel 1 und 2 (je 4 Prüfsummen) sind da
-  const f = await fehlerArt(lauf(q, db, { stapel: 4 }));
+  const f = await fehlerArt(lauf(q, db, { stapel: 4, parallel: 1 }));
   assert.equal(f.art, 'netz');
   assert.equal((await db.lies('baum', 'neu')).vollstaendig, false);
   assert.equal(await db.lies('baum', 'stand'), undefined);
@@ -165,7 +165,7 @@ test('Abbruch und Fortsetzung: die geladenen Stapel bleiben, der nächste Lauf h
 
   const meldungen = [];
   const q2 = mockQuelle({ dateien: q.dateien });
-  const r = await lauf(q2, db, { stapel: 4, bei: (m) => meldungen.push(m) });
+  const r = await lauf(q2, db, { stapel: 4, parallel: 1, bei: (m) => meldungen.push(m) });
   assert.equal(r.art, 'aktualisiert');
   assert.equal(r.neu, 5, '13 Dateien in 13 Prüfsummen, 8 schon da');
   assert.deepEqual(q2.graphqlGroessen(), [4, 1]);
@@ -179,18 +179,18 @@ test('Abbruch durch den Aufrufer zwischen den Stapeln', async () => {
   const q = mockQuelle({ dateien: repo(6) });
   const db = speicherDatenbank();
   const abbruch = new AbortController();
-  const f = await fehlerArt(lauf(q, db, { stapel: 4, signal: abbruch.signal, bei: (m) => { if (m.phase === 'dateien' && m.fertig === 4) abbruch.abort(); } }));
+  const f = await fehlerArt(lauf(q, db, { stapel: 4, parallel: 1, signal: abbruch.signal, bei: (m) => { if (m.phase === 'dateien' && m.fertig === 4) abbruch.abort(); } }));
   assert.equal(f.art, 'abgebrochen');
   assert.equal(await db.zaehle('dateien'), 4);
   assert.ok(await db.lies('baum', 'neu'));
 });
 
-test('GraphQL fällt aus: Rückfall auf REST-Blobs, höchstens vier gleichzeitig', async () => {
+test('GraphQL fällt dauerhaft aus: je Stapel erneut, halbiert, dann REST-Blobs, höchstens vier gleichzeitig', async () => {
   const q = mockQuelle({ dateien: repo(10), verzoegerung: 3, vorher: (a) => (a.art === 'graphql' ? antwort(502, {}, { message: 'Bad Gateway' }) : undefined) });
   const db = speicherDatenbank();
   const r = await lauf(q, db, { stapel: 5 });
   assert.equal(r.art, 'aktualisiert');
-  assert.equal(r.anfragen.graphql, 1, 'nach dem ersten Fehler geht der Rest dieses Abgleichs ohne GraphQL');
+  assert.equal(r.anfragen.graphql, 18, 'vier Stapel zu 5: Abfrage, Wiederholung, zwei Hälften; der Stapel mit einer Datei: zwei');
   assert.equal(r.anfragen.rest, 21);
   assert.equal(q.hoechstensGleichzeitig, 4);
   assert.equal((await leseStand(db)).pfade.size, 21);
@@ -208,7 +208,7 @@ test('GraphQL liefert ein Objekt nicht: genau dieses kommt per REST', async () =
   };
   const db = speicherDatenbank();
   const r = await abgleichen({ fetch: fetchOhneA0, db, quelle: QUELLE });
-  assert.deepEqual(r.anfragen, { baum: 3, graphql: 1, rest: 1 });
+  assert.deepEqual(r.anfragen, { baum: 3, graphql: 2, rest: 1 }, 'what an answer leaves out is asked once more');
   assert.equal((await leseStand(db)).pfade.size, 7);
 });
 
@@ -287,7 +287,7 @@ function bigRepo(ordner = 30) {
 const trees = (q, ab = 0) => q.protokoll.slice(ab).filter((p) => p.art === 'baum' || p.art === 'unterbaum').map((p) => new URL(p.url).pathname.split('/trees/')[1] + new URL(p.url).search);
 const GRENZE = 40;   // the whole tree of bigRepo() has 151 lines, entries/ 30, one folder at most 4
 
-test('a tree above the limit: root and entries/ flat, the folders one by one; one changed entry costs three requests', async () => {
+test('a tree above the limit: root and entries/ flat, the folders by GraphQL; one changed entry costs three requests', async () => {
   const q = mockQuelle({ dateien: bigRepo(), grenze: GRENZE });
   const whole = await q.fetch('https://api.github.com/repos/org/daten/git/trees/main?recursive=1', { headers: { authorization: 'Bearer TESTTOKEN' } });
   assert.equal((await whole.json()).truncated, true);
@@ -296,8 +296,8 @@ test('a tree above the limit: root and entries/ flat, the folders one by one; on
   const meldungen = [];
   const r = await lauf(q, db, { bei: (m) => meldungen.push(m) });
   assert.equal(r.dateien, 31);
-  assert.deepEqual(r.anfragen, { baum: 32, graphql: 1, rest: 0 });
-  assert.equal(trees(q).filter((t) => t.endsWith('?recursive=1')).length, 30);
+  // 3 queries for 30 folders, 3 for their 30 attachments folders, 1 for the files
+  assert.deepEqual(r.anfragen, { baum: 2, graphql: 7, rest: 0 });
   assert.equal(trees(q)[0], 'main');
   assert.equal((await db.lies('baum', 'stand')).anhaenge.length, 30);
   const liste = meldungen.filter((m) => m.phase === 'baum' && m.gesamt);
@@ -334,14 +334,148 @@ test('entries/ unchanged: only the root is asked; a folder that is gone takes it
 
 test('an interrupted list continues: stored folders are not asked again', async () => {
   let gebremst = true;
-  const q = mockQuelle({ dateien: bigRepo(), grenze: GRENZE, vorher: (a) => (gebremst && a.art === 'unterbaum' && a.n === 12 ? antwort(403, { 'x-ratelimit-remaining': '0' }) : undefined) });
+  const q = mockQuelle({ dateien: bigRepo(), grenze: GRENZE, vorher: (a) => (gebremst && a.art === 'graphql' && a.n === 4 ? antwort(403, { 'x-ratelimit-remaining': '0' }) : undefined) });
   const db = speicherDatenbank();
   assert.equal((await fehlerArt(lauf(q, db, { parallel: 1 }))).art, 'limit');
   assert.equal(await leseStand(db), null);
   gebremst = false;
-  const before = q.protokoll.length;
+  const before = q.graphqlGroessen().length;
   await lauf(q, db);
-  // 11 answers were entries/ and ten folders
-  assert.equal(trees(q, before).filter((t) => t.endsWith('?recursive=1')).length, 20);
+  // ten folders with their attachments are stored, twenty are asked again
+  assert.deepEqual(q.graphqlGroessen().slice(before), [10, 10, 10, 10, 31]);
   assert.equal((await leseStand(db)).pfade.size, 31);
+});
+
+/** bigRepo() with what an attachments folder may hold: a form, a file of an addendum, two entries in one folder. */
+function withAttachments() {
+  const d = bigRepo(12);
+  d.set('entries/a7/a7m2qa/attachments/form.txt', '## Frage\n');
+  d.set('entries/a7/a7m2qa/attachments/01M7CQZS800000000000000002/form.txt', '## Noch\n');
+  d.set('entries/a7/a7m2qa/attachments/01M7CQZS800000000000000002/foto.png', 'png');
+  d.set('entries/a7/a7zzzz/0-entry.md', '# Zwei\n');
+  d.set('entries/a7/a7zzzz/attachments/bild.png', 'png 0');
+  d.set('entries/a7/lose.md', 'x');
+  return d;
+}
+const stored = async (db) => (await db.alle('baum')).filter((s) => s.name !== 'stand').sort((a, b) => (a.name < b.name ? -1 : 1));
+
+test('the folders by GraphQL are stored exactly as REST lists them', async () => {
+  const byGraphql = speicherDatenbank();
+  const byRest = speicherDatenbank();
+  const a = await lauf(mockQuelle({ dateien: withAttachments() }), byGraphql);
+  const b = await lauf(mockQuelle({ dateien: withAttachments() }), byRest, { baumStapel: 100 });
+  assert.equal(a.anfragen.baum, 2);
+  assert.equal(b.anfragen.baum, 14);
+  assert.deepEqual(await stored(byGraphql), await stored(byRest));
+  const x = await leseStand(byGraphql);
+  const y = await leseStand(byRest);
+  assert.deepEqual(x.baum.eintraege, y.baum.eintraege);
+  assert.deepEqual(x.baum.anhaenge, y.baum.anhaenge);
+  assert.equal(x.pfade.get('entries/a7/a7m2qa/attachments/01M7CQZS800000000000000002/form.txt'), '## Noch\n');
+});
+
+const bad = () => antwort(502, {}, { message: 'Bad Gateway' });
+
+test('one 502: the query is tried once more, nothing comes one by one', async () => {
+  // the first query for folders and the first one for files each fail once
+  const failed = new Set();
+  const q = mockQuelle({ dateien: bigRepo(), vorher: (a) => {
+    if (a.art !== 'graphql') return undefined;
+    const kind = a.body.includes('on Tree') ? 'folders' : 'files';
+    return failed.has(kind) ? undefined : (failed.add(kind), bad());
+  } });
+  const db = speicherDatenbank();
+  const r = await lauf(q, db);
+  assert.deepEqual(r.anfragen, { baum: 2, graphql: 9, rest: 0 });
+  assert.equal((await leseStand(db)).pfade.size, 31);
+});
+
+test('two failures: the query goes in two halves; a half that stays broken comes over REST, the rest does not', async () => {
+  const dateien = repo(8);   // 17 files to load, in halves of 9 and 8
+  const projects = blobSha('# Projekte\n\n## demo\n');
+  for (const [broken, rest] of [[null, 0], [projects, 8]]) {
+    const q = mockQuelle({ dateien, vorher: (a) => (a.art === 'graphql' && (a.n <= 2 || (broken && a.body.includes(broken))) ? bad() : undefined) });
+    const db = speicherDatenbank();
+    const r = await lauf(q, db);
+    assert.deepEqual(r.anfragen, { baum: 3, graphql: 4, rest });
+    assert.equal((await leseStand(db)).pfade.size, 17);
+  }
+});
+
+test('GraphQL stays down: REST for at most restGrenze folders, then a clear stop; the next sync goes on', async () => {
+  let down = true;
+  const q = mockQuelle({ dateien: bigRepo(), vorher: (a) => (down && a.art === 'graphql' ? bad() : undefined) });
+  const db = speicherDatenbank();
+  const f = await fehlerArt(lauf(q, db, { restGrenze: 12 }));
+  assert.equal(f.art, 'unvollstaendig');
+  assert.equal(trees(q).filter((t) => t.endsWith('?recursive=1')).length, 12);
+  assert.equal((await db.alle('baum')).length, 12, 'the folders that came stay stored');
+  assert.equal(await leseStand(db), null);
+  down = false;
+  const before = q.graphqlGroessen().length;
+  await lauf(q, db);
+  assert.deepEqual(q.graphqlGroessen().slice(before).slice(0, 1), [10]);
+  assert.equal(q.graphqlGroessen().slice(before).reduce((x, y) => x + y, 0), 18 + 18 + 31, 'the other 18 folders, their attachments, the files');
+  assert.equal((await db.lies('baum', 'stand')).anhaenge.length, 30);
+});
+
+test('folders that come over REST are stored as those of GraphQL', async () => {
+  const down = speicherDatenbank();
+  const byRest = speicherDatenbank();
+  // every query for folders fails, those for attachments folders too; files come by GraphQL
+  await lauf(mockQuelle({ dateien: withAttachments(), vorher: (a) => (a.art === 'graphql' && a.body.includes('on Tree') ? bad() : undefined) }), down);
+  await lauf(mockQuelle({ dateien: withAttachments() }), byRest, { baumStapel: 100 });
+  assert.deepEqual(await stored(down), await stored(byRest));
+});
+
+test('GraphQL stays down with few folders: files stop at restGrenze and go on at the next sync', async () => {
+  const q = mockQuelle({ dateien: repo(10), vorher: (a) => (a.art === 'graphql' ? bad() : undefined) });
+  const db = speicherDatenbank();
+  const f = await fehlerArt(lauf(q, db, { restGrenze: 8 }));
+  assert.equal(f.art, 'unvollstaendig');
+  assert.equal(q.zaehler.blob, 8);
+  assert.equal(await db.zaehle('dateien'), 8);
+  assert.equal((await fehlerArt(lauf(q, db, { restGrenze: 8 }))).art, 'unvollstaendig');
+  assert.equal(await db.zaehle('dateien'), 16);
+  await lauf(q, db, { restGrenze: 8 });
+  assert.equal((await leseStand(db)).pfade.size, 21);
+});
+
+test('a cut-off answer and an answer with only errors count as failed queries', async () => {
+  const cut = () => new Response('{"data":{"repository":{"a0":{"te', { status: 200 });
+  const errors = () => antwort(200, {}, { data: { repository: {} }, errors: [{ message: 'Something went wrong' }] });
+  for (const broken of [cut, errors]) {
+    const q = mockQuelle({ dateien: repo(3), vorher: (a) => (a.art === 'graphql' && a.n === 1 ? broken() : undefined) });
+    const r = await lauf(q, speicherDatenbank());
+    assert.deepEqual(r.anfragen, { baum: 3, graphql: 2, rest: 0 });
+  }
+});
+
+test('an answer that holds only a part: the rest is asked again while each answer brings something', async () => {
+  const q = mockQuelle({ dateien: bigRepo() });
+  // every answer keeps only its first four objects
+  const short = async (url, init) => {
+    const res = await q.fetch(url, init);
+    if (!String(url).endsWith('/graphql')) return res;
+    const j = await res.json();
+    j.data.repository = Object.fromEntries(Object.entries(j.data.repository).slice(0, 4));
+    j.errors = [{ message: 'timeout' }];
+    return new Response(JSON.stringify(j), { status: 200, headers: res.headers });
+  };
+  const db = speicherDatenbank();
+  const r = await abgleichen({ fetch: short, db, quelle: QUELLE });
+  assert.equal(r.anfragen.rest, 0);
+  assert.equal(r.anfragen.baum, 2);
+  assert.equal((await leseStand(db)).pfade.size, 31);
+  assert.equal((await db.lies('baum', 'stand')).anhaenge.length, 30);
+});
+
+test('attachments folders whose query stays broken come over REST and end up in their entry folders', async () => {
+  const q = mockQuelle({ dateien: withAttachments(), vorher: (a) => (a.art === 'graphql' && a.n >= 2 && a.n <= 5 ? bad() : undefined) });
+  const db = speicherDatenbank();
+  const byRest = speicherDatenbank();
+  await lauf(q, db, { parallel: 1 });
+  await lauf(mockQuelle({ dateien: withAttachments() }), byRest, { baumStapel: 100 });
+  assert.equal(trees(q).filter((t) => t.endsWith('?recursive=1')).length, 10);
+  assert.deepEqual(await stored(db), await stored(byRest));
 });

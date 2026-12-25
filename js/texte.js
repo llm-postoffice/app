@@ -125,6 +125,11 @@ export function fehlerAnzeige(fehler, stand) {
         ton: 'fehler', symbol: 'error-f', titel: t('Repository not found'), aktion: 'erneut', einzelheiten,
         satz: `${t('GitHub does not know the repository, or the token has no access to it. Check owner, name and token.')} ${bleibt}`,
       };
+    case 'unvollstaendig':
+      return {
+        ton: 'warnung', symbol: 'cloud_off-f', titel: t('Sync stopped'), aktion: 'erneut', einzelheiten,
+        satz: `${t('GitHub keeps failing on bundled requests. The next sync goes on where this one stopped.')} ${bleibt}`,
+      };
     case 'zu-gross':
       return {
         ton: 'fehler', symbol: 'error-f', titel: t('Too many files'), aktion: null, einzelheiten,

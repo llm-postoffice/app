@@ -60,13 +60,14 @@ test('with a state read by an older rule an answer does not wait for the sync', 
   const a = await aufbau({ schreiber: { abgleich: async () => { syncs++; await slow; return { ok: true }; } } });
   const state = await a.db.lies('baum', 'stand');
   await a.db.schreibe('baum', { ...state, lesart: LESART - 1 });
+  const before = a.q.zaehler.graphql;
   await a.schreiber.antworten('r2d4vn', { wahl: 'B' });
   a.uhrwerk.jetzt += 10_001;
   await a.schreiber.lauf();   // returns although the sync never ended
   assert.equal(commits(a).length, 1);
   assert.equal((await queue(a))[0].zustand, 'gesendet');
   assert.equal(syncs, 1, 'the sync runs beside it');
-  assert.equal(a.q.zaehler.graphql, 1, 'only the sync of the setup: the check loads no batch');
+  assert.equal(a.q.zaehler.graphql, before, 'only the sync of the setup: the check loads no batch');
   const world = await ladeWelt(a.db, a.uhrwerk.jetzt);
   const entry = finde(world.eintraege, 'r2d4vn');
   assert.match(zustandVon(world, entry, world.buch.zustand(entry)).text, /^Gesendet um /, 'not “waiting for your answer” while the sync runs');

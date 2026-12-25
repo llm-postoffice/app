@@ -1,5 +1,11 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- **Erster Abgleich**: Die App holt die Dateiliste und die Dateien gebündelt und ist darum deutlich schneller. Anmeldung und Geladenes bleiben.
+- Fällt eine Anfrage an GitHub aus, wiederholt die App sie, teilt sie und holt nur diesen Teil einzeln.
+- Schlagen die gebündelten Anfragen dauerhaft fehl, hält der Abgleich mit **Abgleich angehalten** an. Der nächste macht dort weiter.
+
 ## 20261224.04 (2026-12-24)
 
 - **Anhänge**: Kein Bild geht mehr mit Ortsangabe oder anderen Metadaten raus. Bisher sendete die App ein Foto bis 1 MiB unverändert, wenn die neu kodierte Fassung nicht kleiner war oder wenn der Browser es nicht lesen konnte, etwa HEIC.

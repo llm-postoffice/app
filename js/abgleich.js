@@ -4,9 +4,15 @@
 //     request, since GitHub cuts a list off at 100,000 entries or 7 MB: first the root (with our own If-None-Match; a 304
 //     costs no limit), then entries/, both without recursive, then recursive only the folders below entries/ whose tree
 //     sha is new. Gefiltert auf projects.md und die Dateien der Eintragsordner unter entries/.
-//  2. Fehlende Prüfsummen per GraphQL object(oid:) in Stapeln bis 250 Aliase (485 gingen in einem Aufruf, 2,1 s, 1 Punkt).
-//     Der POST bleibt ohne no-store, damit der Preflight im Cache bleibt.
-//  3. Rückfall bei Fehlern von GraphQL: REST-Blobs mit vier gleichzeitigen Anfragen.
+//  2. Folders of the list: up to BAUM_STAPEL of them per REST (one request each, the cheapest for a later sync), more by
+//     GraphQL, BAUM_STAPEL per query and PARALLEL queries at once. Attachments folders are one level deeper and get the
+//     same query.
+//  3. Fehlende Prüfsummen per GraphQL object(oid:), STAPEL Aliase je Abfrage (500 brauchen 1,1 bis 1,7 s), PARALLEL
+//     Abfragen gleichzeitig. Der POST bleibt ohne no-store, damit der Preflight im Cache bleibt. What gives no text
+//     (binary, cut off) comes over REST.
+//  In 2 and 3 alike: what GitHub leaves out of an answer is asked again. A failed query (5xx, network, timeout) is tried
+//  once more, then in two halves; only what still fails comes one by one over REST, at most REST_GRENZE of each kind.
+//  Beyond that the sync stops, and the next one goes on with what is missing.
 // Der Abgleich bekommt fetch und die Datenbank als Parameter und läuft so unter node --test gegen eine Mock-Quelle.
 // Fortsetzung: Ein neuer Baum steht als 'neu' in der Datenbank, jede geladene Datei ist sofort gespeichert; bricht der
 // Abgleich ab, macht der nächste dort weiter. The same holds for the list itself: each folder of it is stored in 'baum' as
@@ -15,10 +21,13 @@
 
 import { ANHANG_MAX, anhangPfad, anhangPfadVon } from './anhaenge.js';
 
-import { DEADLINE_MS, DeadlineError, fetchWithDeadline, withRetries } from './deadline.js';
+import { DEADLINE_MS, DeadlineError, TRIES, fetchWithDeadline, withRetries } from './deadline.js';
+import { t } from './i18n.js';
 
 export const API = 'https://api.github.com';
-export const STAPEL = 250;
+export const STAPEL = 500;
+export const BAUM_STAPEL = 10;       // with 40 folders an answer takes up to 10 s, at which GitHub gives up
+export const REST_GRENZE = 500;      // GitHub allows 5000 requests an hour, far fewer than there are files
 export const PARALLEL = 4;
 const FOLDER = 'ordner:';            // key prefix of a stored folder of the list in the store 'baum'
 const PROGRESS_FROM = 10;            // report the list as progress only when more folders than this are due
@@ -30,6 +39,7 @@ const ZWEIG_RE = /^[A-Za-z0-9_./-]+$/;
  * Ein Fehler des Abgleichs. `art` sagt, was die Anzeige tun soll:
  *   token (401), limit (GitHub bremst; bis = Zeitpunkt in ms oder null), verboten (403 ohne Limit),
  *   nicht-gefunden (404), zu-gross (Baum abgeschnitten), netz (keine Antwort), antwort (anderer Status),
+ *   unvollstaendig (GraphQL keeps failing and the single requests of this sync are used up),
  *   einstellung (Repo oder Zweig ungültig), abgebrochen.
  */
 export class AbgleichFehler extends Error {
@@ -75,7 +85,8 @@ async function anfrage(ctx, art, url, init) {
   let res;
   try {
     res = await withRetries(() => fetchWithDeadline(ctx.fetch, url, { ...init, signal: ctx.signal }, { ms: ctx.ms, readBody: art !== 'anhang' }),
-      { onRetry: ctx.onRetry });
+      // A GraphQL query is repeated and then halved by askGraphql, so it gets one try here
+      { onRetry: ctx.onRetry, tries: art === 'graphql' ? 1 : TRIES });
   } catch (e) {
     if (e instanceof DeadlineError) throw noAnswer(ctx.ms);
     if (e?.name === 'AbortError' || ctx.signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Abgleich abgebrochen');
@@ -142,6 +153,131 @@ const anhaengen = (liste, teil) => {
   for (const a of teil.anhaenge) liste.anhaenge.push(a);
 };
 
+/** Counts down the single requests that may still stand in for failed queries, for folders or for files. */
+function restBudget(grenze) {
+  let left = grenze;
+  return {
+    full: false,
+    take(shas) {
+      const part = shas.slice(0, left);
+      left -= part.length;
+      if (part.length < shas.length) this.full = true;
+      return part;
+    },
+    check() {
+      if (this.full) throw new AbgleichFehler('unvollstaendig', t('GraphQL keeps failing and the single requests of this sync are used up'));
+    },
+  };
+}
+
+const chunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
+const checkAbort = (ctx) => { if (ctx.signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Abgleich abgebrochen'); };
+
+/**
+ * Asks for `shas` with `query`, which keeps what an answer holds and returns the ids it dealt with. Returns the ids
+ * GraphQL does not give. A failed query is tried once more, then in two halves.
+ */
+async function askGraphql(shas, query, again = true, halve = true) {
+  let open = shas;
+  while (open.length) {
+    let dealt;
+    try {
+      dealt = await query(open);
+    } catch (e) {
+      if (!(e instanceof AbgleichFehler) || ENDGUELTIG.has(e.art)) throw e;
+      // A 502 or a timeout often passes; a smaller query costs GitHub less
+      if (again) return askGraphql(open, query, false, halve);
+      if (!halve || open.length < 2) return open;
+      const half = Math.ceil(open.length / 2);
+      return [...await askGraphql(open.slice(0, half), query, false, false), ...await askGraphql(open.slice(half), query, false, false)];
+    }
+    // GitHub leaves out of an answer what costs it too much: ask again while each answer brings something
+    if (!dealt.size) break;
+    open = open.filter((sha) => !dealt.has(sha));
+  }
+  return open;
+}
+
+/** The entries of a GraphQL tree as REST lists them, two levels deep; null if the answer is broken. */
+function flatten(entries) {
+  const tree = [];
+  const add = (e, prefix) => {
+    if (typeof e?.name !== 'string' || !SHA_RE.test(e.oid)) return false;
+    tree.push({ path: prefix + e.name, type: e.type, sha: e.oid, size: e.size });
+    return true;
+  };
+  // Files of the first level stay, folders give their children
+  for (const e of entries) {
+    if (e?.type !== 'tree') { if (!add(e, '')) return null; continue; }
+    const below = e.object?.entries;
+    if (typeof e.name !== 'string' || !Array.isArray(below) || !below.every((b) => add(b, `${e.name}/`))) return null;
+  }
+  return tree;
+}
+
+const TREE_FIELDS = '... on Tree { entries { name type oid size object { ... on Tree { entries { name type oid size } } } } }';
+
+/** Map sha to the listing (see flatten) for all trees the answer holds. */
+async function graphqlTrees(ctx, shas) {
+  const objects = await graphql(ctx, shas, TREE_FIELDS);
+  const trees = new Map();
+  objects.forEach((o, i) => {
+    const tree = Array.isArray(o?.entries) ? flatten(o.entries) : null;
+    if (tree) trees.set(shas[i], tree);
+  });
+  return trees;
+}
+
+const isAttachments = (entry) => entry.type === 'tree' && /^[^/]+\/attachments$/.test(entry.path);
+
+/**
+ * Lists the folders `offen` of entries/ by GraphQL and hands each listing, as REST would give it recursively, to
+ * `store(sha, tree)`. The attachments folders lie one level deeper than one query reaches: they are collected from all
+ * answers and asked for in full batches.
+ */
+async function graphqlFolders(ctx, shas, store) {
+  const listed = new Map();    // sha of an attachments folder to its listing
+  const waiting = new Map();   // sha of an attachments folder to the folders that need it
+  const due = [];              // attachments folders not yet asked for
+  const budget = restBudget(ctx.restGrenze);
+  const complete = (folder) => store(folder.sha, folder.tree.flatMap((entry) => (isAttachments(entry)
+    ? [entry, ...listed.get(entry.sha).map((e) => ({ ...e, path: `${entry.path}/${e.path}` }))] : [entry])));
+  const arrived = async (sha, tree) => {
+    const missing = new Set(tree.filter(isAttachments).map((e) => e.sha).filter((s) => !listed.has(s)));
+    const folder = { sha, tree, open: missing.size };
+    if (!missing.size) return complete(folder);
+    for (const s of missing) {
+      if (waiting.has(s)) waiting.get(s).push(folder);
+      else { waiting.set(s, [folder]); due.push(s); }
+    }
+  };
+  const attachmentsArrived = async (sha, tree) => {
+    listed.set(sha, tree);
+    const folders = waiting.get(sha) ?? [];
+    waiting.delete(sha);
+    for (const folder of folders) if (--folder.open === 0) await complete(folder);
+  };
+  const batches = chunks(shas, ctx.baumStapel);
+  let next = 0;
+  const job = () => {
+    if (due.length < ctx.baumStapel && next < batches.length) return { shas: batches[next++], keep: arrived, keepWhole: store };
+    return due.length ? { shas: due.splice(0, ctx.baumStapel), keep: attachmentsArrived, keepWhole: attachmentsArrived } : undefined;
+  };
+  await nebenher(job, ctx.parallel, async ({ shas: batch, keep, keepWhole }) => {
+    checkAbort(ctx);
+    if (budget.full) return;
+    const refused = await askGraphql(batch, async (part) => {
+      const trees = await graphqlTrees(ctx, part);
+      for (const [sha, tree] of trees) await keep(sha, tree);
+      return trees;
+    });
+    // A recursive REST listing holds the attachments already
+    for (const sha of budget.take(refused)) await keepWhole(sha, (await holeBaum(ctx, sha, { recursive: true })).tree);
+  });
+  budget.check();
+}
+
 /**
  * The files below entries/ (tree `sha`). Only folders whose tree sha is not stored yet are asked for; each one is stored as
  * soon as it arrives, so an interrupted first sync continues instead of starting over.
@@ -157,15 +293,22 @@ async function listeEntries(ctx, db, sha, bei) {
   let fertig = 0;
   const melde = () => { if (offen.length > PROGRESS_FROM) bei({ phase: 'baum', fertig, gesamt: offen.length }); };
   melde();
-  await nebenher(offen, ctx.parallel, async (o) => {
-    const teil = await holeBaum(ctx, o.sha, { recursive: true });
-    const satz = { name: FOLDER + o.path, sha: o.sha, lesart: LESART, eintraege: [], anhaenge: [] };
-    for (const t of teil.tree) merke(satz, t, `entries/${o.path}/`);
-    await db.schreibe('baum', satz);
-    gemerkt.set(satz.name, satz);
-    fertig++;
-    melde();
-  });
+  const paths = new Map();   // tree sha to the folders with that content
+  for (const o of offen) paths.set(o.sha, [...paths.get(o.sha) ?? [], o.path]);
+  const speichere = async (baum, tree) => {
+    for (const path of paths.get(baum)) {
+      const satz = { name: FOLDER + path, sha: baum, lesart: LESART, eintraege: [], anhaenge: [] };
+      for (const t of tree) merke(satz, t, `entries/${path}/`);
+      await db.schreibe('baum', satz);
+      gemerkt.set(satz.name, satz);
+      fertig++;
+      melde();
+    }
+  };
+  // Few folders: one recursive request each, attachments included, costs no more than the queries
+  if (paths.size <= ctx.baumStapel) {
+    await nebenher([...paths.keys()], ctx.parallel, async (s) => speichere(s, (await holeBaum(ctx, s, { recursive: true })).tree));
+  } else await graphqlFolders(ctx, [...paths.keys()], speichere);
   const liste = { eintraege: [], anhaenge: [] };
   for (const t of oben.tree) {
     if (t.type === 'tree') { const s = gemerkt.get(FOLDER + t.path); if (s) anhaengen(liste, s); } else merke(liste, t, 'entries/');
@@ -193,10 +336,10 @@ async function listeVon(ctx, db, wurzel, vorher, bei) {
   return liste;
 }
 
-/** Holt Blobs per GraphQL; liefert Map sha zu Text für alles, was ganz und als Text kam. */
-async function graphqlStapel(ctx, shas) {
-  const felder = shas.map((s, i) => `a${i}: object(oid: "${s}") { ... on Blob { text isTruncated isBinary } }`).join(' ');
-  const query = `query($o: String!, $n: String!) { repository(owner: $o, name: $n) { ${felder} } }`;
+/** One GraphQL query for the objects `shas` with the fields `felder`; gives the objects in that order, null if missing. */
+async function graphql(ctx, shas, felder) {
+  const teile = shas.map((s, i) => `a${i}: object(oid: "${s}") { ${felder} }`).join(' ');
+  const query = `query($o: String!, $n: String!) { repository(owner: $o, name: $n) { ${teile} } }`;
   const res = await anfrage(ctx, 'graphql', `${API}/graphql`, {
     method: 'POST', headers: { ...kopf(ctx), 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables: { o: ctx.eigentuemer, n: ctx.name } }),
@@ -206,13 +349,23 @@ async function graphqlStapel(ctx, shas) {
   const fehler = j.errors ?? [];
   if (fehler.some((e) => e.type === 'RATE_LIMITED')) throw new AbgleichFehler('limit', 'GitHub bremst', { status: 200, bis: ctx.limit?.zuruecksetzen ?? null });
   const repo = j.data?.repository;
-  if (!repo) throw new AbgleichFehler('antwort', `GraphQL: ${fehler[0]?.message ?? 'keine Daten'}`);
+  const objekte = repo ? shas.map((_, i) => repo[`a${i}`] ?? null) : [];
+  // Errors and not one object: the query failed, whatever the status says
+  if (!repo || (fehler.length && objekte.every((o) => o === null))) throw new AbgleichFehler('antwort', `GraphQL: ${fehler[0]?.message ?? 'keine Daten'}`);
+  return objekte;
+}
+
+/** Holt Blobs per GraphQL: `texte` (sha zu Text) für alles, was ganz und als Text kam, `ungeeignet` für das, was es nie tut. */
+async function graphqlStapel(ctx, shas) {
+  const objekte = await graphql(ctx, shas, '... on Blob { text isTruncated isBinary }');
   const texte = new Map();
-  shas.forEach((sha, i) => {
-    const o = repo[`a${i}`];
-    if (o && typeof o.text === 'string' && !o.isTruncated && !o.isBinary) texte.set(sha, o.text);
+  const ungeeignet = [];
+  objekte.forEach((o, i) => {
+    if (!o) return;
+    if (typeof o.text === 'string' && !o.isTruncated && !o.isBinary) texte.set(shas[i], o.text);
+    else ungeeignet.push(shas[i]);
   });
-  return texte;
+  return { texte, ungeeignet };
 }
 
 function dekodiere(blob) {
@@ -227,19 +380,22 @@ async function restBlob(ctx, sha) {
   return dekodiere(await jsonVon(res));
 }
 
-/** Arbeitet `liste` mit höchstens n gleichzeitigen Aufrufen ab; nach dem ersten Fehler beginnt keiner mehr. */
+/**
+ * Arbeitet `liste` mit höchstens n gleichzeitigen Aufrufen ab; nach dem ersten Fehler beginnt keiner mehr. `liste` may
+ * also be a function that gives the next job or undefined, for work that grows while it is done.
+ */
 async function nebenher(liste, n, arbeit) {
   let i = 0;
   let gestoppt = false;
   let fehler;
+  const nimm = typeof liste === 'function' ? liste : () => liste[i++];
   const lauf = async () => {
-    while (!gestoppt && i < liste.length) {
-      const x = liste[i++];
+    for (let x; !gestoppt && (x = nimm()) !== undefined;) {
       try { await arbeit(x); } catch (e) { if (!gestoppt) fehler = e; gestoppt = true; }
     }
   };
   // Waits for the running calls too: nothing may still write into the database after the sync has ended (sign-out).
-  await Promise.all(Array.from({ length: Math.min(n, liste.length) }, lauf));
+  await Promise.all(Array.from({ length: typeof liste === 'function' ? n : Math.min(n, liste.length) }, lauf));
   if (gestoppt) throw fehler;
 }
 
@@ -252,16 +408,16 @@ const ENDGUELTIG = new Set(['token', 'limit', 'verboten', 'nicht-gefunden', 'abg
  *   quelle  { repo: 'EIGENTÜMER/NAME', token, zweig: 'main' }
  *   jetzt   Uhr in ms; bei(zustand) meldet { phase: 'baum' | 'dateien' | 'fertig', fertig, gesamt }; for 'baum' the two
  *           numbers count folders of the list and are missing while only a few are due
- *   signal  AbortSignal; stapel und parallel ändern die Größen (für Tests)
+ *   signal  AbortSignal; stapel, baumStapel, restGrenze und parallel ändern die Größen (für Tests)
  * Ergebnis: { art: 'unveraendert' | 'aktualisiert', dateien, neu, anfragen: { baum, graphql, rest }, limit, serverzeit }.
  * Fehler: AbgleichFehler.
  */
-export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), bei = () => {}, signal, stapel = STAPEL, parallel = PARALLEL, ms = DEADLINE_MS }) {
+export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), bei = () => {}, signal, stapel = STAPEL, baumStapel = BAUM_STAPEL, restGrenze = REST_GRENZE, parallel = PARALLEL, ms = DEADLINE_MS }) {
   const m = REPO_RE.exec(quelle?.repo ?? '');
   const zweig = quelle?.zweig ?? 'main';
   if (!m || !ZWEIG_RE.test(zweig) || !quelle.token) throw new AbgleichFehler('einstellung', 'Repo, Zweig oder Token fehlt');
   const ctx = {
-    fetch, signal, jetzt, ms, repo: quelle.repo, eigentuemer: m[1], name: m[2], zweig, token: quelle.token, parallel,
+    fetch, signal, jetzt, ms, repo: quelle.repo, eigentuemer: m[1], name: m[2], zweig, token: quelle.token, parallel, baumStapel, restGrenze,
     anfragen: { baum: 0, graphql: 0, rest: 0 }, limit: null, serverzeit: null,
   };
   bei({ phase: 'baum' });
@@ -294,27 +450,28 @@ export async function abgleichen({ fetch, db, quelle, jetzt = () => Date.now(), 
   bei({ phase: 'dateien', fertig, gesamt });
 
   const speichern = async (texte) => {
+    if (!texte.size) return;
     await db.aendere([...texte].map(([sha, text]) => ({ speicher: 'dateien', setze: { sha, text } })));
     for (const sha of texte.keys()) fertig += proSha.get(sha);
     bei({ phase: 'dateien', fertig, gesamt });
   };
-  let graphqlGeht = true;
-  for (let von = 0; von < fehlend.length; von += stapel) {
-    if (signal?.aborted) throw new AbgleichFehler('abgebrochen', 'Abgleich abgebrochen');
-    const teil = fehlend.slice(von, von + stapel);
-    let rest = teil;
-    if (graphqlGeht) {
-      try {
-        const texte = await graphqlStapel(ctx, teil);
-        await speichern(texte);
-        rest = teil.filter((sha) => !texte.has(sha));
-      } catch (e) {
-        if (ENDGUELTIG.has(e.art)) throw e;
-        graphqlGeht = false;   // ein Fehler von GraphQL (502, Netz): der Rest dieses Abgleichs geht per REST
-      }
-    }
-    await nebenher(rest, parallel, async (sha) => speichern(new Map([[sha, await restBlob(ctx, sha)]])));
-  }
+  const budget = restBudget(restGrenze);
+  const einzeln = [];
+  await nebenher(chunks(fehlend, stapel), parallel, async (teil) => {
+    checkAbort(ctx);
+    if (budget.full) return;
+    const abgelehnt = await askGraphql(teil, async (shas) => {
+      const { texte, ungeeignet } = await graphqlStapel(ctx, shas);
+      await speichern(texte);
+      einzeln.push(...ungeeignet);
+      return new Set([...texte.keys(), ...ungeeignet]);
+    });
+    einzeln.push(...budget.take(abgelehnt));
+  });
+  // The single requests start only after the queries, so that never more than `parallel` run at once
+  await nebenher(einzeln, parallel, async (sha) => { checkAbort(ctx); await speichern(new Map([[sha, await restBlob(ctx, sha)]])); });
+  checkAbort(ctx);
+  budget.check();
 
   const alle = new Set(await db.schluessel('dateien'));
   if (ziel.eintraege.some((e) => !alle.has(e.sha))) throw new AbgleichFehler('antwort', 'Nicht alle Dateien sind angekommen');

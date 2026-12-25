@@ -126,3 +126,10 @@ test('die installierte App sagt das und erklärt die Anmeldung der App gegenübe
   assert.match(app.hinweise.join(' '), /Anmeldung der App, nicht die eines Browsertabs/);
   assert.match(installationAnzeige(false).hinweise.join(' '), /Anmeldung der App, nicht die eines Browsertabs/);
 });
+
+test('a sync that stops after its single requests says that the next one goes on', () => {
+  const a = fehlerAnzeige({ art: 'unvollstaendig', message: 'x' }, null);
+  assert.equal(a.titel, 'Abgleich angehalten');
+  assert.match(a.satz, /macht dort weiter/);
+  assert.equal(a.aktion, 'erneut');
+});

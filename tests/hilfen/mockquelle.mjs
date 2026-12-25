@@ -222,7 +222,16 @@ export function mockQuelle({ dateien, repo = 'org/daten', token = 'TESTTOKEN', v
       if (`${variables.o}/${variables.n}` !== repo) return json({ data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] }, 200, kopfLimit());
       const repository = {};
       const bySha = new Map([...dateien.values()].map((t) => [blobSha(t), t]));
+      // Trees two levels deep, as the query for the folders of the list asks for them
+      const trees = query.includes('... on Tree') ? baumVon(dateien).tree : [];
+      const children = (path) => trees.filter((e) => e.path.startsWith(`${path}/`) && !e.path.includes('/', path.length + 1));
+      const entry = (e) => ({ name: e.path.slice(e.path.lastIndexOf('/') + 1), type: e.type, oid: e.sha, size: e.size ?? 0 });
       for (const m of query.matchAll(/(a\d+): object\(oid: "([0-9a-f]{40})"\)/g)) {
+        const tree = trees.find((e) => e.type === 'tree' && e.sha === m[2]);
+        if (tree) {
+          repository[m[1]] = { entries: children(tree.path).map((e) => ({ ...entry(e), object: e.type === 'tree' ? { entries: children(e.path).map(entry) } : {} })) };
+          continue;
+        }
         const text = bySha.get(m[2]);
         repository[m[1]] = text === undefined ? null : typeof text === 'string' ? { text, isTruncated: false, isBinary: false } : { text: null, isTruncated: false, isBinary: true };
       }

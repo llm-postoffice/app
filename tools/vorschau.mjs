@@ -61,8 +61,8 @@ if (navigator.onLine) {
   for (const d of sz.entwuerfe ?? []) await db.schreibe('entwuerfe', d);
   const haengen = new Promise(() => {});
   const live = {
-    // entries/ and the first four folders arrive, the rest of the file list never does
-    'haengt-liste': () => quelle({ vorher: (a) => (a.art === 'unterbaum' && a.n > 5 ? haengen : undefined) }),
+    // entries/ and the first query for folders arrive, the rest of the file list never does
+    'haengt-liste': () => quelle({ vorher: (a) => (a.art === 'graphql' && a.n > 1 ? haengen : undefined) }),
     ok: () => quelle(), netz: () => quelle({ amNetz: () => false }),
     haengt: () => quelle({ vorher: (a) => (a.art === 'graphql' || a.art === 'blob' ? haengen : undefined) }),
     503: () => quelle({ vorher: () => antwort(503) }), 401: () => quelle({ vorher: () => antwort(401) }),
@@ -160,7 +160,7 @@ if (sz?.formular) {
 // Die Wartezeit ist begrenzt (5 s, unter der Obergrenze --warte des Renderers): endet der Abgleich in einem Szenario nie, hält das nicht
 // die Prüfung auf; document.documentElement.dataset.fertig sagt, wie die Marke zustande kam (abgleich, haengt oder frist).
 // 'haengt-liste' is ready once the progress of the file list stands where it stays.
-const ende = (z) => (sz?.live === 'haengt-liste' ? (z.fortschritt?.fertig === 4 ? 'haengt' : null) : z.fertig ? 'abgleich' : null);
+const ende = (z) => (sz?.live === 'haengt-liste' ? (z.fortschritt?.fertig === 10 ? 'haengt' : null) : z.fertig ? 'abgleich' : null);
 const abgleichFertig = sz?.live === 'haengt' ? Promise.resolve('haengt') : new Promise((ok) => { if (ende(steuerung.zustand)) ok(ende(steuerung.zustand)); else steuerung.beiAenderung((z) => { if (ende(z)) ok(ende(z)); }); });
 document.documentElement.dataset.fertig = await Promise.race([abgleichFertig, new Promise((ok) => setTimeout(() => ok('frist'), 5000))]);
 // The app redraws progress at most every 400 ms (app.js).

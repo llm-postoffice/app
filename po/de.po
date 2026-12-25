@@ -134,6 +134,15 @@ msgstr "Zu viele Dateien"
 msgid "Sync failed"
 msgstr "Abgleich fehlgeschlagen"
 
+msgid "Sync stopped"
+msgstr "Abgleich angehalten"
+
+msgid "GitHub keeps failing on bundled requests. The next sync goes on where this one stopped."
+msgstr "GitHub beantwortet gebündelte Anfragen nicht. Der nächste Abgleich macht dort weiter, wo dieser angehalten hat."
+
+msgid "GraphQL keeps failing and the single requests of this sync are used up"
+msgstr "GraphQL schlägt wiederholt fehl und die Einzelanfragen dieses Abgleichs sind aufgebraucht"
+
 msgid "New version loaded."
 msgstr "Neue Fassung geladen."
 
